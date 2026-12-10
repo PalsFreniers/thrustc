@@ -129,7 +129,7 @@ fn Operator* Program.accessor(&self, Intrinsic op, DataType pointer)
 *>
 fn void check_compile_time(Program* program, Stack* stack, Intrinsic op, Token* token)
 {
-	if (program.operators.len() > 0 && overloadable(op) && program.find_operator(op, stack).operator) fail(token, "the operator `%s` is user defined and cannot be used in a compile time expression", op.word);
+	if (program.operators.len() > 0 && overloadable(op) && program.find_operator(op, stack).operator) fail(token, NONE, "the operator `%s` is user defined and cannot be used in a compile time expression", op.word);
 }
 
 fn void Parser.reject_operator(&self, Stack* stack, Intrinsic op, Token* token) => check_compile_time(&self.program, stack, op, token);
@@ -158,14 +158,14 @@ fn void Parser.operator(&self, Token* keyword)
 	self.reject_pragmas(&pending, keyword, true, true);
 	self.top_level(keyword);
 	Token*? first = self.next();
-	if (catch first) fail(keyword, "expected an operator after `operator`");
+	if (catch first) fail(keyword, NONE, "expected an operator after `operator`");
 	bool strict = first.kind == KEYWORD && first.keyword == STRICT;
 	Token* symbol = strict ? self.expect(first, WORD, "operator symbol") : first;
 	Intrinsic? found = symbol.kind == WORD ? find_intrinsic(symbol.text) : MISSING~;
-	if (catch found) fail(symbol, "expected an operator after `operator`");
+	if (catch found) fail(symbol, NONE, "expected an operator after `operator`");
 	Intrinsic op = found;
-	if (!overloadable(op)) fail(symbol, "the `%s` intrinsic cannot be overloaded", symbol.text);
-	if (strict && op.pops == 1) fail(symbol, "`strict` has no meaning for the unary operator `%s`", symbol.text);
+	if (!overloadable(op)) fail(symbol, NONE, "the `%s` intrinsic cannot be overloaded", symbol.text);
+	if (strict && op.pops == 1) fail(symbol, NONE, "`strict` has no meaning for the unary operator `%s`", symbol.text);
 	Function* function = self.open_function(keyword, symbol, &pending);
 	List{Param} params;
 	function.signature = self.signature(AS, &params, symbol);
@@ -187,28 +187,28 @@ fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool str
 {
 	Intrinsic op = operator.op;
 	Signature* signature = &operator.function.signature;
-	if (operator.params.len() != op.pops) fail(symbol, "the operator `%s` takes %d operand%s", symbol.text, op.pops, op.pops == 1 ? "" : "s");
+	if (operator.params.len() != op.pops) fail(symbol, NONE, "the operator `%s` takes %d operand%s", symbol.text, op.pops, op.pops == 1 ? "" : "s");
 	if (op == LOAD_T)
 	{
 		DataType pointer = operator.params[0].type;
-		if (!pointer.is_typed_pointer() || signature.outs.len() != cells_of(pointer.pointee()).len || !self.yields(signature, pointer.pointee())) fail(symbol, "the operator `,` must have the form `operator , ptr T name -> T as ... end`");
+		if (!pointer.is_typed_pointer() || signature.outs.len() != cells_of(pointer.pointee()).len || !self.yields(signature, pointer.pointee())) fail(symbol, NONE, "the operator `,` must have the form `operator , ptr T name -> T as ... end`");
 	}
 	else if (op == STORE_T)
 	{
 		DataType pointer = operator.params[1].type;
-		if (!strict) fail(symbol, "the operator `.` must be `strict`: `operator strict . T value ptr T target as ... end`");
-		if (!pointer.is_typed_pointer() || pointer.pointee() != operator.params[0].type || signature.outs.len() != 0) fail(symbol, "the operator `.` must have the form `operator strict . T value ptr T target as ... end`");
+		if (!strict) fail(symbol, NONE, "the operator `.` must be `strict`: `operator strict . T value ptr T target as ... end`");
+		if (!pointer.is_typed_pointer() || pointer.pointee() != operator.params[0].type || signature.outs.len() != 0) fail(symbol, NONE, "the operator `.` must have the form `operator strict . T value ptr T target as ... end`");
 	}
 	else if (compares(op))
 	{
-		if (signature.outs.len() != 1 || signature.outs[0] != BOOL) fail(symbol, "the comparison `%s` must return a `bool`", symbol.text);
+		if (signature.outs.len() != 1 || signature.outs[0] != BOOL) fail(symbol, NONE, "the comparison `%s` must return a `bool`", symbol.text);
 	}
 	else if (signature.outs.len() == 0)
 	{
-		fail(symbol, "the operator `%s` must return a value", symbol.text);
+		fail(symbol, NONE, "the operator `%s` must return a value", symbol.text);
 	}
 	if (op != LOAD_T && op != STORE_T) self.check_not_builtin(symbol, operator);
-	foreach (&other : self.program.operators) if (other.op == op && other.conflicts(operator)) fail(symbol, "the operator `%s` is already defined for these types", symbol.text);
+	foreach (&other : self.program.operators) if (other.op == op && other.conflicts(operator)) fail(symbol, NONE, "the operator `%s` is already defined for these types", symbol.text);
 }
 
 fn bool Parser.yields(&self, Signature* signature, DataType type)
@@ -225,7 +225,7 @@ fn void Parser.check_not_builtin(&self, Token* symbol, Operator* operator)
 	foreach (param : operator.params) if (param.is_struct || param.members.len() != 1) return;
 	DataType top = operator.params[operator.params.len() - 1].type;
 	DataType below = operator.params[0].type;
-	if (@ok(result_type(operator.op, top, below, self.bits)) || (!operator.strict && @ok(result_type(operator.op, below, top, self.bits)))) fail(symbol, "the operator `%s` already exists for these types", symbol.text);
+	if (@ok(result_type(operator.op, top, below, self.bits)) || (!operator.strict && @ok(result_type(operator.op, below, top, self.bits)))) fail(symbol, NONE, "the operator `%s` already exists for these types", symbol.text);
 }
 
 <*
@@ -256,7 +256,7 @@ fn bool Parser.accessor_sugar(&self, Token* token)
 		self.program.ops.push({ .kind = INTRINSIC, .token = token, .intrinsic = access });
 		return true;
 	}
-	if (!type.is_struct) fail(token, "type `%s` has no members", name);
+	if (!type.is_struct) fail(token, NONE, "type `%s` has no members", name);
 	Access path = self.resolve(token, name, type.type, rest[dot + 1..], "type");
 	foreach (hop : path.hops) self.emit_memory(MEMBER, token, hop.offset, hop.type);
 	if (read)

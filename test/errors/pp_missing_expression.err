@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_missing_expression.thrt:1:1 => `#if` expects an expression
+[ERROR E0110] test/errors/pp_missing_expression.thrt:1:1 => `#if` expects an expression
     1 | #if
       | ^~~
+[HELP] write a condition on the same line, for example `#if BITS 64 =`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0110`.

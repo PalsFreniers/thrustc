@@ -4,16 +4,16 @@ import std::collections, std::io::file, std::io::path, std::math, std::os;
 fn long Parser.offset_of(&self, Token* keyword)
 {
 	Symbol* type = self.type_named(self.expect(keyword, WORD, "struct name"));
-	if (!type.type.has_fields()) fail(keyword, "`offsetof` needs a struct or a union, `%s` has no members", type.name);
+	if (!type.type.has_fields()) fail(keyword, NONE, "`offsetof` needs a struct or a union, `%s` has no members", type.name);
 	Token* name = self.expect(keyword, WORD, "member name");
 	String first = name.text.tsplit(".")[0];
 	foreach (field : type.fields) if (field.name == first)
 	{
 		Access access = self.resolve(name, type.name, type.type, name.text, "type");
-		if (access.hops.len()) fail(name, "`offsetof` cannot follow the pointer in `%s`", name.text);
+		if (access.hops.len()) fail(name, NONE, "`offsetof` cannot follow the pointer in `%s`", name.text);
 		return access.offset;
 	}
-	report(name, "member `%s` does not exist in the struct", name.text);
+	report(name, NONE, "member `%s` does not exist in the struct", name.text);
 	List{String} members;
 	members.tinit();
 	foreach (field : type.fields) members.push(field.name);
@@ -57,7 +57,7 @@ fn Cell Parser.eval(&self, Token* origin, Evaluation* evaluation = null)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(origin, "expected `end` after the compile time expression");
+		if (catch popped) fail(origin, NONE, "expected `end` after the compile time expression");
 		Token* token = popped;
 		switch (token.kind)
 		{
@@ -68,12 +68,12 @@ fn Cell Parser.eval(&self, Token* origin, Evaluation* evaluation = null)
 			case KEYWORD:
 				if (token.keyword == END)
 				{
-					if (stack.len() != 1) fail(token, "a compile time expression must leave exactly one value, found %d", stack.len());
+					if (stack.len() != 1) fail(token, NONE, "a compile time expression must leave exactly one value, found %d", stack.len());
 					return stack[0];
 				}
 				self.eval_keyword(token, &stack);
 			default:
-				fail(token, "%s is not supported in compile time expressions", token.kind.label);
+				fail(token, NONE, "%s is not supported in compile time expressions", token.kind.label);
 		}
 	}
 }
@@ -95,7 +95,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 		case CONST:
 			self.deprecation(token, symbol);
 			self.put(stack, symbol.type == STRING ? string_cell(symbol.text, token) : known_cell(symbol.type, symbol.value, token, self.bits));
-		case FUNCTION: fail(token, "function `%s` cannot be interpreted at compile time", token.text);
+		case FUNCTION: fail(token, NONE, "function `%s` cannot be interpreted at compile time", token.text);
 		default:       self.unknown_word(token, "compile time word");
 	}
 }
@@ -118,13 +118,13 @@ fn void Parser.eval_keyword(&self, Token* token, Stack* stack)
 		case OFFSET:
 			if (self.evaluation) self.evaluation.stateful = true;
 			Cell? step = stack.pop();
-			if (catch step) fail(token, "not enough arguments for the `offset` keyword");
-			if (!step.known) fail(token, "`offset` needs a value known while parsing");
-			if (step.type != INT) fail(token, "invalid argument for the `offset` keyword: expected `int` but got `%s`", step.type.label());
+			if (catch step) fail(token, NONE, "not enough arguments for the `offset` keyword");
+			if (!step.known) fail(token, NONE, "`offset` needs a value known while parsing");
+			if (step.type != INT) fail(token, NONE, "invalid argument for the `offset` keyword: expected `int` but got `%s`", step.type.label());
 			stack.push(known_cell(INT, self.iota, token, self.bits));
 			self.iota += step.value;
 		default:
-			fail(token, "keyword `%s` is not supported in compile time expressions", token.text);
+			fail(token, NONE, "keyword `%s` is not supported in compile time expressions", token.text);
 	}
 }
 
@@ -139,10 +139,10 @@ fn void Parser.alloc(&self, Token* keyword)
 	Token* name = self.expect(type_token, WORD, "alloc name");
 	long count = 1;
 	Token*? following = self.next();
-	if (catch following) fail(name, "expected `end` at the end of the alloc");
+	if (catch following) fail(name, NONE, "expected `end` at the end of the alloc");
 	if (following.kind == KEYWORD && following.keyword == END)
 	{
-		if (!element) fail(name, "`alloc any` needs a size in bytes");
+		if (!element) fail(name, NONE, "`alloc any` needs a size in bytes");
 	}
 	else
 	{
@@ -193,14 +193,14 @@ fn void Parser.static_assert(&self, Token* keyword)
 	Token* message = self.expect(keyword, STR, "assertion message");
 	Evaluation evaluation = { .deferrable = self.current != null };
 	Cell condition = self.eval(message, &evaluation);
-	if (condition.type != BOOL) fail(keyword, "the condition of `static_assert` must be a `bool` but it is %s `%s`", article(condition.type.label()), condition.type.label());
+	if (condition.type != BOOL) fail(keyword, NONE, "the condition of `static_assert` must be a `bool` but it is %s `%s`", article(condition.type.label()), condition.type.label());
 	if (evaluation.deferred)
 	{
-		if (evaluation.stateful) fail(keyword, "`offset` and `reset` cannot be used in an assertion about the type of an `any` binding");
+		if (evaluation.stateful) fail(keyword, NONE, "`offset` and `reset` cannot be used in an assertion about the type of an `any` binding");
 		self.program.ops.push({ .kind = STATIC_ASSERT, .token = keyword, .text = message.str, .steps = evaluation.steps.array_view() });
 		return;
 	}
-	if (condition.value == 0) fail(keyword, "static assertion failed: %s", message.str);
+	if (condition.value == 0) fail(keyword, NONE, "static assertion failed: %s", message.str);
 }
 
 struct Subject
@@ -213,7 +213,7 @@ fn Symbol* Parser.builtin(&self, DataType type) => self.symbol_of(type);
 
 fn Subject Parser.subject_of(&self, Token* name)
 {
-	if (@ok(find_intrinsic(name.text))) fail(name, "`%s` is an intrinsic and has no type", name.text);
+	if (@ok(find_intrinsic(name.text))) fail(name, NONE, "`%s` is an intrinsic and has no type", name.text);
 	if (try local = self.locals.get_ref(name.text))
 	{
 		if (local.kind == BINDING) return { local.declared, local.value };
@@ -231,7 +231,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 		case CONST:
 			return { self.builtin(symbol.type == STRING ? STR_TYPE : symbol.type), NO_ADDR };
 		case MEMORY: return { symbol.declared ?: self.builtin(PTR), NO_ADDR };
-		default:     fail(name, "`%s` is a %s and has no type", name.text, symbol.kind.label);
+		default:     fail(name, NONE, "`%s` is a %s and has no type", name.text, symbol.kind.label);
 	}
 }
 
@@ -259,7 +259,7 @@ fn void Parser.istype_value(&self, Token* keyword, Stack* stack)
 	if (!found.declared)
 	{
 		Evaluation* evaluation = self.evaluation;
-		if (!evaluation || !evaluation.deferrable) fail(subject, "the type of `%s` is only known when the function is compiled, only `static_assert` and the code can ask for it", subject.text);
+		if (!evaluation || !evaluation.deferrable) fail(subject, NONE, "the type of `%s` is only known when the function is compiled, only `static_assert` and the code can ask for it", subject.text);
 		evaluation.deferred = true;
 		evaluation.steps.push({ .kind = QUERY, .token = subject, .binding = found.binding, .query = query });
 		stack.push({ BOOL, 0, false, subject, "", 0 });
@@ -274,7 +274,7 @@ fn bool type_matches(TypeList* subject, String subject_name, Symbol* query, Toke
 {
 	if (subject.len() != query.members.len()) return false;
 	foreach (i, member : query.members) if (member.type != (*subject)[i]) return false;
-	if (subject_name != query.name) warn(token, "`%s` and `%s` are different names for the same type and are treated as equal", subject_name, query.name);
+	if (subject_name != query.name) warn(token, NONE, "`%s` and `%s` are different names for the same type and are treated as equal", subject_name, query.name);
 	return true;
 }
 
@@ -310,7 +310,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		foreach (&field : current.info().symbol.fields) if (field.name == part) found = field;
 		if (!found)
 		{
-			report(token, "%s `%s` has no member `%s`", what, owner, walked);
+			report(token, NONE, "%s `%s` has no member `%s`", what, owner, walked);
 			List{String} members;
 			members.tinit();
 			foreach (field : current.info().symbol.fields) members.push(field.name);
@@ -334,7 +334,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		}
 		else
 		{
-			fail(token, "member `%s` of %s `%s` has no members", walked, what, owner);
+			fail(token, NONE, "member `%s` of %s `%s` has no members", walked, what, owner);
 		}
 	}
 	if (access.type.is_array() && access.hops.len() == 0) access.memory = true;
@@ -395,10 +395,10 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 	Symbol* declared = place.declared;
 	if (place.kind == MEMORY)
 	{
-		if (!declared) fail(token, "alloc `%s` has no type and no members", base);
+		if (!declared) fail(token, NONE, "alloc `%s` has no type and no members", base);
 		if (declared.type.is_slice())
 		{
-			if (address || (path != "len" && path != "data")) fail(token, "the array `%s` only has `len` and `data`, use `at` for its elements", base);
+			if (address || (path != "len" && path != "data")) fail(token, NONE, "the array `%s` only has `len` and `data`, use `at` for its elements", base);
 			if (path == "len")
 			{
 				self.emit_push(token, UINT, place.size);
@@ -410,14 +410,14 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 			return true;
 		}
 		DataType pointee = declared.type.pointee();
-		if (!pointee.has_fields()) fail(token, "alloc `%s` is not a struct or a union", base);
+		if (!pointee.has_fields()) fail(token, NONE, "alloc `%s` is not a struct or a union", base);
 		self.push_memory(token, place, self.locals.has_key(base) ? PUSH_LOCAL : PUSH_MEM);
 		Access access = self.resolve(token, base, pointee, path, "alloc");
 		self.finish_member(token, &access, address, 0);
 		return true;
 	}
 	bool pointer = declared && declared.type.is_typed_pointer() && declared.type.pointee().has_fields() && !declared.type.pointee().is_array();
-	if (!declared || (!declared.type.has_fields() && !pointer)) fail(token, "binding `%s` is not a struct", base);
+	if (!declared || (!declared.type.has_fields() && !pointer)) fail(token, NONE, "binding `%s` is not a struct", base);
 	Access access = self.resolve(token, base, pointer ? declared.type.pointee() : declared.type, path);
 	if (!pointer && !address && !access.memory)
 	{
@@ -468,7 +468,7 @@ fn void Parser.define_macro(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, "expected `end` at the end of the macro definition");
+		if (catch popped) fail(name, NONE, "expected `end` at the end of the macro definition");
 		Token* token = popped;
 		if (token.kind == KEYWORD)
 		{
@@ -500,11 +500,11 @@ fn void Parser.struct_type(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, "expected `end` at the end of the struct definition");
+		if (catch popped) fail(name, NONE, "expected `end` at the end of the struct definition");
 		if (popped.kind == KEYWORD && popped.keyword == END) break;
 		Token* member;
 		Symbol* source = self.member_decl(popped, &member, "struct");
-		foreach (existing : type.fields) if (existing.name == member.text) fail(member, "member name `%s` already exists in the struct", member.text);
+		foreach (existing : type.fields) if (existing.name == member.text) fail(member, NONE, "member name `%s` already exists in the struct", member.text);
 		long alignment = pending.pack ? math::min(source.align, (long)pending.pack) : source.align;
 		long offset = align_up(type.size, alignment);
 		type.fields.push({ member.text, source.type, offset });
@@ -512,7 +512,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 		type.size = offset + source.size;
 		type.align = math::max(type.align, alignment);
 	}
-	if (type.members.len() == 0) fail(name, "a struct needs at least one member");
+	if (type.members.len() == 0) fail(name, NONE, "a struct needs at least one member");
 	type.size = align_up(type.size, type.align);
 }
 
@@ -540,7 +540,7 @@ fn void Parser.define_type(&self, Token* keyword)
 	self.top_level(keyword);
 	Symbol* source = self.type_expr(self.expect_type(keyword));
 	Token* as_keyword = self.expect(keyword, KEYWORD, "`as` keyword");
-	if (as_keyword.keyword != AS) fail(as_keyword, "expected keyword `as` but found `%s`", as_keyword.text);
+	if (as_keyword.keyword != AS) fail(as_keyword, NONE, "expected keyword `as` but found `%s`", as_keyword.text);
 	Token* name = self.expect(as_keyword, WORD, "type name");
 	self.check_new(name);
 	Symbol copy = *source;
@@ -566,7 +566,7 @@ fn void Parser.define_alias(&self, Token* keyword)
 	self.top_level(keyword);
 	Symbol* source = self.type_expr(self.expect_type(keyword));
 	Token* as_keyword = self.expect(keyword, KEYWORD, "`as` keyword");
-	if (as_keyword.keyword != AS) fail(as_keyword, "expected keyword `as` but found `%s`", as_keyword.text);
+	if (as_keyword.keyword != AS) fail(as_keyword, NONE, "expected keyword `as` but found `%s`", as_keyword.text);
 	Token* name = self.expect(as_keyword, WORD, "alias name");
 	self.check_new(name);
 	Symbol copy = *source;
@@ -580,8 +580,8 @@ fn bool is_type_start(Token* token) => token.kind == WORD || (token.kind == KEYW
 fn Token* Parser.expect_type(&self, Token* after)
 {
 	Token*? token = self.next();
-	if (catch token) fail(after, "expected a type name but found nothing");
-	if (!is_type_start(token)) fail(token, "expected a type name but found %s", token.kind.label);
+	if (catch token) fail(after, NONE, "expected a type name but found nothing");
+	if (!is_type_start(token)) fail(token, NONE, "expected a type name but found %s", token.kind.label);
 	return token;
 }
 
@@ -595,16 +595,16 @@ fn Symbol* Parser.function_type(&self, Token* first)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(first, "expected `end` at the end of the function type");
+		if (catch popped) fail(first, NONE, "expected `end` at the end of the function type");
 		Token* token = popped;
 		if (token.kind == KEYWORD && token.keyword == END) break;
 		if (token.kind == KEYWORD && token.keyword == ARROW)
 		{
-			if (side == &signature.outs) fail(token, "keyword `->` cannot be used multiple times in a function type");
+			if (side == &signature.outs) fail(token, NONE, "keyword `->` cannot be used multiple times in a function type");
 			side = &signature.outs;
 			continue;
 		}
-		if (!is_type_start(token)) fail(token, "only types, `->` and `end` are allowed in a function type");
+		if (!is_type_start(token)) fail(token, NONE, "only types, `->` and `end` are allowed in a function type");
 		foreach (member : self.type_expr(token).members) side.push(member.type);
 	}
 	return self.symbol_of(function_type_of(&signature));
@@ -665,9 +665,9 @@ fn DataType Parser.cast_type(&self, Token* token)
 	if (pointer) name = name[4..name.len - 2];
 	Symbol*? symbol = self.symbols.get_ref(name);
 	if (catch symbol) self.unknown_type(token, " in the cast");
-	if (symbol.kind != TYPE) fail(token, "`%s` is not a type", name);
+	if (symbol.kind != TYPE) fail(token, NONE, "`%s` is not a type", name);
 	if (pointer) return pointer_to(symbol.type);
-	if (symbol.is_struct) fail(token, "a struct cannot be cast");
+	if (symbol.is_struct) fail(token, NONE, "a struct cannot be cast");
 	return symbol.type;
 }
 
@@ -678,7 +678,7 @@ fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* n
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, "the file ended inside the signature of `%s`, `%s` is missing", name.text, last.word);
+		if (catch popped) fail(name, NONE, "the file ended inside the signature of `%s`, `%s` is missing", name.text, last.word);
 		Token* token = popped;
 		switch (is_type_start(token) ? TokenKind.WORD : token.kind)
 		{
@@ -692,11 +692,11 @@ fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* n
 				if (side == &signature.ins) params.push({ self.expect(token, WORD, "parameter name"), type });
 			case KEYWORD:
 				if (token.keyword == last) return signature;
-				if (token.keyword != ARROW) fail(token, "unexpected keyword `%s` in function signature", token.text);
-				if (side == &signature.outs) fail(token, "keyword `->` cannot be used multiple times in a function signature");
+				if (token.keyword != ARROW) fail(token, NONE, "unexpected keyword `%s` in function signature", token.text);
+				if (side == &signature.outs) fail(token, NONE, "keyword `->` cannot be used multiple times in a function signature");
 				side = &signature.outs;
 			default:
-				fail(token, "only parameters, `->` and `%s` are allowed in a function signature", last.word);
+				fail(token, NONE, "only parameters, `->` and `%s` are allowed in a function signature", last.word);
 		}
 	}
 }
@@ -705,7 +705,7 @@ fn Token* Parser.function_name(&self, Token* keyword)
 {
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, WORD, "function name");
-	foreach (c : name.text) if (!c.is_alnum() && c != '_') fail(name, "function names can only contain alphanumerical characters or `_`");
+	foreach (c : name.text) if (!c.is_alnum() && c != '_') fail(name, NONE, "function names can only contain alphanumerical characters or `_`");
 	self.check_new(name);
 	return name;
 }
@@ -717,6 +717,7 @@ fn Token* Parser.function_name(&self, Token* keyword)
 fn void Parser.function(&self, Token* keyword)
 {
 	Pending pending = self.take_pending();
+	self.reject_pragmas(&pending, keyword, true, true);
 	Token* name = self.function_name(keyword);
 	Function* function = self.open_function(keyword, name, &pending);
 	List{Param} params;
@@ -745,7 +746,7 @@ fn void Parser.bind_parameters(&self, Function* function, List{Param}* params)
 	foreach (param : *params)
 	{
 		self.check_new(param.name, true, true);
-		if (self.locals.has_key(param.name.text)) fail(param.name, "parameter `%s` is declared twice", param.name.text);
+		if (self.locals.has_key(param.name.text)) fail(param.name, NONE, "parameter `%s` is declared twice", param.name.text);
 		long cells = param.type.members.len();
 		above -= cells;
 		Symbol symbol = { .kind = BINDING, .token = param.name, .name = param.name.text, .declared = param.type, .value = self.binding_count++, .spill = self.here() + 1 };
@@ -785,13 +786,13 @@ fn void Parser.addrof(&self, Token* keyword)
 	if (catch binding)
 	{
 		Symbol*? function = self.symbols.get_ref(name.text);
-		if (catch function) fail(name, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
-		if (function.kind != FUNCTION) fail(name, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
+		if (catch function) fail(name, NONE, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
+		if (function.kind != FUNCTION) fail(name, NONE, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
 		self.deprecation(name, function);
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function.function, .type = function_type_of(&function.function.signature) });
 		return;
 	}
-	if (binding.kind != BINDING) fail(name, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
+	if (binding.kind != BINDING) fail(name, NONE, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
 	if (binding.declared)
 	{
 		self.emit_memory(PUSH_LOCAL, name, self.spill_slot(binding), pointer_to(binding.declared.type));
@@ -829,11 +830,11 @@ fn void Parser.include(&self, Token* keyword)
 {
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, STR, "include path");
-	if (name.depth >= self.expansion_limit) fail(name, "the include exceeded the expansion limit (it expanded %d times)", name.depth);
+	if (name.depth >= self.expansion_limit) self.expansion_limit_reached(name, "include");
 	String? found = self.locate(name);
 	if (catch found)
 	{
-		report(name, "file `%s%s` not found", name.str, FILE_EXT);
+		report(name, NONE, "file `%s%s` not found", name.str, FILE_EXT);
 		String[] directories = name.str.starts_with(".") ? { name.loc.file.path_tdirname()!! } : self.search_paths;
 		note({}, "searched in: %s", string::tjoin(directories, ", "));
 		abort_compilation();
@@ -859,26 +860,26 @@ struct Binding
 *>
 fn void Parser.bindings(&self, Token* keyword)
 {
-	if (!self.current) fail(keyword, "`%s` is only allowed inside a function", keyword.text);
+	if (!self.current) fail(keyword, NONE, "`%s` is only allowed inside a function", keyword.text);
 	List{Binding} names;
 	long total;
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(keyword, "expected `in` after the `%s` bindings", keyword.text);
+		if (catch popped) fail(keyword, NONE, "expected `in` after the `%s` bindings", keyword.text);
 		Token* type = popped;
 		if (type.kind == KEYWORD && type.keyword == IN) break;
-		if (!is_type_start(type)) fail(type, "expected the type of a binding but found %s", type.kind.label);
+		if (!is_type_start(type)) fail(type, NONE, "expected the type of a binding but found %s", type.kind.label);
 		Binding binding;
 		if (type.text != "any") binding.type = self.type_expr(type);
 		binding.name = self.expect(type, WORD, "binding name");
-		foreach (c : binding.name.text) if (c == '.') fail(binding.name, "binding names cannot contain `.`");
+		foreach (c : binding.name.text) if (c == '.') fail(binding.name, NONE, "binding names cannot contain `.`");
 		self.check_new(binding.name, true, true);
-		foreach (other : names) if (other.name.text == binding.name.text) fail(binding.name, "binding `%s` is declared twice", binding.name.text);
+		foreach (other : names) if (other.name.text == binding.name.text) fail(binding.name, NONE, "binding `%s` is declared twice", binding.name.text);
 		total += binding.type ? binding.type.members.len() : 1;
 		names.push(binding);
 	}
-	if (names.len() == 0) fail(keyword, "`%s` needs at least one binding", keyword.text);
+	if (names.len() == 0) fail(keyword, NONE, "`%s` needs at least one binding", keyword.text);
 	self.blocks.push(self.here());
 	self.scopes.push(self.shadows.len());
 	bool unions;

@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_unclosed.thrt:1:1 => unclosed `#if`
+[ERROR E0105] test/errors/pp_unclosed.thrt:1:1 => unclosed `#if`
     1 | #if true
       | ^~~
+[HELP] close it with `#end` in the same file
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0105`.

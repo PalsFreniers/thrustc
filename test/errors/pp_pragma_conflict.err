@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_pragma_conflict.thrt:2:9 => `#pragma noinline` conflicts with `#pragma inline`
+[ERROR E0117] test/errors/pp_pragma_conflict.thrt:2:9 => `#pragma noinline` conflicts with `#pragma inline`
     2 | #pragma noinline
       |         ^~~~~~~~
+[HELP] keep only one of the two before the function
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0117`.

@@ -92,9 +92,10 @@ function page(lang, slug) {
   const link = (target) => `${target}`;
   const nav = NAV.pages.map((other) => {
     const name = fs.readFileSync(path.join(ROOT, 'pages', lang, other + '.md'), 'utf8').split('\n')[0].replace(/^# /, '');
-    return `<a href="${link(other)}" class="${other === slug ? 'current' : ''}">${escape(name)}</a>`;
+    const classes = [other === slug ? 'current' : '', other.includes('/') ? 'sub' : ''].join(' ').trim();
+    return `<a href="${link(other)}" class="${classes}">${escape(name)}</a>`;
   }).join('');
-  const toc = headings.filter((h) => h.level === 2).map((h) => `<a href="#${h.id}">${h.text}</a>`).join('');
+  const toc = headings.filter((h) => h.level === 2).map((h) => `<a href="${slug}#${h.id}">${h.text}</a>`).join('');
   const switcher = LANGS.map((other) => `<a href="/${other}/${slug}" class="${other === lang ? 'current' : ''}">${other.toUpperCase()}</a>`).join('');
   const neighbour = (offset, label, css) => {
     const other = NAV.pages[position + offset];
@@ -106,6 +107,7 @@ function page(lang, slug) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)} · thrust</title>
+<base href="/${lang}/">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -138,7 +140,9 @@ function send(response, status, type, body) {
 const server = http.createServer((request, response) => {
   const url = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
   if (ASSETS[url]) return send(response, 200, ASSETS[url], fs.readFileSync(path.join(ROOT, 'assets', url)));
-  const [, lang, slug] = url.split('/');
+  // A slug can name a sub page, such as `errors/preprocessor`: relative links resolve from the <base> of the page.
+  const [, lang, ...parts] = url.split('/');
+  const slug = parts.join('/');
   if (!LANGS.includes(lang)) {
     const preferred = (request.headers['accept-language'] || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
     response.writeHead(302, { Location: `/${preferred}/index` });

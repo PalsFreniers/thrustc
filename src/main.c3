@@ -50,6 +50,7 @@ fn void usage()
 		"    -E <expansion-limit>  Macro and include expansion limit. (Default 1000)\n"
 		"    -D<name>              Define a name for #ifdef and #ifndef\n"
 		"    --error-limit <n>     Stop after n errors, 0 for no limit. (Default 20)\n"
+		"    --explain <code>      Explain an error or a warning, for example E0101, and exit.\n"
 		"    --target-list         Print the available targets and exit.\n"
 		"  SUBCOMMAND:\n"
 		"    -c [OPTIONS] <file>  Compile the program\n"
@@ -200,6 +201,16 @@ fn int main(String[] args)
 			if (!name.len) usage_error("no name is provided for `-D`");
 			foreach (c : name) if (!c.is_alnum() && c != '_') usage_error(string::tformat("`-D` takes a plain name without a value, got `%s`", name));
 			options.defines.push(name);
+		}
+		else if (flag == "--explain")
+		{
+			String id = cli.value(flag, "code");
+			Code? code = find_code(id);
+			if (catch code) usage_error(string::tformat("unknown error code `%s`", id));
+			String? section = explanation(code);
+			if (catch section) die("the code `%s` has no explanation yet", id);
+			print_explanation(section);
+			return 0;
 		}
 		else if (flag == "--target-list")
 		{

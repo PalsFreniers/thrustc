@@ -1,4 +1,5 @@
-[WARNING] test/errors/pp_deprecated.thrt:3:19 => `old` is deprecated: use new_api
+[WARNING W0105] test/errors/pp_deprecated.thrt:3:19 => `old` is deprecated: use new_api
     3 | fn main -> int as old end
       |                   ^~~
 1 warning emitted
+For more information about this warning, try `thrust --explain W0105`.

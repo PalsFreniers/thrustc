@@ -128,7 +128,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	if (libc::setjmp(&point)) parser.recover();
 	while (try token = parser.next()) parser.parse(token);
 	parser.discard_pragmas();
-	if (try block = parser.blocks.pop()) fail(parser.program.ops[block].token, "unclosed block");
+	if (try block = parser.blocks.pop()) fail(parser.program.ops[block].token, NONE, "unclosed block");
 	recovery = null;
 	return parser.program;
 }
@@ -197,15 +197,15 @@ fn void Parser.emit_push(&self, Token* token, DataType type, long value)
 fn Token* Parser.expect(&self, Token* after, TokenKind kind, String what)
 {
 	Token*? token = self.next();
-	if (catch token) fail(after, "expected %s but found nothing", what);
-	if (token.kind != kind) fail(token, "expected %s to be %s but found %s", what, kind.label, token.kind.label);
+	if (catch token) fail(after, NONE, "expected %s but found nothing", what);
+	if (token.kind != kind) fail(token, NONE, "expected %s to be %s but found %s", what, kind.label, token.kind.label);
 	return token;
 }
 
 fn void Parser.top_level(&self, Token* keyword)
 {
 	if (!self.current) return;
-	report(keyword, "`%s` is not allowed inside a function", keyword.text);
+	report(keyword, NONE, "`%s` is not allowed inside a function", keyword.text);
 	note(self.current.token.loc, "the function `%s` starts here", self.current.name);
 	abort_compilation();
 }
@@ -219,10 +219,10 @@ fn Symbol* Parser.conflict(&self, String name, bool local, bool shadow)
 
 fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = false)
 {
-	if (@ok(find_intrinsic(name.text))) fail(name, "redefinition of the intrinsic word `%s`, choose a different name", name.text);
+	if (@ok(find_intrinsic(name.text))) fail(name, NONE, "redefinition of the intrinsic word `%s`, choose a different name", name.text);
 	Symbol* previous = self.conflict(name.text, local, shadow);
 	if (!previous || previous.predefined) return;
-	report(name, "`%s` is already defined as %s %s", name.text, previous.kind == MEMORY ? "an" : "a", previous.kind.label);
+	report(name, NONE, "`%s` is already defined as %s %s", name.text, previous.kind == MEMORY ? "an" : "a", previous.kind.label);
 	if (previous.token) note(previous.token.loc, "first defined here");
 	abort_compilation();
 }
@@ -254,14 +254,14 @@ fn String[] Parser.known_types(&self)
 
 fn void Parser.unknown_word(&self, Token* token, String what = "word") @noreturn
 {
-	report(token, "unknown %s `%s`", what, token.text);
+	report(token, NONE, "unknown %s `%s`", what, token.text);
 	suggest(token.text, self.known_words());
 	abort_compilation();
 }
 
 fn void Parser.unknown_type(&self, Token* name, String where = "") @noreturn
 {
-	report(name, "unknown type name `%s`%s", name.text, where);
+	report(name, NONE, "unknown type name `%s`%s", name.text, where);
 	suggest(name.text, self.known_types());
 	abort_compilation();
 }
@@ -270,13 +270,13 @@ fn Symbol* Parser.type_named(&self, Token* name)
 {
 	Symbol*? symbol = self.symbols.get_ref(name.text);
 	if (catch symbol) self.unknown_type(name);
-	if (symbol.kind != TYPE) fail(name, "`%s` is not a type", name.text);
+	if (symbol.kind != TYPE) fail(name, NONE, "`%s` is not a type", name.text);
 	return symbol;
 }
 
 fn void Parser.expand(&self, Token* word, Symbol* definition)
 {
-	if (word.depth >= self.expansion_limit) fail(word, "the macro exceeded the expansion limit (it expanded %d times)", word.depth);
+	if (word.depth >= self.expansion_limit) self.expansion_limit_reached(word, "macro");
 	Token*[] expansion = mem::talloc_array(Token*, definition.body.len());
 	foreach (i, token : definition.body)
 	{
@@ -377,7 +377,7 @@ fn void Parser.keyword(&self, Token* token)
 		case ELSE:     self.branch(token, ELSE);
 		case END:      self.end(token);
 		case RET:
-			if (!self.current) fail(token, "`ret` is only allowed inside a function");
+			if (!self.current) fail(token, NONE, "`ret` is only allowed inside a function");
 			self.emit(RETURN, token);
 		case SIZEOF:   self.emit_push(token, INT, self.type_expr(self.expect_type(token)).size);
 		case ALIGNOF:  self.emit_push(token, INT, self.type_expr(self.expect_type(token)).align);
@@ -398,16 +398,16 @@ fn void Parser.keyword(&self, Token* token)
 		case TYPE:     self.define_type(token);
 		case ENUM:     self.enumeration(token);
 		case OPERATOR: self.operator(token);
-		case STRICT:   fail(token, "`strict` is only allowed in an `operator` declaration");
+		case STRICT:   fail(token, NONE, "`strict` is only allowed in an `operator` declaration");
 		case INCLUDE:  self.include(token);
 		case FUNCTION: self.function(token);
 		case EXTERN:   self.external(token);
 		case IN:
-			fail(token, "keyword `in` is only supported in `let` and `peek` bindings");
+			fail(token, NONE, "keyword `in` is only supported in `let` and `peek` bindings");
 		case OFFSET: case RESET:
-			fail(token, "keyword `%s` is only supported in compile time expressions", token.text);
+			fail(token, NONE, "keyword `%s` is only supported in compile time expressions", token.text);
 		case AS: case ARROW:
-			fail(token, "keyword `%s` is only supported in function signatures and aliases", token.text);
+			fail(token, NONE, "keyword `%s` is only supported in function signatures and aliases", token.text);
 	}
 }
 
@@ -420,9 +420,9 @@ fn void Parser.open(&self, Token* token, OpKind kind)
 fn void Parser.go(&self, Token* token)
 {
 	sz? head = self.blocks.pop();
-	if (catch head) fail(token, "`go` is not preceded by `if`, `during` or `elif`");
+	if (catch head) fail(token, NONE, "`go` is not preceded by `if`, `during` or `elif`");
 	OpKind kind = self.program.ops[head].kind;
-	if (kind != WHILE && kind != IF && kind != ELIF) fail(token, "`go` is not preceded by `if`, `during` or `elif`");
+	if (kind != WHILE && kind != IF && kind != ELIF) fail(token, NONE, "`go` is not preceded by `if`, `during` or `elif`");
 	self.blocks.push(self.here());
 	self.emit(DO, token, head);
 }
@@ -434,12 +434,12 @@ fn void Parser.go(&self, Token* token)
 fn void Parser.branch(&self, Token* token, OpKind kind)
 {
 	sz? go_ip = self.blocks.pop();
-	if (catch go_ip) fail(token, "`%s` is not preceded by a `go` block", token.text);
+	if (catch go_ip) fail(token, NONE, "`%s` is not preceded by a `go` block", token.text);
 	Op* go = &self.program.ops[go_ip];
-	if (go.kind != DO) fail(token, "`%s` can only close `go` blocks", token.text);
+	if (go.kind != DO) fail(token, NONE, "`%s` can only close `go` blocks", token.text);
 	sz head = go.operand;
 	OpKind head_kind = self.program.ops[head].kind;
-	if (head_kind != IF && head_kind != ELIF) fail(go.token, "`%s` can only close `go` blocks preceded by `if` or `elif`", token.text);
+	if (head_kind != IF && head_kind != ELIF) fail(go.token, NONE, "`%s` can only close `go` blocks preceded by `if` or `elif`", token.text);
 	go.operand = self.here() + 1;
 	self.blocks.push(self.here());
 	self.emit(kind, token, head_kind == ELIF ? head : NO_ADDR);
@@ -475,7 +475,7 @@ fn void Parser.close_scope(&self)
 fn void Parser.end(&self, Token* token)
 {
 	sz? block = self.blocks.pop();
-	if (catch block) fail(token, "`end` does not close any block");
+	if (catch block) fail(token, NONE, "`end` does not close any block");
 	Op* open = &self.program.ops[block];
 	sz target = self.here() + 1;
 	switch (open.kind)
@@ -502,6 +502,6 @@ fn void Parser.end(&self, Token* token)
 			if (head_kind == ELIF) self.patch_chain(head, target);
 			self.emit(END, token, head_kind == WHILE ? head : target);
 		default:
-			fail(open.token, "`end` can only close `else`, `go`, `at` and `fn` blocks");
+			fail(open.token, NONE, "`end` can only close `else`, `go`, `at` and `fn` blocks");
 	}
 }

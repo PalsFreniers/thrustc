@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_condition_type.thrt:1:1 => the condition of `#if` must be a bool but it is of type `int`
+[ERROR E0112] test/errors/pp_condition_type.thrt:1:1 => the condition of `#if` must be a bool but it is of type `int`
     1 | #if 1
       | ^~~
+[HELP] compare the value to get a `bool`, for example `#if VALUE 0 !=`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0112`.

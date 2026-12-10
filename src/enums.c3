@@ -64,22 +64,22 @@ fn void Parser.enumeration(&self, Token* keyword)
 {
 	self.top_level(keyword);
 	Token*? first = self.next();
-	if (catch first) fail(keyword, "expected the type of the enum");
+	if (catch first) fail(keyword, NONE, "expected the type of the enum");
 	bool flags = first.kind == WORD && first.text == "flag";
 	Token* type_token = flags ? self.expect_type(first) : first;
 	DataType base = UINT;
 	if (type_token.text != "any")
 	{
-		if (!is_type_start(type_token)) fail(type_token, "expected the integer type of the enum but found %s", type_token.kind.label);
+		if (!is_type_start(type_token)) fail(type_token, NONE, "expected the integer type of the enum but found %s", type_token.kind.label);
 		Symbol* underlying = self.type_expr(type_token);
-		if (underlying.is_struct || !underlying.type.is_int()) fail(type_token, "the type of an enum must be an integer type, not `%s`", underlying.name);
+		if (underlying.is_struct || !underlying.type.is_int()) fail(type_token, NONE, "the type of an enum must be an integer type, not `%s`", underlying.name);
 		base = underlying.type;
 	}
 	int width = base.width(self.bits);
 	if (flags && base.is_signed())
 	{
 		base = int_type(width, false, self.bits);
-		warn(type_token, "the flags of an enum are unsigned, `%s` is used as `%s`", type_token.text, base.label());
+		warn(type_token, NONE, "the flags of an enum are unsigned, `%s` is used as `%s`", type_token.text, base.label());
 	}
 	Token* name = self.expect(type_token, WORD, "enum name");
 	self.check_new(name);
@@ -90,13 +90,13 @@ fn void Parser.enumeration(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, "expected `end` at the end of the enum definition");
+		if (catch popped) fail(name, NONE, "expected `end` at the end of the enum definition");
 		Token* member = popped;
 		if (member.kind == KEYWORD && member.keyword == END) break;
-		if (member.kind != WORD) fail(member, "expected an enumerator name but found %s", member.kind.label);
-		foreach (existing : symbol.fields) if (existing.name == member.text) fail(member, "enumerator `%s` already exists in the enum", member.text);
+		if (member.kind != WORD) fail(member, NONE, "expected an enumerator name but found %s", member.kind.label);
+		foreach (existing : symbol.fields) if (existing.name == member.text) fail(member, NONE, "enumerator `%s` already exists in the enum", member.text);
 		Token*? following = self.next();
-		if (catch following) fail(member, "expected `end` at the end of the enum definition");
+		if (catch following) fail(member, NONE, "expected `end` at the end of the enum definition");
 		ulong raw;
 		if (following.kind == KEYWORD && following.keyword == CONST)
 		{
@@ -106,7 +106,7 @@ fn void Parser.enumeration(&self, Token* keyword)
 		{
 			self.unread(following);
 			ulong? value = state.automatic(width, flags);
-			if (catch value) fail(member, "no value is left for the enumerator `%s`", member.text);
+			if (catch value) fail(member, NONE, "no value is left for the enumerator `%s`", member.text);
 			raw = value;
 		}
 		if (!state.taken(raw)) state.used.push(raw);
@@ -114,7 +114,7 @@ fn void Parser.enumeration(&self, Token* keyword)
 		state.has_previous = true;
 		symbol.fields.push({ member.text, type, normalize(base, (long)raw, self.bits) });
 	}
-	if (symbol.fields.len() == 0) fail(name, "an enum needs at least one member");
+	if (symbol.fields.len() == 0) fail(name, NONE, "an enum needs at least one member");
 	self.symbols.set(name.text, symbol);
 }
 
@@ -124,10 +124,10 @@ fn void Parser.enumeration(&self, Token* keyword)
 fn ulong Parser.explicit_enumerator(&self, Token* member, DataType base, bool flags)
 {
 	Cell value = self.eval(member);
-	if (!value.type.is_int()) fail(member, "the value of an enumerator must be an integer but it is of type `%s`", value.type.label());
-	if (!fits(value, base, self.bits)) fail(member, "the value of `%s` is out of the range of `%s`", member.text, base.label());
+	if (!value.type.is_int()) fail(member, NONE, "the value of an enumerator must be an integer but it is of type `%s`", value.type.label());
+	if (!fits(value, base, self.bits)) fail(member, NONE, "the value of `%s` is out of the range of `%s`", member.text, base.label());
 	ulong raw = (ulong)value.value & unsigned_mask(base.width(self.bits));
-	if (flags && (raw == 0 || (raw & (raw - 1)) != 0)) fail(member, "the value of the flag `%s` must be a power of two, combine flags with a `const`", member.text);
+	if (flags && (raw == 0 || (raw & (raw - 1)) != 0)) fail(member, NONE, "the value of the flag `%s` must be a power of two, combine flags with a `const`", member.text);
 	return raw;
 }
 
@@ -160,7 +160,7 @@ fn Cell? Parser.enumerator_cell(&self, Token* token)
 	Symbol* owner;
 	Field* field = self.find_enumerator(token.text, &owner);
 	if (!owner) return NO_ENUM_VALUE~;
-	if (!field) fail(token, "the enum `%s` has no enumerator `%s`", owner.name, token.text[owner.name.len + 2..]);
+	if (!field) fail(token, NONE, "the enum `%s` has no enumerator `%s`", owner.name, token.text[owner.name.len + 2..]);
 	return known_cell(owner.type, field.offset, token, self.bits);
 }
 

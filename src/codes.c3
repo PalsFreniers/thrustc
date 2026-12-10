@@ -1,0 +1,90 @@
+module thrust;
+import std::io;
+
+<*
+ The codes of the errors and warnings. The first two digits are the category, which is
+ the page of the documentation that explains them: `thrust --explain <code>` prints it.
+*>
+enum Code : ushort (String id)
+{
+	NONE                   { "" },
+	// Preprocessor and literals: doc/pages/*/errors/preprocessor.md
+	UNCLOSED_STRING        { "E0101" },
+	UNCLOSED_CHARACTER     { "E0102" },
+	LONG_CHARACTER         { "E0103" },
+	LITERAL_RANGE          { "E0104" },
+	UNCLOSED_CONDITION     { "E0105" },
+	UNMATCHED_DIRECTIVE    { "E0106" },
+	BRANCH_AFTER_ELSE      { "E0107" },
+	DIRECTIVE_NAME         { "E0108" },
+	DIRECTIVE_EXTRA        { "E0109" },
+	DIRECTIVE_EXPRESSION   { "E0110" },
+	CONDITION_EXTRA        { "E0111" },
+	CONDITION_TYPE         { "E0112" },
+	ERROR_DIRECTIVE        { "E0113" },
+	DIRECTIVE_STRING       { "E0114" },
+	PRAGMA_NAME            { "E0115" },
+	PRAGMA_ARGUMENTS       { "E0116" },
+	PRAGMA_CONFLICT        { "E0117" },
+	EXPORT_SYMBOL          { "E0118" },
+	PACK_ALIGNMENT         { "E0119" },
+	EXPANSION_LIMIT_VALUE  { "E0120" },
+	EXPANSION_LIMIT        { "E0121" },
+	WARNING_DIRECTIVE      { "W0101" },
+	UNKNOWN_PRAGMA         { "W0102" },
+	UNUSED_PRAGMAS         { "W0103" },
+	IGNORED_PRAGMAS        { "W0104" },
+	DEPRECATED             { "W0105" },
+}
+
+fn Code? find_code(String id)
+{
+	foreach (code : Code::values) if (code != NONE && code.id == id) return code;
+	return NOT_FOUND~;
+}
+
+// The pages of the documentation that explain the codes, one per category, in order.
+const String[] CATEGORY_PAGES = { "preprocessor" };
+const String[] EXPLANATIONS = {
+	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
+};
+
+<*
+ The section of the documentation that explains `code`, from its `## E0101:` heading to the next one.
+*>
+fn String? explanation(Code code)
+{
+	String heading = string::tformat("\n## %s:", code.id);
+	foreach (page : EXPLANATIONS)
+	{
+		sz? start = page.index_of(heading);
+		if (catch start) continue;
+		String section = page[start + 1..];
+		if (try end = section.index_of("\n## ")) section = section[:end];
+		return section.trim();
+	}
+	return NOT_FOUND~;
+}
+
+<*
+ Prints an explanation with a light formatting: a bold title, and colored code on a terminal.
+*>
+fn void print_explanation(String section)
+{
+	bool code = false;
+	foreach (i, line : section.tsplit("\n"))
+	{
+		if (i == 0)
+		{
+			io::printn(colors_on(io::stdout()) ? string::tformat("%s%s%s", BOLD, line[3..], RESET) : line[3..]);
+			continue;
+		}
+		if (line.starts_with("```"))
+		{
+			code = !code;
+			io::printn(line);
+			continue;
+		}
+		io::printn(code && colors_on(io::stdout()) ? string::tformat("\e[36m%s%s", line, RESET) : line);
+	}
+}

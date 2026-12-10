@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_pragma_argument.thrt:1:9 => `#pragma deprecated` expects a message
+[ERROR E0116] test/errors/pp_pragma_argument.thrt:1:9 => `#pragma deprecated` expects a message
     1 | #pragma deprecated 5
       |         ^~~~~~~~~~
+[HELP] write it as `#pragma deprecated "message"`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0116`.

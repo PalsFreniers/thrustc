@@ -1,4 +1,5 @@
-[WARNING] test/errors/pp_warning.thrt:1:1 => be careful
+[WARNING W0101] test/errors/pp_warning.thrt:1:1 => be careful
     1 | #warning "be careful"
       | ^~~~~~~~
 1 warning emitted
+For more information about this warning, try `thrust --explain W0101`.

@@ -10,6 +10,30 @@ fn String read_source(String path)
 
 excuse NOT_A_NUMBER;
 
+<*
+ Whether `word` is written as an integer, so that a failed parse means that it is too large.
+*>
+fn bool looks_like_integer(String word)
+{
+	if (word.len && (word[0] == '-' || word[0] == '+')) word = word[1..];
+	String digits = "0123456789";
+	if (word.len > 2 && word[0] == '0' && !word[1].is_digit())
+	{
+		switch (word[1])
+		{
+			case 'x': digits = "0123456789abcdefABCDEF";
+			case 'o': digits = "01234567";
+			case 'b': digits = "01";
+			case 'd': break;
+			default: return false;
+		}
+		word = word[2..];
+	}
+	if (!word.len) return false;
+	foreach (c : word) if (!digits.contains_char(c)) return false;
+	return true;
+}
+
 fn long? parse_int(String word)
 {
 	if (word.len > 2 && word[0] == '0')
@@ -131,11 +155,13 @@ struct Lexer
 	int               saved_limit;
 }
 
-fn void Lexer.fail_after(&self, sz start, sz end, Loc loc, String message) @noreturn
+fn void Lexer.fail_after(&self, sz start, sz end, Loc loc, Code code, String message, String advice) @noreturn
 {
 	self.position = end;
 	loc.len = (int)(end - start);
-	fail_at(loc, "%s", message);
+	report_at(loc, code, "%s", message);
+	help("%s", advice);
+	abort_compilation();
 }
 
 fn Lexer* new_lexer(String path, String source, String canonical = "", Token* from = null)
@@ -223,7 +249,7 @@ fn Token* Lexer.next(&self, bool same_line = false)
 					end++;
 				}
 				// Every error moves past its text, so that the compilation can resume after it.
-				if (end >= source.len) self.fail_after(start, end, loc, "unclosed string literal");
+				if (end >= source.len) self.fail_after(start, end, loc, UNCLOSED_STRING, "unclosed string literal", "close the string with `\"`, and write a `\"` inside it as `\\\"`");
 				token.text = source[start + 1 .. end - 1];
 				token.str = unescape(token.text);
 				token.kind = STR;
@@ -235,10 +261,10 @@ fn Token* Lexer.next(&self, bool same_line = false)
 				}
 			case '\'':
 				while (end < source.len && source[end] != '\'' && source[end] != '\n') end += source[end] == '\\' ? 2 : 1;
-				if (end >= source.len || source[end] != '\'') self.fail_after(start, end, loc, "unclosed character literal");
+				if (end >= source.len || source[end] != '\'') self.fail_after(start, end, loc, UNCLOSED_CHARACTER, "unclosed character literal", "close the character with `'` on the same line");
 				token.text = source[start + 1 .. end - 1];
 				token.str = unescape(token.text);
-				if (token.str.len != 1) self.fail_after(start, end + 1, loc, "only a single byte is allowed inside of a character literal");
+				if (token.str.len != 1) self.fail_after(start, end + 1, loc, LONG_CHARACTER, "only a single byte is allowed inside of a character literal", "use a string for several bytes, characters outside of ASCII take several bytes in UTF-8");
 				token.kind = CHAR;
 				token.number = token.str[0];
 				end++;
@@ -250,6 +276,13 @@ fn Token* Lexer.next(&self, bool same_line = false)
 				{
 					token.kind = INT;
 					token.number = number;
+				}
+				else if (looks_like_integer(token.text))
+				{
+					self.position = end;
+					report(token, LITERAL_RANGE, "the literal `%s` is out of the range of 64 bit integers", token.text);
+					help("the integers go from -9223372036854775808 to 18446744073709551615, use a float such as `1e20` for more");
+					abort_compilation();
 				}
 				else if (try real = parse_real(token.text))
 				{

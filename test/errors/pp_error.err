@@ -1,4 +1,5 @@
-[ERROR] test/errors/pp_error.thrt:2:1 => x64 is not supported
+[ERROR E0113] test/errors/pp_error.thrt:2:1 => x64 is not supported
     2 | #error "x64 is not supported"
       | ^~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0113`.

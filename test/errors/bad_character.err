@@ -1,4 +1,6 @@
-[ERROR] test/errors/bad_character.thrt:1:19 => only a single byte is allowed inside of a character literal
+[ERROR E0103] test/errors/bad_character.thrt:1:19 => only a single byte is allowed inside of a character literal
     1 | fn main -> int as 'ab' end
       |                   ^~~~
+[HELP] use a string for several bytes, characters outside of ASCII take several bytes in UTF-8
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0103`.

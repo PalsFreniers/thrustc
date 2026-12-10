@@ -41,7 +41,13 @@ Première étape : améliorer les diagnostics. Décisions de l'utilisateur (2026
    Doc : une page « Errors » + une SOUS-PAGE par catégorie (en + fr) ; le menu de doc/server.js est plat
    aujourd'hui, il faut l'étendre (slugs `errors/<catégorie>` indentés). `--explain` reprend la section anglaise
    `## E0xxx` des pages (intégrées via $embed).
-   Plan : 3a = G1–G5 + [HELP] + bilan rustc (fait, commité) ; 3b = codes + --explain + pages doc + lot E01 ; 3c… = les autres catégories.
+   Lot 3b validé (2026-12-10) : 9 catégories calquées sur les chapitres de la doc :
+   E01 préprocesseur+lexique, E02 syntaxe+blocs, E03 définitions+noms (+let/peek), E04 pile+types, E05 mémoire+agrégats,
+   E06 enums, E07 opérateurs+pointeurs de fonction, E08 compile time, E09 programme+cibles.
+   Warnings : W + même catégorie (W0101…), dans la même sous-page. Explication = `## E0101: titre`, texte, bloc
+   ```thrust fautif, correction ```thrust ; les DEUX blocs testés (le fautif produit son code, la correction compile
+   sans diagnostic). `--explain` : mise en forme légère, titre en gras, on GARDE les ``` (code en couleur si tty).
+   Plan : 3a = G1–G5 + [HELP] + bilan rustc (fait, commité) ; 3b = codes + --explain + pages doc + lot E01 (fait, commité) ; 3c… = les autres catégories.
    Suggestions : distance de Damerau (une interversion = 1), au plus 2, moins pour les mots courts, jamais autant que de lettres.
 Puis : --lsp.
 - Doc du format des erreurs (format, couleurs, NO_COLOR, bilan, --error-limit) : à faire en en+fr dans cli.md À LA FIN du chantier.
@@ -59,3 +65,16 @@ Puis : --lsp.
 - Affichage : `emit` ne fait que stocker. `print_diagnostics()` trie par fichier (ordre de première apparition),
   ligne et colonne, chaque erreur avec ses notes, puis le bilan, puis vide la liste. Décision de l'utilisateur :
   trier par position (2026-12-10). Une note sans fichier est une ligne brute (« too many expansions »).
+
+## Codes et explications (lot 3b)
+- src/codes.c3 : `enum Code (String id)` (NONE = pas encore de code, à faire disparaître au dernier lot),
+  `CATEGORY_PAGES` (une page par catégorie, dans l'ordre E01, E02…) et `EXPLANATIONS` ($embed des pages ANGLAISES,
+  chemin relatif à src/ : "../doc/pages/en/errors/<page>.md"). Ajouter une catégorie = ajouter aux DEUX listes.
+- Appels : `fail(token, CODE, fmt…)`, `report`, `warn`, `fail_at`, `report_at` ont le code en 2e argument ;
+  `help("…")` sans position après les notes.
+- Pages : doc/pages/{en,fr}/errors.md (index, tableau des catégories à compléter) + errors/<page>.md ;
+  nav.json liste `errors/<page>` ; server.js gère les sous-pages (<base href="/lang/">, classe `sub`).
+- Section : `## E0101: titre`, texte, ```thrust fautif, phrase, ```thrust correction. test/explain.c3 vérifie :
+  chaque code expliqué en en+fr, codes dans la bonne page, blocs fr == blocs en, fautif → son code, correction propre.
+- Méthode : écrire la page en, vérifier les exemples avec la CLI, puis générer la page fr par un script qui recopie
+  les blocs de code et traduit la prose (dict code → titre, intro, phrase de correction).

@@ -1,4 +1,6 @@
-[ERROR] test/errors/unclosed_string.thrt:1:19 => unclosed string literal
+[ERROR E0101] test/errors/unclosed_string.thrt:1:19 => unclosed string literal
     1 | fn main -> int as "oops 0 end
       |                   ^~~~~~~~~~~
+[HELP] close the string with `"`, and write a `"` inside it as `\"`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0101`.

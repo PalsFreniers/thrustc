@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_pragma_symbol.thrt:1:16 => invalid symbol name `a b`
+[ERROR E0118] test/errors/pp_pragma_symbol.thrt:1:16 => invalid symbol name `a b`
     1 | #pragma export "a b"
       |                ^~~~~
+[HELP] a symbol is made of letters, digits, `_`, `.` and `$`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0118`.

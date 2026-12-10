@@ -5,3 +5,5 @@
 - Étape 1 du chantier diagnostics : diag.c3 réécrit (Diagnostic, Severity, extrait, couleurs, bilan), Loc.len, 135 .err régénérés. 342/342. Commité après validation.
 - Étape 2 : reprise multi-erreurs (setjmp/longjmp, Parser.depth), --error-limit, 5 nouveaux tests (347/347). Tri par position ajouté. Commité.
 - Étape 3a : G1–G5, [HELP], bilan rustc, suggestions (Damerau), 350/350, 141 .err régénérés. Commité.
+- Lot 3b : codes (enum Code), --explain, pages Errors en/fr + sous-page preprocessor, 26 codes E01/W01 avec conseils, test/explain.c3 ; bonus : dépassement 64 bits → E0104 (avant : unknown word), W0103 aussi pour fn. 356/356.
+- Ajout de la ligne « For more information… try `thrust --explain …` » après le bilan (demandé par l'utilisateur). Lot 3b commité.

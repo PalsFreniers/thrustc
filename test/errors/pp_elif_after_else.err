@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_elif_after_else.thrt:3:1 => `#elif` after `#else`
+[ERROR E0107] test/errors/pp_elif_after_else.thrt:3:1 => `#elif` after `#else`
     3 | #elif true
       | ^~~~~
+[HELP] `#else` is the last branch of a condition, put the other branches before it
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0107`.

@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_else_orphan.thrt:1:1 => `#else` without a matching `#if`
+[ERROR E0106] test/errors/pp_else_orphan.thrt:1:1 => `#else` without a matching `#if`
     1 | #else
       | ^~~~~
+[HELP] a condition opens and closes in the same file, open it with `#if`, `#ifdef` or `#ifndef`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0106`.

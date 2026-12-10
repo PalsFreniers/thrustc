@@ -1,0 +1,6 @@
+[WARNING W0103] test/errors/pp_pragma_fn_pack.thrt:1:9 => some pragmas before `fn` do not apply to it and are ignored
+    1 | #pragma pack
+      |         ^~~~
+[HELP] `export`, `inline`, `noinline` and `internal` apply to functions, `pack` to structs and unions
+1 warning emitted
+For more information about this warning, try `thrust --explain W0103`.

@@ -92,13 +92,13 @@ fn void Lowerer.record_edge(&self, sz target, Token* token, bool back)
 		Token* join = self.unit.program.ops[target].token;
 		if (back)
 		{
-			report(token, "loops are not allowed to alter the types and amount of elements on the stack");
+			report(token, NONE, "loops are not allowed to alter the types and amount of elements on the stack");
 			note(join.loc, "at the start of the loop: %s", or_nothing(describe_stack(known)));
 			note(token.loc, "after one iteration: %s", or_nothing(describe_stack(&self.stack)));
 		}
 		else
 		{
-			report(join, "the stack differs between the branches that join here");
+			report(join, NONE, "the stack differs between the branches that join here");
 			note(join.loc, "on the other path: %s", or_nothing(describe_stack(known)));
 			note(token.loc, "on this path: %s", or_nothing(describe_stack(&self.stack)));
 		}
@@ -216,9 +216,9 @@ fn void Lowerer.jump(&self, sz ip, Op* op)
 fn void Lowerer.go(&self, sz ip, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, "not enough arguments for the `go` keyword");
+	if (catch popped) fail(op.token, NONE, "not enough arguments for the `go` keyword");
 	Cell condition = popped;
-	if (condition.type != BOOL) fail(op.token, "invalid argument for the `go` condition: expected `bool` but got `%s`", condition.type.label());
+	if (condition.type != BOOL) fail(op.token, NONE, "invalid argument for the `go` condition: expected `bool` but got `%s`", condition.type.label());
 	if (condition.known)
 	{
 		if (condition.value == 0) self.jump(ip, op);
@@ -233,7 +233,7 @@ fn void Lowerer.go(&self, sz ip, Op* op)
 fn void Lowerer.bind(&self, Op* op)
 {
 	Stack* stack = &self.stack;
-	if (stack.len() < op.depth + op.count) fail(op.token, "not enough arguments for the `%s` keyword", op.token.text);
+	if (stack.len() < op.depth + op.count) fail(op.token, NONE, "not enough arguments for the `%s` keyword", op.token.text);
 	Stack bound;
 	for (long i = 0; i < op.count; i++)
 	{
@@ -242,7 +242,7 @@ fn void Lowerer.bind(&self, Op* op)
 		if (op.symbol)
 		{
 			Member member = op.symbol.members[i];
-			if (!convertible(cell, member.type, self.bits)) fail(op.token, "cannot bind a `%s` as a `%s`", cell.type.label(), member.type.label());
+			if (!convertible(cell, member.type, self.bits)) fail(op.token, NONE, "cannot bind a `%s` as a `%s`", cell.type.label(), member.type.label());
 			cell = cast_cell(self, cell, member.type, self.bits);
 			if (op.symbol.is_struct) name = string::tformat("%s.%s", op.text, member.name);
 		}
@@ -255,9 +255,9 @@ fn void Lowerer.bind(&self, Op* op)
 fn void Lowerer.expect_pointer(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, "not enough arguments for `%s`", op.token.text);
+	if (catch popped) fail(op.token, NONE, "not enough arguments for `%s`", op.token.text);
 	Cell cell = popped;
-	if (!cell.type.is_pointer() || (cell.type != op.type && cell.type != PTR)) fail(op.token, "`%s` needs a `%s` but got `%s`, use a cast", op.token.text, op.type.label(), cell.type.label());
+	if (!cell.type.is_pointer() || (cell.type != op.type && cell.type != PTR)) fail(op.token, NONE, "`%s` needs a `%s` but got `%s`, use a cast", op.token.text, op.type.label(), cell.type.label());
 	cell.type = op.type;
 	self.stack.push(cell);
 }
@@ -281,7 +281,7 @@ fn void Lowerer.spill_parameter(&self, Op* op)
 		self.frame += op.symbol.size;
 	}
 	Stack*? cells = self.bindings.get_ref(op.count);
-	if (catch cells) fail(op.token, "parameter `%s` is not available here", op.token.text);
+	if (catch cells) fail(op.token, NONE, "parameter `%s` is not available here", op.token.text);
 	self.write(cells.array_view(), { pointer, 0, false, op.token, self.address("%frame", offset), 0 }, op.token, inside);
 	if (op.operand != NO_ADDR) self.spills.set(op.count, op);
 }
@@ -307,7 +307,7 @@ fn void Lowerer.spill_any(&self, Op* op)
 fn void Lowerer.spill_address(&self, Op* op)
 {
 	Op*? spill = self.spills.get(op.operand);
-	if (catch spill) fail(op.token, "binding `%s` is not available here", op.token.text);
+	if (catch spill) fail(op.token, NONE, "binding `%s` is not available here", op.token.text);
 	self.stack.push({ pointer_to(spill.symbol.type), 0, false, op.token, self.address("%frame", spill.operand), 0 });
 }
 
@@ -317,9 +317,9 @@ fn void Lowerer.spill_address(&self, Op* op)
 fn void Lowerer.member(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, "not enough arguments to reach a member");
+	if (catch popped) fail(op.token, NONE, "not enough arguments to reach a member");
 	Cell pointer = popped;
-	if (!pointer.type.is_pointer()) fail(op.token, "expected a pointer to reach a member but got `%s`", pointer.type.label());
+	if (!pointer.type.is_pointer()) fail(op.token, NONE, "expected a pointer to reach a member but got `%s`", pointer.type.label());
 	if (op.kind == MEMBER_ADDR)
 	{
 		self.stack.push({ op.type, 0, false, op.token, self.address(pointer.ir, op.operand), 0 });
@@ -354,7 +354,7 @@ fn void Lowerer.push_binding(&self, Op* op)
 		return;
 	}
 	Stack*? cells = self.bindings.get_ref(op.operand);
-	if (catch cells) fail(op.token, "binding `%s` is not available here", op.token.text);
+	if (catch cells) fail(op.token, NONE, "binding `%s` is not available here", op.token.text);
 	for (long i = 0; i < op.count; i++)
 	{
 		self.stack.push((*cells)[op.depth + i]);
@@ -374,7 +374,7 @@ fn bool Lowerer.has_type(&self, Symbol* subject, long binding, Symbol* query, To
 	else
 	{
 		Stack*? cells = self.bindings.get_ref(binding);
-		if (catch cells) fail(token, "binding `%s` is not available here", token.text);
+		if (catch cells) fail(token, NONE, "binding `%s` is not available here", token.text);
 		foreach (cell : *cells) types.push(cell.type);
 		name = types[0].label();
 	}
@@ -403,8 +403,8 @@ fn void Lowerer.static_assert(&self, Op* op)
 			case QUERY: stack.push(known_cell(BOOL, (long)self.has_type(null, step.binding, step.query, step.token), step.token, self.bits));
 		}
 	}
-	if (stack.len() != 1 || !stack[0].known) fail(op.token, "the assertion is not a compile time condition");
-	if (stack[0].value == 0) fail(op.token, "static assertion failed: %s", op.text);
+	if (stack.len() != 1 || !stack[0].known) fail(op.token, NONE, "the assertion is not a compile time condition");
+	if (stack[0].value == 0) fail(op.token, NONE, "static assertion failed: %s", op.text);
 }
 
 fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, String name)
@@ -414,11 +414,11 @@ fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, Strin
 	{
 		if (signature.ins[i].is_union()) self.pack(self.stack.len(), signature.ins[i], token);
 		Cell? cell = self.stack.pop();
-		if (catch cell) fail(token, "not enough arguments for `%s`, expected: %s", name, describe_types(&signature.ins));
+		if (catch cell) fail(token, NONE, "not enough arguments for `%s`, expected: %s", name, describe_types(&signature.ins));
 		if (!convertible(cell, signature.ins[i], self.bits))
 		{
 			String expected = signature.ins[i].label();
-			report(cell.token, "argument %d of `%s` must be %s `%s` but got `%s`", i + 1, name, article(expected), expected, cell.type.label());
+			report(cell.token, NONE, "argument %d of `%s` must be %s `%s` but got `%s`", i + 1, name, article(expected), expected, cell.type.label());
 			note(token.loc, "`%s` is called here", name);
 			abort_compilation();
 		}
@@ -439,9 +439,9 @@ fn void Lowerer.call(&self, Op* op)
 fn void Lowerer.funcall(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, "not enough arguments for `funcall`");
+	if (catch popped) fail(op.token, NONE, "not enough arguments for `funcall`");
 	Cell target = popped;
-	if (!target.type.base().is_function()) fail(op.token, "`funcall` needs a function pointer but got `%s`", target.type.label());
+	if (!target.type.base().is_function()) fail(op.token, NONE, "`funcall` needs a function pointer but got `%s`", target.type.label());
 	Signature* signature = &target.type.base().info().signature;
 	self.emit_indirect_call(string::tformat("%s", target.ir), signature, self.pop_arguments(signature, op.token, "funcall"), op.token);
 }
@@ -503,7 +503,7 @@ fn void Lowerer.return_values(&self, Op* op)
 	self.pack_all(signature.outs.array_view(), op.token);
 	if (!stack_converts(&self.stack, &signature.outs, self.bits))
 	{
-		report(op.token, "function `%s` must end with %s on the stack but ends with %s", self.function.name, code_or_nothing(describe_types(&signature.outs)), code_or_nothing(describe_stack(&self.stack)));
+		report(op.token, NONE, "function `%s` must end with %s on the stack but ends with %s", self.function.name, code_or_nothing(describe_types(&signature.outs)), code_or_nothing(describe_stack(&self.stack)));
 		foreach (cell : self.stack) note(cell.token.loc, "found `%s` here", cell.type.label());
 		abort_compilation();
 	}

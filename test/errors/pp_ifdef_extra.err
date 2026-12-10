@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_ifdef_extra.thrt:1:10 => unexpected token after the name in `#ifdef`
+[ERROR E0109] test/errors/pp_ifdef_extra.thrt:1:10 => unexpected token after the name in `#ifdef`
     1 | #ifdef A B
       |          ^
+[HELP] `#ifdef` tests one name, use `#if` to test an expression
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0109`.

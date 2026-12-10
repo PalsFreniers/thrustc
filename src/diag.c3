@@ -24,6 +24,7 @@ struct Diagnostic
 {
 	Severity severity;
 	Loc      loc;
+	Code     code;
 	String   message;
 }
 
@@ -55,11 +56,13 @@ fn sz count(Severity severity)
 
 fn bool has_errors() => count(ERROR) > 0;
 
-fn bool colored() => io::stderr().isatty() && !(env::tget_var("NO_COLOR") ?? "").len;
+fn bool colors_on(File* file) => file.isatty() && !(env::tget_var("NO_COLOR") ?? "").len;
+
+fn bool colored() => colors_on(io::stderr());
 
 fn String paint(String text, String color) => colored() ? string::tformat("%s%s%s", color, text, RESET) : text;
 
-fn void emit(Severity severity, Loc loc, String fmt, args...)
+fn void emit(Severity severity, Loc loc, Code code, String fmt, args...)
 {
 	if (severity == ERROR && error_limit && count(ERROR) == error_limit)
 	{
@@ -68,13 +71,14 @@ fn void emit(Severity severity, Loc loc, String fmt, args...)
 		print_summary();
 		os::exit(1);
 	}
-	diagnostics.push({ severity, loc, string::tformat(fmt, ...args) });
+	diagnostics.push({ severity, loc, code, string::tformat(fmt, ...args) });
 }
 
 fn void print_diagnostic(Diagnostic* diagnostic)
 {
 	Loc loc = diagnostic.loc;
-	String tag = paint(string::tformat("[%s]", diagnostic.severity.label), diagnostic.severity.color);
+	String label = diagnostic.code == NONE ? diagnostic.severity.label : string::tformat("%s %s", diagnostic.severity.label, diagnostic.code.id);
+	String tag = paint(string::tformat("[%s]", label), diagnostic.severity.color);
 	if (!loc.file.len)
 	{
 		io::eprintfn("%s %s", tag, diagnostic.message);
@@ -235,6 +239,7 @@ fn void print_summary()
 	sz errors = count(ERROR);
 	sz warnings = count(WARNING);
 	String emitted = warnings ? string::tformat("%s emitted", plural(warnings, "warning")) : "";
+	defer print_explain_hint();
 	if (!errors)
 	{
 		if (warnings) io::eprintn(emitted);
@@ -242,6 +247,33 @@ fn void print_summary()
 	}
 	io::eprintf("aborting due to %s", errors == 1 ? "1 previous error" : string::tformat("%d previous errors", errors));
 	io::eprintn(warnings ? string::tformat("; %s", emitted) : "");
+}
+
+fn int compare_ids(String a, String b) => a.compare_to(b);
+
+<*
+ Points to `--explain` for the codes that the diagnostics have, as rustc does.
+*>
+fn void print_explain_hint()
+{
+	List{String} ids;
+	ids.tinit();
+	Severity severity;
+	foreach (diagnostic : diagnostics)
+	{
+		if (diagnostic.code == NONE || ids.contains(diagnostic.code.id)) continue;
+		ids.push(diagnostic.code.id);
+		severity = diagnostic.severity;
+	}
+	if (!ids.len()) return;
+	quicksort(&ids, &compare_ids);
+	if (ids.len() == 1)
+	{
+		io::eprintfn("For more information about this %s, try `thrust --explain %s`.", severity == ERROR ? "error" : "warning", ids[0]);
+		return;
+	}
+	io::eprintfn("Some of these have detailed explanations: %s.", string::tjoin(ids.array_view(), ", "));
+	io::eprintfn("For more information about one of them, try `thrust --explain %s`.", ids[0]);
 }
 
 <*
@@ -255,17 +287,17 @@ fn void abort_compilation() @noreturn
 	os::exit(1);
 }
 
-fn void note(Loc loc, String fmt, args...) => emit(NOTE, loc, fmt, ...args);
+fn void note(Loc loc, String fmt, args...) => emit(NOTE, loc, NONE, fmt, ...args);
 
-fn void help(String fmt, args...) => emit(HELP, {}, fmt, ...args);
+fn void help(String fmt, args...) => emit(HELP, {}, NONE, fmt, ...args);
 
-fn void warn(Token* token, String fmt, args...) => emit(WARNING, token.loc, fmt, ...args);
+fn void warn(Token* token, Code code, String fmt, args...) => emit(WARNING, token.loc, code, fmt, ...args);
 
-fn void report_at(Loc loc, String fmt, args...) => emit(ERROR, loc, fmt, ...args);
+fn void report_at(Loc loc, Code code, String fmt, args...) => emit(ERROR, loc, code, fmt, ...args);
 
-fn void report(Token* token, String fmt, args...)
+fn void report(Token* token, Code code, String fmt, args...)
 {
-	report_at(token.loc, fmt, ...args);
+	report_at(token.loc, code, fmt, ...args);
 	int shown;
 	for (Token* from = token.from; from; from = from.from)
 	{
@@ -280,15 +312,15 @@ fn void report(Token* token, String fmt, args...)
 	}
 }
 
-fn void fail(Token* token, String fmt, args...) @noreturn
+fn void fail(Token* token, Code code, String fmt, args...) @noreturn
 {
-	report(token, fmt, ...args);
+	report(token, code, fmt, ...args);
 	abort_compilation();
 }
 
-fn void fail_at(Loc loc, String fmt, args...) @noreturn
+fn void fail_at(Loc loc, Code code, String fmt, args...) @noreturn
 {
-	report_at(loc, fmt, ...args);
+	report_at(loc, code, fmt, ...args);
 	abort_compilation();
 }
 

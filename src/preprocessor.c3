@@ -128,7 +128,9 @@ fn void Parser.finish_file(&self, Lexer* lexer)
 fn void Parser.unclosed(&self, Lexer* lexer, Token* opener) @noreturn
 {
 	lexer.conditionals.clear(); // reported once, the compilation goes on after it
-	fail(opener, "unclosed `%s`", opener.text);
+	report(opener, UNCLOSED_CONDITION, "unclosed `%s`", opener.text);
+	help("close it with `#end` in the same file");
+	abort_compilation();
 }
 
 fn bool Parser.defined(&self, String name)
@@ -146,16 +148,26 @@ fn List{Token*} Parser.line_tokens(&self, Lexer* lexer)
 fn Token* Parser.name_on_line(&self, Lexer* lexer, Token* directive)
 {
 	List{Token*} line = self.line_tokens(lexer);
-	if (line.len() == 0) fail(directive, "`%s` expects a name", directive.text);
-	if (line[0].kind != WORD) fail(line[0], "`%s` expects a name but found %s", directive.text, line[0].kind.label);
-	if (line.len() > 1) fail(line[1], "unexpected token after the name in `%s`", directive.text);
+	if (line.len() == 0) fail(directive, DIRECTIVE_NAME, "`%s` expects a name", directive.text);
+	if (line[0].kind != WORD) fail(line[0], DIRECTIVE_NAME, "`%s` expects a name but found %s", directive.text, line[0].kind.label);
+	if (line.len() > 1)
+	{
+		report(line[1], DIRECTIVE_EXTRA, "unexpected token after the name in `%s`", directive.text);
+		help("`%s` tests one name, use `#if` to test an expression", directive.text);
+		abort_compilation();
+	}
 	return line[0];
 }
 
 fn void Parser.no_more(&self, Lexer* lexer, Token* directive)
 {
 	Token* extra = lexer.next(true);
-	if (extra) fail(extra, "unexpected token after `%s`", directive.text);
+	if (extra)
+	{
+		report(extra, DIRECTIVE_EXTRA, "unexpected token after `%s`", directive.text);
+		help("`%s` stands alone on its line, move the rest to the next line", directive.text);
+		abort_compilation();
+	}
 }
 
 <*
@@ -165,20 +177,37 @@ fn void Parser.no_more(&self, Lexer* lexer, Token* directive)
 fn bool Parser.condition(&self, Lexer* lexer, Token* directive)
 {
 	List{Token*} line = self.line_tokens(lexer);
-	if (line.len() == 0) fail(directive, "`%s` expects an expression", directive.text);
+	if (line.len() == 0)
+	{
+		report(directive, DIRECTIVE_EXPRESSION, "`%s` expects an expression", directive.text);
+		help("write a condition on the same line, for example `%s BITS 64 =`", directive.text);
+		abort_compilation();
+	}
 	line.push(directive.like(KEYWORD, "end", END));
 	Stream* buffer = self.push_buffer(line.array_view());
 	Cell value = self.eval(directive);
 	while (self.streams.len() > 0 && self.streams[self.streams.len() - 1] != buffer)
 	{
 		Stream* top = self.streams[self.streams.len() - 1];
-		if (top.tokens.len() > 0) fail(top.tokens[top.tokens.len() - 1], "unexpected token in the condition of `%s`", directive.text);
+		if (top.tokens.len() > 0) self.extra_in_condition(top.tokens[top.tokens.len() - 1], directive);
 		self.streams.pop()!!;
 	}
-	if (buffer.tokens.len() > 0) fail(buffer.tokens[buffer.tokens.len() - 1], "unexpected token in the condition of `%s`", directive.text);
+	if (buffer.tokens.len() > 0) self.extra_in_condition(buffer.tokens[buffer.tokens.len() - 1], directive);
 	self.streams.pop()!!;
-	if (value.type != BOOL) fail(directive, "the condition of `%s` must be a bool but it is of type `%s`", directive.text, value.type.label());
+	if (value.type != BOOL)
+	{
+		report(directive, CONDITION_TYPE, "the condition of `%s` must be a bool but it is of type `%s`", directive.text, value.type.label());
+		help("compare the value to get a `bool`, for example `%s VALUE 0 !=`", directive.text);
+		abort_compilation();
+	}
 	return value.value != 0;
+}
+
+fn void Parser.extra_in_condition(&self, Token* token, Token* directive) @noreturn
+{
+	report(token, CONDITION_EXTRA, "unexpected token in the condition of `%s`", directive.text);
+	help("an `end` closes the condition, remove the words after it");
+	abort_compilation();
 }
 
 fn bool Parser.test(&self, Lexer* lexer, Token* directive)
@@ -193,7 +222,12 @@ fn bool Parser.test(&self, Lexer* lexer, Token* directive)
 
 fn Conditional* Parser.frame_of(&self, Lexer* lexer, Token* directive)
 {
-	if (lexer.conditionals.len() == 0) fail(directive, "`%s` without a matching `#if`", directive.text);
+	if (lexer.conditionals.len() == 0)
+	{
+		report(directive, UNMATCHED_DIRECTIVE, "`%s` without a matching `#if`", directive.text);
+		help("a condition opens and closes in the same file, open it with `#if`, `#ifdef` or `#ifndef`");
+		abort_compilation();
+	}
 	return &lexer.conditionals[lexer.conditionals.len() - 1];
 }
 
@@ -201,13 +235,20 @@ fn void Parser.check_order(&self, Conditional* frame, Token* directive)
 {
 	if (directive.text == "#else")
 	{
-		if (frame.else_seen) fail(directive, "`#else` after `#else`");
+		if (frame.else_seen) self.after_else(directive);
 		frame.else_seen = true;
 	}
 	else if (frame.else_seen)
 	{
-		fail(directive, "`%s` after `#else`", directive.text);
+		self.after_else(directive);
 	}
+}
+
+fn void Parser.after_else(&self, Token* directive) @noreturn
+{
+	report(directive, BRANCH_AFTER_ELSE, "`%s` after `#else`", directive.text);
+	help("`#else` is the last branch of a condition, put the other branches before it");
+	abort_compilation();
 }
 
 fn void Parser.close(&self, Lexer* lexer, Token* directive)
@@ -277,9 +318,9 @@ fn void Parser.directive(&self, Lexer* lexer, Token* token)
 		case "#end":
 			self.close(lexer, token);
 		case "#error":
-			fail(token, "%s", self.message(lexer, token));
+			fail(token, ERROR_DIRECTIVE, "%s", self.message(lexer, token));
 		case "#warning":
-			warn(token, "%s", self.message(lexer, token));
+			warn(token, WARNING_DIRECTIVE, "%s", self.message(lexer, token));
 		default:
 			self.pragma(lexer, token);
 	}
@@ -288,28 +329,50 @@ fn void Parser.directive(&self, Lexer* lexer, Token* token)
 fn String Parser.message(&self, Lexer* lexer, Token* directive)
 {
 	List{Token*} line = self.line_tokens(lexer);
-	if (line.len() != 1 || line[0].kind != STR) fail(directive, "`%s` expects a string", directive.text);
+	if (line.len() != 1 || line[0].kind != STR)
+	{
+		report(directive, DIRECTIVE_STRING, "`%s` expects a string", directive.text);
+		help("write the message between quotes, for example `%s \"not supported\"`", directive.text);
+		abort_compilation();
+	}
 	return line[0].str;
 }
 
 fn Token* Parser.argument(&self, Token* name, List{Token*}* arguments, TokenKind kind, String what)
 {
-	if (arguments.len() != 1 || (*arguments)[0].kind != kind) fail(name, "`#pragma %s` expects %s", name.text, what);
+	if (arguments.len() != 1 || (*arguments)[0].kind != kind) self.pragma_usage(name, name, "`#pragma %s` expects %s", what);
 	return (*arguments)[0];
 }
 
 fn void Parser.no_arguments(&self, Token* name, List{Token*}* arguments)
 {
-	if (arguments.len() > 0) fail((*arguments)[0], "`#pragma %s` takes no arguments", name.text);
+	if (arguments.len() > 0) self.pragma_usage(name, (*arguments)[0], "`#pragma %s` takes no arguments");
+}
+
+const String[] PRAGMAS = { "multiple", "deprecated", "link_arg", "inline", "noinline", "export", "internal", "pack", "expansion_limit", "entry" };
+const String[] PRAGMA_FORMS = { "#pragma multiple", "#pragma deprecated \"message\"", "#pragma link_arg \"argument\"", "#pragma inline", "#pragma noinline", "#pragma export \"symbol\"", "#pragma internal", "#pragma pack 4", "#pragma expansion_limit 100", "#pragma entry start" };
+
+fn void Parser.pragma_usage(&self, Token* name, Token* at, String fmt, String what = "") @noreturn
+{
+	report(at, PRAGMA_ARGUMENTS, fmt, name.text, what);
+	foreach (i, pragma : PRAGMAS) if (pragma == name.text) help("write it as `%s`", PRAGMA_FORMS[i]);
+	abort_compilation();
+}
+
+fn void Parser.pragma_name(&self, Token* token, String fmt, args...) @noreturn
+{
+	report(token, PRAGMA_NAME, fmt, ...args);
+	help("the pragmas are `%s`", string::tjoin(PRAGMAS, "`, `"));
+	abort_compilation();
 }
 
 fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 {
 	List{Token*} arguments = self.line_tokens(lexer);
-	if (arguments.len() == 0) fail(directive, "`#pragma` expects a name");
+	if (arguments.len() == 0) self.pragma_name(directive, "`#pragma` expects a name");
 	Token* name = arguments[0];
 	arguments.remove_at(0);
-	if (name.kind != WORD) fail(name, "`#pragma` expects a name but found %s", name.kind.label);
+	if (name.kind != WORD) self.pragma_name(name, "`#pragma` expects a name but found %s", name.kind.label);
 	if (!self.pending.token) self.pending.token = name;
 	switch (name.text)
 	{
@@ -322,16 +385,16 @@ fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 			self.program.link_args.push(self.argument(name, &arguments, STR, "an argument").str);
 		case "inline":
 			self.no_arguments(name, &arguments);
-			if (self.pending.inline_mode == NEVER) fail(name, "`#pragma inline` conflicts with `#pragma noinline`");
+			if (self.pending.inline_mode == NEVER) self.inline_conflict(name, "`#pragma inline` conflicts with `#pragma noinline`");
 			self.pending.inline_mode = ALWAYS;
 		case "noinline":
 			self.no_arguments(name, &arguments);
-			if (self.pending.inline_mode == ALWAYS) fail(name, "`#pragma noinline` conflicts with `#pragma inline`");
+			if (self.pending.inline_mode == ALWAYS) self.inline_conflict(name, "`#pragma noinline` conflicts with `#pragma inline`");
 			self.pending.inline_mode = NEVER;
 		case "export":
 			Token* symbol = self.argument(name, &arguments, STR, "a symbol name");
-			if (!symbol.str.len) fail(symbol, "the symbol name cannot be empty");
-			foreach (c : symbol.str) if (!c.is_alnum() && c != '_' && c != '.' && c != '$') fail(symbol, "invalid symbol name `%s`", symbol.str);
+			if (!symbol.str.len) self.bad_symbol(symbol, "the symbol name cannot be empty");
+			foreach (c : symbol.str) if (!c.is_alnum() && c != '_' && c != '.' && c != '$') self.bad_symbol(symbol, string::tformat("invalid symbol name `%s`", symbol.str));
 			self.pending.export_name = symbol.str;
 		case "internal":
 			self.no_arguments(name, &arguments);
@@ -339,11 +402,16 @@ fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 		case "pack":
 			long alignment = 1;
 			if (arguments.len() > 0) alignment = self.argument(name, &arguments, INT, "an alignment").number;
-			if (alignment < 1 || alignment > 16 || (alignment & (alignment - 1)) != 0) fail(name, "the alignment of `#pragma pack` must be 1, 2, 4, 8 or 16");
+			if (alignment < 1 || alignment > 16 || (alignment & (alignment - 1)) != 0) fail(name, PACK_ALIGNMENT, "the alignment of `#pragma pack` must be 1, 2, 4, 8 or 16");
 			self.pending.pack = (int)alignment;
 		case "expansion_limit":
 			Token* limit = self.argument(name, &arguments, INT, "a number");
-			if (limit.number < 1 || limit.number > 2147483647) fail(limit, "the expansion limit must be a positive number");
+			if (limit.number < 1 || limit.number > 2147483647)
+			{
+				report(limit, EXPANSION_LIMIT_VALUE, "the expansion limit must be a positive number");
+				help("write a number from 1 to 2147483647, the default is 1000");
+				abort_compilation();
+			}
 			if (lexer.saved_limit < 0) lexer.saved_limit = self.expansion_limit;
 			self.expansion_limit = (int)limit.number;
 		case "entry":
@@ -351,8 +419,37 @@ fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 			if (!self.options.entry_set) self.set_entry(entry.text);
 		default:
 			if (self.pending.token == name) self.pending.token = null;
-			warn(name, "unknown pragma `%s`", name.text);
+			warn(name, UNKNOWN_PRAGMA, "unknown pragma `%s`", name.text);
+			if (try known = closest(name.text, PRAGMAS))
+			{
+				help("did you mean `%s`?", known);
+			}
+			else
+			{
+				help("the pragmas are `%s`", string::tjoin(PRAGMAS, "`, `"));
+			}
 	}
+}
+
+fn void Parser.inline_conflict(&self, Token* name, String message) @noreturn
+{
+	report(name, PRAGMA_CONFLICT, "%s", message);
+	help("keep only one of the two before the function");
+	abort_compilation();
+}
+
+fn void Parser.bad_symbol(&self, Token* symbol, String message) @noreturn
+{
+	report(symbol, EXPORT_SYMBOL, "%s", message);
+	help("a symbol is made of letters, digits, `_`, `.` and `$`");
+	abort_compilation();
+}
+
+fn void Parser.expansion_limit_reached(&self, Token* word, String what) @noreturn
+{
+	report(word, EXPANSION_LIMIT, "the %s exceeded the expansion limit (it expanded %d times)", what, word.depth);
+	help("%s %s that uses itself never ends; if the depth is wanted, raise the limit with `#pragma expansion_limit` or `-E`", article(what), what);
+	abort_compilation();
 }
 
 fn void Parser.set_entry(&self, String name)
@@ -374,19 +471,22 @@ fn Pending Parser.take_pending(&self)
 fn void Parser.reject_pragmas(&self, Pending* pending, Token* keyword, bool export, bool attributes, bool pack = false)
 {
 	bool unused = (pending.export_name.len && !export) || ((pending.internal || pending.inline_mode != AUTOMATIC) && !attributes) || (pending.pack && !pack);
-	if (unused) warn(pending.token, "some pragmas before `%s` do not apply to it and are ignored", keyword.text);
+	if (!unused) return;
+	warn(pending.token, UNUSED_PRAGMAS, "some pragmas before `%s` do not apply to it and are ignored", keyword.text);
+	help("`export`, `inline`, `noinline` and `internal` apply to functions, `pack` to structs and unions");
 }
 
 fn void Parser.discard_pragmas(&self)
 {
 	if (!self.pending.active()) return;
-	warn(self.pending.token, "the pragmas before this are ignored: they apply to `fn`, `extern`, `define`, `const` and `struct` declarations");
+	warn(self.pending.token, IGNORED_PRAGMAS, "the pragmas before this are ignored: they apply to `fn`, `extern`, `define`, `const` and `struct` declarations");
+	help("put the pragmas right before the declaration they apply to");
 	self.pending = {};
 }
 
 fn void Parser.deprecation(&self, Token* token, Symbol* symbol)
 {
-	if (symbol.deprecated.len) warn(token, "`%s` is deprecated: %s", token.text, symbol.deprecated);
+	if (symbol.deprecated.len) warn(token, DEPRECATED, "`%s` is deprecated: %s", token.text, symbol.deprecated);
 }
 
 fn Token* string_token(String text) => mem::tnew(Token, { .kind = STR, .text = text, .str = text, .loc = { "<predefined>", 0, 0, 0 } });

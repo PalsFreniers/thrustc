@@ -188,6 +188,7 @@ fn void calls_to_a_function_that_failed_are_not_errors() @test => expect_diagnos
 fn void errors_in_an_include_do_not_stop_the_file() @test => expect_diagnostic("recover_include");
 fn void the_compilation_stops_at_the_error_limit() @test => expect_diagnostic("error_limit");
 fn void unknown_names_get_a_suggestion() @test => expect_diagnostic("suggestions");
+fn void functions_warn_about_the_pragmas_they_ignore() @test => expect_diagnostic("pp_pragma_fn_pack", 0);
 
 fn void edit_distance_counts_single_changes() @test
 {

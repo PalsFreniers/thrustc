@@ -1,4 +1,6 @@
-[ERROR] test/programs/lib/pp_orphan.thrt:3:1 => `#end` without a matching `#if`
+[ERROR E0106] test/programs/lib/pp_orphan.thrt:3:1 => `#end` without a matching `#if`
     3 | #end
       | ^~~~
+[HELP] a condition opens and closes in the same file, open it with `#if`, `#ifdef` or `#ifndef`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0106`.

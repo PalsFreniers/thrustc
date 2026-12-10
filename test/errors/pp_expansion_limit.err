@@ -1,7 +1,9 @@
-[ERROR] test/errors/pp_expansion_limit.thrt:2:13 => the macro exceeded the expansion limit (it expanded 3 times)
+[ERROR E0121] test/errors/pp_expansion_limit.thrt:2:13 => the macro exceeded the expansion limit (it expanded 3 times)
     2 | define loop loop end
       |             ^~~~
 [NOTE] test/errors/pp_expansion_limit.thrt:2:13 => expanded from `loop`
 [NOTE] test/errors/pp_expansion_limit.thrt:2:13 => expanded from `loop`
 [NOTE] test/errors/pp_expansion_limit.thrt:3:19 => expanded from `loop`
+[HELP] a macro that uses itself never ends; if the depth is wanted, raise the limit with `#pragma expansion_limit` or `-E`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0121`.
