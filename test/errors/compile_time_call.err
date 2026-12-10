@@ -1,4 +1,6 @@
-[ERROR] test/errors/compile_time_call.thrt:2:11 => function `f` cannot be interpreted at compile time
+[ERROR E0802] test/errors/compile_time_call.thrt:2:11 => function `f` cannot be interpreted at compile time
     2 | const BAD f end
       |           ^
+[HELP] a compile time expression uses literals, constants, enumerators, stack words, operators, casts and layout queries
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0802`.

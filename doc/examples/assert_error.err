@@ -1,4 +1,5 @@
-[ERROR] doc/examples/assert_error.thrt:3:1 => static assertion failed: the header must be 6 bytes
+[ERROR E0805] doc/examples/assert_error.thrt:3:1 => static assertion failed: the header must be 6 bytes
     3 | static_assert "the header must be 6 bytes" sizeof Header 6 = end
       | ^~~~~~~~~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0805`.

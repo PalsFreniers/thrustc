@@ -1,5 +1,6 @@
-[ERROR] test/errors/static_assert_macro.thrt:1:32 => static assertion failed: must be an int
+[ERROR E0805] test/errors/static_assert_macro.thrt:1:32 => static assertion failed: must be an int
     1 | define wants_int peek any v in static_assert "must be an int" istype v int end end end
       |                                ^~~~~~~~~~~~~
 [NOTE] test/errors/static_assert_macro.thrt:2:38 => expanded from `wants_int`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0805`.

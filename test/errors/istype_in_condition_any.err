@@ -1,4 +1,6 @@
-[ERROR] test/errors/istype_in_condition_any.thrt:2:12 => the type of `a` is only known when the function is compiled, only `static_assert` and the code can ask for it
+[ERROR E0808] test/errors/istype_in_condition_any.thrt:2:12 => the type of `a` is only known when the function is compiled
     2 | #if istype a int
       |            ^
+[HELP] only `static_assert` and the code of the function can ask for it, with `istype`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0808`.

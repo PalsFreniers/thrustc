@@ -1,4 +1,6 @@
-[ERROR] test/errors/division_by_zero.thrt:1:15 => division by zero in a compile time expression
+[ERROR E0809] test/errors/division_by_zero.thrt:1:15 => division by zero in a compile time expression
     1 | const BAD 1 0 / end
       |               ^
+[HELP] the divisor is known to be 0 while compiling, check the value of the constants it uses
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0809`.

@@ -1,4 +1,5 @@
-[WARNING] test/errors/warning_alias.thrt:3:30 => `int` and `Meters` are different names for the same type and are treated as equal
+[WARNING W0801] test/errors/warning_alias.thrt:3:30 => `int` and `Meters` are different names for the same type and are treated as equal
     3 | static_assert "alias" istype A Meters end
       |                              ^
 1 warning emitted
+For more information about this warning, try `thrust --explain W0801`.

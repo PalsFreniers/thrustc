@@ -22,6 +22,7 @@ For more information about this error, try `thrust --explain E0101`.
 | E05xx, W05xx | [Memory and aggregates](errors/memory) |
 | E06xx, W06xx | [Enums](errors/enums) |
 | E07xx | [Operators and function pointers](errors/operators) |
+| E08xx, W08xx | [Compile time](errors/compile-time) |
 
 ## Reading a diagnostic
 

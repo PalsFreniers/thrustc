@@ -83,14 +83,40 @@ fn Cell Parser.eval(&self, Token* origin, Evaluation* evaluation = null)
 			case KEYWORD:
 				if (token.keyword == END)
 				{
-					if (stack.len() != 1) fail(token, NONE, "a compile time expression must leave exactly one value, found %d", stack.len());
+					if (stack.len() != 1)
+					{
+						report(token, COMPILE_TIME_VALUES, "a compile time expression must leave exactly one value, found %d", stack.len());
+						help("combine the values with operators, or drop the extra ones with `_`");
+						abort_compilation();
+					}
 					return stack[0];
 				}
 				self.eval_keyword(token, &stack);
 			default:
-				fail(token, NONE, "%s is not supported in compile time expressions", token.kind.label);
+				not_compile_time(token, string::tformat("%s is not supported in compile time expressions", token.kind.label));
 		}
 	}
+}
+
+fn void not_compile_time(Token* token, String message) @noreturn
+{
+	report(token, NOT_COMPILE_TIME, "%s", message);
+	help("a compile time expression uses literals, constants, enumerators, stack words, operators, casts and layout queries");
+	abort_compilation();
+}
+
+fn void bad_offset(Token* token, String message) @noreturn
+{
+	report(token, OFFSET_ARGUMENT, "%s", message);
+	help("`offset` takes a known `int`, the step, such as `8 offset`");
+	abort_compilation();
+}
+
+fn void no_type(Token* name, String message) @noreturn
+{
+	report(name, NO_TYPE, "%s", message);
+	help("`istype` asks about constants, allocs, parameters and bindings");
+	abort_compilation();
 }
 
 fn void Parser.eval_word(&self, Token* token, Stack* stack)
@@ -110,7 +136,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 		case CONST:
 			self.deprecation(token, symbol);
 			self.put(stack, symbol.type == STRING ? string_cell(symbol.text, token) : known_cell(symbol.type, symbol.value, token, self.bits));
-		case FUNCTION: fail(token, NONE, "function `%s` cannot be interpreted at compile time", token.text);
+		case FUNCTION: not_compile_time(token, string::tformat("function `%s` cannot be interpreted at compile time", token.text));
 		default:       self.unknown_word(token, "compile time word");
 	}
 }
@@ -133,13 +159,13 @@ fn void Parser.eval_keyword(&self, Token* token, Stack* stack)
 		case OFFSET:
 			if (self.evaluation) self.evaluation.stateful = true;
 			Cell? step = stack.pop();
-			if (catch step) fail(token, NONE, "not enough arguments for the `offset` keyword");
-			if (!step.known) fail(token, NONE, "`offset` needs a value known while parsing");
-			if (step.type != INT) fail(token, NONE, "invalid argument for the `offset` keyword: expected `int` but got `%s`", step.type.label());
+			if (catch step) missing_values(token, "not enough arguments for the `offset` keyword");
+			if (!step.known) bad_offset(token, "`offset` needs a value known while parsing");
+			if (step.type != INT) bad_offset(token, string::tformat("the step of `offset` must be an `int` but it is %s `%s`", article(step.type.label()), step.type.label()));
 			stack.push(known_cell(INT, self.iota, token, self.bits));
 			self.iota += step.value;
 		default:
-			fail(token, NONE, "keyword `%s` is not supported in compile time expressions", token.text);
+			not_compile_time(token, string::tformat("keyword `%s` is not supported in compile time expressions", token.text));
 	}
 }
 
@@ -213,14 +239,19 @@ fn void Parser.static_assert(&self, Token* keyword)
 	Token* message = self.expect(keyword, STR, "assertion message");
 	Evaluation evaluation = { .deferrable = self.current != null };
 	Cell condition = self.eval(message, &evaluation);
-	if (condition.type != BOOL) fail(keyword, NONE, "the condition of `static_assert` must be a `bool` but it is %s `%s`", article(condition.type.label()), condition.type.label());
+	if (condition.type != BOOL) fail(keyword, ASSERT_CONDITION, "the condition of `static_assert` must be a `bool` but it is %s `%s`", article(condition.type.label()), condition.type.label());
 	if (evaluation.deferred)
 	{
-		if (evaluation.stateful) fail(keyword, NONE, "`offset` and `reset` cannot be used in an assertion about the type of an `any` binding");
+		if (evaluation.stateful)
+		{
+			report(keyword, STATEFUL_ASSERTION, "`offset` and `reset` cannot be used in an assertion about the type of an `any` binding");
+			help("the assertion is checked later, when the type is known, and the offsets would change by then: put `offset` and `reset` in another assertion");
+			abort_compilation();
+		}
 		self.program.ops.push({ .kind = STATIC_ASSERT, .token = keyword, .text = message.str, .steps = evaluation.steps.array_view() });
 		return;
 	}
-	if (condition.value == 0) fail(keyword, NONE, "static assertion failed: %s", message.str);
+	if (condition.value == 0) fail(keyword, ASSERTION_FAILED, "static assertion failed: %s", message.str);
 }
 
 struct Subject
@@ -233,7 +264,7 @@ fn Symbol* Parser.builtin(&self, DataType type) => self.symbol_of(type);
 
 fn Subject Parser.subject_of(&self, Token* name)
 {
-	if (@ok(find_intrinsic(name.text))) fail(name, NONE, "`%s` is an intrinsic and has no type", name.text);
+	if (@ok(find_intrinsic(name.text))) no_type(name, string::tformat("`%s` is an intrinsic and has no type", name.text));
 	if (try local = self.locals.get_ref(name.text))
 	{
 		if (local.kind == BINDING) return { local.declared, local.value };
@@ -251,7 +282,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 		case CONST:
 			return { self.builtin(symbol.type == STRING ? STR_TYPE : symbol.type), NO_ADDR };
 		case MEMORY: return { symbol.declared ?: self.builtin(PTR), NO_ADDR };
-		default:     fail(name, NONE, "`%s` is a %s and has no type", name.text, symbol.kind.label);
+		default:     no_type(name, string::tformat("`%s` is %s %s and has no type", name.text, article(symbol.kind.label), symbol.kind.label));
 	}
 }
 
@@ -279,7 +310,12 @@ fn void Parser.istype_value(&self, Token* keyword, Stack* stack)
 	if (!found.declared)
 	{
 		Evaluation* evaluation = self.evaluation;
-		if (!evaluation || !evaluation.deferrable) fail(subject, NONE, "the type of `%s` is only known when the function is compiled, only `static_assert` and the code can ask for it", subject.text);
+		if (!evaluation || !evaluation.deferrable)
+		{
+			report(subject, LATE_TYPE, "the type of `%s` is only known when the function is compiled", subject.text);
+			help("only `static_assert` and the code of the function can ask for it, with `istype`");
+			abort_compilation();
+		}
 		evaluation.deferred = true;
 		evaluation.steps.push({ .kind = QUERY, .token = subject, .binding = found.binding, .query = query });
 		stack.push({ BOOL, 0, false, subject, "", 0 });
@@ -294,7 +330,7 @@ fn bool type_matches(TypeList* subject, String subject_name, Symbol* query, Toke
 {
 	if (subject.len() != query.members.len()) return false;
 	foreach (i, member : query.members) if (member.type != (*subject)[i]) return false;
-	if (subject_name != query.name) warn(token, NONE, "`%s` and `%s` are different names for the same type and are treated as equal", subject_name, query.name);
+	if (subject_name != query.name) warn(token, SAME_TYPE, "`%s` and `%s` are different names for the same type and are treated as equal", subject_name, query.name);
 	return true;
 }
 

@@ -421,8 +421,8 @@ fn void Lowerer.static_assert(&self, Op* op)
 			case QUERY: stack.push(known_cell(BOOL, (long)self.has_type(null, step.binding, step.query, step.token), step.token, self.bits));
 		}
 	}
-	if (stack.len() != 1 || !stack[0].known) fail(op.token, NONE, "the assertion is not a compile time condition");
-	if (stack[0].value == 0) fail(op.token, NONE, "static assertion failed: %s", op.text);
+	if (stack.len() != 1 || !stack[0].known) fail(op.token, ASSERT_CONDITION, "the assertion is not a compile time condition");
+	if (stack[0].value == 0) fail(op.token, ASSERTION_FAILED, "static assertion failed: %s", op.text);
 }
 
 fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, String name)

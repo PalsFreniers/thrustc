@@ -103,6 +103,16 @@ enum Code : ushort (String id)
 	OPERATOR_COMPILE_TIME  { "E0707" },
 	FUNCTION_TYPE_SYNTAX   { "E0708" },
 	FUNCALL_TARGET         { "E0709" },
+	// Compile time: doc/pages/*/errors/compile-time.md
+	COMPILE_TIME_VALUES    { "E0801" },
+	NOT_COMPILE_TIME       { "E0802" },
+	OFFSET_ARGUMENT        { "E0803" },
+	ASSERT_CONDITION       { "E0804" },
+	ASSERTION_FAILED       { "E0805" },
+	STATEFUL_ASSERTION     { "E0806" },
+	NO_TYPE                { "E0807" },
+	LATE_TYPE              { "E0808" },
+	DIVISION_BY_ZERO       { "E0809" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -110,6 +120,7 @@ enum Code : ushort (String id)
 	DEPRECATED             { "W0105" },
 	UNCHECKED_BOUNDS       { "W0501" },
 	SIGNED_FLAGS           { "W0601" },
+	SAME_TYPE              { "W0801" },
 }
 
 fn Code? find_code(String id)
@@ -119,7 +130,7 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
@@ -128,6 +139,7 @@ const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/memory.md"),
 	(String)$embed("../doc/pages/en/errors/enums.md"),
 	(String)$embed("../doc/pages/en/errors/operators.md"),
+	(String)$embed("../doc/pages/en/errors/compile-time.md"),
 };
 
 <*

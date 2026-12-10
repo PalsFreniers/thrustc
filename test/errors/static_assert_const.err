@@ -1,4 +1,5 @@
-[ERROR] test/errors/static_assert_const.thrt:2:1 => static assertion failed: A must be a pointer
+[ERROR E0805] test/errors/static_assert_const.thrt:2:1 => static assertion failed: A must be a pointer
     2 | static_assert "A must be a pointer" istype A ptr end
       | ^~~~~~~~~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0805`.

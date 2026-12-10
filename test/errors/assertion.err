@@ -1,4 +1,5 @@
-[ERROR] test/errors/assertion.thrt:1:1 => static assertion failed: must be small
+[ERROR E0805] test/errors/assertion.thrt:1:1 => static assertion failed: must be small
     1 | static_assert "must be small" 5 3 < end
       | ^~~~~~~~~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0805`.

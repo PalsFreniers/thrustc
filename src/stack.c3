@@ -362,7 +362,12 @@ fn bool foldable(Intrinsic op, long divisor, DataType type, int word) => (op != 
 *>
 fn long fold_value(Intrinsic op, long a, long b, DataType type, int word, Token* token)
 {
-	if (!foldable(op, a, type, word)) fail(token, NONE, "division by zero in a compile time expression");
+	if (!foldable(op, a, type, word))
+	{
+		report(token, DIVISION_BY_ZERO, "division by zero in a compile time expression");
+		help("the divisor is known to be 0 while compiling, check the value of the constants it uses");
+		abort_compilation();
+	}
 	int width = type.width(word);
 	bool is_signed = type.base().is_signed();
 	ulong mask = unsigned_mask(width);
@@ -452,7 +457,7 @@ fn void apply(Stack* stack, Intrinsic op, Token* token, int bits, Lowerer* out =
 			if (catch type) fail(token, OPERAND_TYPES, "invalid argument types for the `%s` intrinsic: got `%s`", op.word, describe(c[:op.pops]));
 			stack.push(operate(out, op, c[:op.pops], type, bits, token));
 		default:
-			if (!out) fail(token, NONE, "the `%s` intrinsic cannot be used in a compile time expression", op.word);
+			if (!out) not_compile_time(token, string::tformat("the `%s` intrinsic cannot be used in a compile time expression", op.word));
 			out.effect(op, c[:op.pops], stack, token);
 	}
 }
