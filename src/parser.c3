@@ -157,14 +157,15 @@ fn Program parse_file(String path, Options* options, Target* target)
 	return parse_source(path, read_source(path), options, target);
 }
 
-fn Program parse_source(String path, String source, Options* options, Target* target)
+<*
+ A parser of the files of `path`, with the built-in types and the predefined names.
+*>
+fn Parser* new_parser(String path, Options* options, Target* target)
 {
-	// It outlives the parse: the methods of generic structs are instantiated while the program is lowered.
 	Parser* parser = mem::tnew(Parser, {
 		.options = options, .target = target, .search_paths = options.include_paths.array_view(),
 		.expansion_limit = options.expansion_limit, .bits = target.bits, .bytes = target.bits / 8,
 	});
-	method_parser = parser;
 	parser.program.word = target.bits / 8;
 	parser.program.entry = options.entry;
 	parser.program.path = path;
@@ -188,6 +189,14 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	}
 	foreach (name : options.defines) parser.defines.set(name, true);
 	parser.predefine_all();
+	return parser;
+}
+
+fn Program parse_source(String path, String source, Options* options, Target* target)
+{
+	Parser* parser = new_parser(path, options, target);
+	// It outlives the parse: the methods of generic structs are instantiated while the program is lowered.
+	method_parser = parser;
 	parser.included.push(canonical_path(path));
 	parser.push_file(path, source);
 	JmpBuf point;

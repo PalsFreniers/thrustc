@@ -3,13 +3,16 @@
 ```text
 thrust [OPTIONS] compile [COMPILE OPTIONS] <file> [PROGRAM ARGUMENTS]
 thrust [OPTIONS] run [COMPILE OPTIONS] <file> [PROGRAM ARGUMENTS]
+thrust [OPTIONS] build [--release] [-s] [target]
+thrust [OPTIONS] run [--release] [-s] [target] [-- PROGRAM ARGUMENTS]
+thrust clean [-s]
 thrust --target-list
 thrust --explain <code>
 thrust [OPTIONS] --lsp [-e <entry>] [--target <target>] [--unsafe-arrays]
 thrust help
 ```
 
-`compile` compiles the file, and `run` also runs the program once it is built, as `compile -r`. `-c` is another name for `compile`. The compile options come **before** the file: everything after the file is given to the program when it runs.
+`compile` compiles the file, and `run` also runs the program once it is built, as `compile -r`. `-c` is another name for `compile`. `build`, `run` without a file and `clean` work on a project, see [Projects](projects). The compile options come **before** the file: everything after the file is given to the program when it runs.
 
 ## Global options
 

@@ -1,0 +1,67 @@
+# Projets
+
+Un projet est un dossier avec un fichier `project.thrt`. Il nomme les cibles que le projet construit : chacune est compilée à partir d'un fichier racine, qui atteint les autres avec `addin`.
+
+```text
+demo/
+  project.thrt
+  src/main.thrt
+  src/helper.thrt
+```
+
+```thrust
+project "demo" version "0.1.0"
+  include "vendor"
+end
+
+executable demo
+  main "src/main.thrt"
+  optimize 2
+end
+
+static_library shapes
+  main "src/shapes.thrt"
+end
+```
+
+`project.thrt` est lu par le lexeur et le préprocesseur du langage : les commentaires et `#if OS "linux" =` y marchent, avec les noms de la machine hôte.
+
+## Blocs
+
+| Bloc | Effet |
+| --- | --- |
+| `project "<nom>" … end` | Le nom du projet, sa `version`, et les réglages dont part chaque cible. |
+| `executable <nom> … end` | Un exécutable. |
+| `static_library <nom> … end` | Une bibliothèque statique, comme `-static`. |
+| `shared_library <nom> … end` | Une bibliothèque partagée, comme `-shared`. |
+
+## Réglages
+
+| Réglage | Effet |
+| --- | --- |
+| `main "<chemin>"` | Le fichier racine, depuis le dossier du projet. Chaque cible en a un. `addin` cherche dans son dossier. |
+| `entry <nom>` | La fonction d'entrée, comme `-e`. |
+| `optimize <niveau>` | Le niveau du profil release : `0` à `5`, `size`, `tiny` ou `fast`. |
+| `unsafe_arrays` | Comme `--unsafe-arrays`. |
+| `define <nom>` | Comme `-D<nom>`. |
+| `include "<chemin>"` | Un dossier pour `addin`, comme `-I`. |
+| `link "<arg>"` | Un argument de l'éditeur de liens, comme `-z`. |
+| `platform "<cible>"` | Compile pour une autre cible, comme `--target`. |
+| `output "<nom>"` | Le nom de la sortie, le nom de la cible par défaut. |
+| `version "<version>"` | La version du projet, dans le bloc `project` seulement. |
+
+Une cible prend les réglages du bloc `project`, puis les siens : les listes (`define`, `include`, `link`) s'ajoutent, les autres les remplacent.
+
+## Commandes
+
+Les commandes cherchent `project.thrt` dans le dossier courant, puis dans les dossiers au-dessus.
+
+| Commande | Effet |
+| --- | --- |
+| `thrust build [cible]` | Construit toutes les cibles, dans l'ordre du fichier, ou une seule. |
+| `thrust run [cible] [-- <args>]` | Construit l'exécutable et le lance avec les arguments après `--`. Sans nom, le projet ne doit avoir qu'un exécutable. |
+| `thrust clean` | Supprime le dossier `build` du projet. |
+
+`-s` les rend silencieuses. Par défaut, les cibles sont construites dans le profil debug, dans `build/debug` : sans optimisation, avec les informations de débogage de `-debug`. `--release` les construit dans `build/release`, au niveau de `optimize`, `-O3` par défaut, sans les informations de débogage. Les options globales, comme `-I` et `-D`, s'appliquent aussi : `thrust -D TRACE build`.
+
+`thrust run <fichier>` compile et lance toujours un fichier seul, voir [Ligne de commande](cli).

@@ -1,0 +1,1 @@
+fn area int w int h -> int as w h * end

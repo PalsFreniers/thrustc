@@ -1,0 +1,13 @@
+addin "std"
+addin "helper"
+
+// The number of arguments, without the name of the program, times 10, then whether it is optimized.
+fn main -> int as
+  #c 1 - helper dump
+#if OPTIMIZE "O2" =
+  1 dump
+#else
+  0 dump
+#end
+  0
+end

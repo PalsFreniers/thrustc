@@ -1,0 +1,1 @@
+fn helper int n -> int as n 10 * end

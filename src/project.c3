@@ -1,0 +1,314 @@
+module thrust;
+import std::io, std::io::file, std::io::path, std::collections;
+
+const String PROJECT_FILE = "project.thrt";
+
+<*
+ A target of `project.thrt`: what one root file builds, and how. The `project` block has the same
+ settings, which every target starts from.
+*>
+struct Build
+{
+	Token*       name;
+	String       kind;     // `executable`, `static_library` or `shared_library`.
+	String       main;     // The root file, from the directory of the project.
+	String       entry;
+	String       optimize; // The level of the release profile, `-O2`.
+	String       platform;
+	String       output;
+	bool         unsafe_arrays;
+	List{String} defines;
+	List{String} includes;
+	List{String} links;
+}
+
+struct Project
+{
+	String      root;
+	String      file;
+	String      name;
+	String      version;
+	Build       common;
+	List{Build} builds;
+}
+
+const String[] PROJECT_BLOCKS = { "project", "executable", "static_library", "shared_library" };
+const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "define", "include", "link", "platform", "output" };
+
+<*
+ The `project.thrt` of the current directory or of the closest directory above it.
+*>
+fn String? find_project()
+{
+	Path? start = path::tcwd();
+	if (catch start) return NOT_FOUND~;
+	String directory = (String)start;
+	while (true)
+	{
+		String candidate = string::tformat("%s/%s", directory, PROJECT_FILE);
+		if (file::is_file(candidate)) return candidate;
+		if (directory == "/" || !directory.len) return NOT_FOUND~;
+		directory = directory.path_tdirname() ?? "/";
+	}
+}
+
+<*
+ Reads `project.thrt` with the lexer and the preprocessor of the language, for the host.
+*>
+fn Project read_project(String file, Options* options)
+{
+	Parser* parser = new_parser(file, options, find_target(host_target_name()));
+	parser.push_file(file, read_source(file));
+	recovery = null;
+	Project project = { .root = file.path_tdirname()!!, .file = file };
+	while (try token = parser.next()) project.block(parser, token);
+	if (!project.builds.len())
+	{
+		report_at({ file, 1, 1, 0 }, PROJECT_TARGET, "the project has no target");
+		help("add one, for example `executable demo main \"src/main.thrt\" end`");
+		abort_compilation();
+	}
+	return project;
+}
+
+fn void Project.block(&self, Parser* parser, Token* token)
+{
+	switch (token.text)
+	{
+		case "project":
+			if (self.name.len) project_error(token, PROJECT_TARGET, "the project already has a `project` block", "write the name and the common settings of the project in one block");
+			self.name = project_value(parser, token, STR, "a string, the name of the project").str;
+			self.settings(parser, token, &self.common, true);
+		case "executable":
+		case "static_library":
+		case "shared_library":
+			Token* name = project_value(parser, token, WORD, "a name, the name of the target");
+			foreach (&other : self.builds)
+			{
+				if (other.name.text != name.text) continue;
+				report(name, PROJECT_TARGET, "the target `%s` is already defined", name.text);
+				note(other.name.loc, "first defined here");
+				help("give every target its own name");
+				abort_compilation();
+			}
+			Build build = { .name = name, .kind = token.text };
+			self.settings(parser, token, &build, false);
+			if (!build.main.len && !self.common.main.len) project_error(name, PROJECT_TARGET, string::tformat("the target `%s` has no root file", name.text), "name it with `main`, for example `main \"src/main.thrt\"`");
+			self.builds.push(build);
+		default:
+			report(token, PROJECT_BLOCK, "`%s` is not a block of a project", token.text);
+			suggest(token.text, PROJECT_BLOCKS);
+			help("a project has a `project` block and targets: `executable`, `static_library` and `shared_library`");
+			abort_compilation();
+	}
+}
+
+fn void project_error(Token* token, Code code, String message, String advice) @noreturn
+{
+	report(token, code, "%s", message);
+	help("%s", advice);
+	abort_compilation();
+}
+
+fn Token* project_value(Parser* parser, Token* setting, TokenKind kind, String what)
+{
+	Token*? value = parser.next();
+	if (try value && value.kind == kind) return value;
+	report(setting, PROJECT_SETTING, "`%s` takes %s", setting.text, what);
+	if (try value) note(value.loc, "found %s here", value.kind.label);
+	help("write it right after `%s`", setting.text);
+	abort_compilation();
+}
+
+<*
+ The settings of a block, up to its `end`.
+*>
+fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, bool common)
+{
+	while (true)
+	{
+		Token*? next = parser.next();
+		if (catch next)
+		{
+			report(opener, UNCLOSED_BLOCK, "the `%s` block is never closed", opener.text);
+			help("close it with `end`, every block ends with one");
+			abort_compilation();
+		}
+		Token* word = next;
+		if (word.kind == KEYWORD && word.keyword == END) return;
+		switch (word.text)
+		{
+			case "version":
+				if (!common) project_error(word, PROJECT_SETTING, "`version` belongs to the `project` block", "move it to `project \"<name>\" … end`");
+				self.version = project_value(parser, word, STR, "a string, such as \"0.1.0\"").str;
+			case "main":     build.main = project_value(parser, word, STR, "a string, the path of the root file").str;
+			case "entry":    build.entry = project_value(parser, word, WORD, "a name, the entry function").text;
+			case "include":  build.includes.push(project_value(parser, word, STR, "a string, a directory for `addin`").str);
+			case "link":     build.links.push(project_value(parser, word, STR, "a string, an argument of the linker").str);
+			case "output":   build.output = project_value(parser, word, STR, "a string, the name of the output").str;
+			case "unsafe_arrays": build.unsafe_arrays = true;
+			case "define":
+				Token* name = project_value(parser, word, WORD, "a name, for `#ifdef`");
+				build.defines.push(name.text);
+			case "platform":
+				Token* platform = project_value(parser, word, STR, "a string, a target of `--target-list`");
+				if (!find_target(platform.str)) project_error(platform, PROJECT_SETTING, string::tformat("unknown platform `%s`", platform.str), "see `thrust --target-list`");
+				build.platform = platform.str;
+			case "optimize":
+				Token*? level = parser.next();
+				String flag;
+				if (try level)
+				{
+					if (level.kind == INT && level.number >= 0 && level.number <= 5) flag = string::tformat("-O%d", level.number);
+					if (level.kind == WORD) flag = level.text == "size" ? "-Os" : level.text == "tiny" ? "-Oz" : level.text == "fast" ? "-O5" : "";
+				}
+				if (!flag.len) project_error(word, PROJECT_SETTING, "`optimize` takes a level from 0 to 5, `size`, `tiny` or `fast`", "for example `optimize 2`");
+				build.optimize = flag;
+			default:
+				report(word, PROJECT_SETTING, "`%s` is not a setting of %s", word.text, common ? "the project" : "a target");
+				suggest(word.text, PROJECT_SETTINGS);
+				help("the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `include`, `link`, `platform` and `output`%s", common ? ", and `version` for the project" : "");
+				abort_compilation();
+		}
+	}
+}
+
+fn Build* Project.find(&self, String name)
+{
+	foreach (&build : self.builds) if (build.name.text == name) return build;
+	return null;
+}
+
+fn String Project.path(&self, String relative) => relative.starts_with("/") ? relative : string::tformat("%s/%s", self.root, relative);
+
+<*
+ The options of a build of `build`: the global options, then those of the project, then those of the target.
+*>
+fn Options Project.options(&self, Build* build, Options* global, String[] library, bool release)
+{
+	Options options = *global;
+	options.include_paths = {};
+	options.defines = {};
+	options.link_args = {};
+	options.include_paths.tinit();
+	options.defines.tinit();
+	options.link_args.tinit();
+	options.include_paths.push_all(global.include_paths.array_view());
+	options.defines.push_all(global.defines.array_view());
+	options.link_args.push_all(global.link_args.array_view());
+	options.library = build.kind != "executable";
+	options.shared = build.kind == "shared_library";
+	options.debug = global.debug || !release;
+	// A target sets the level of the release profile; the debug profile is not optimized.
+	options.optimize = release ? "-O3" : "-O0";
+	foreach (part : (Build*[2]){ &self.common, build })
+	{
+		if (part.entry.len)
+		{
+			options.entry = part.entry;
+			options.entry_set = true;
+		}
+		if (release && part.optimize.len) options.optimize = part.optimize;
+		if (part.platform.len) options.target = part.platform;
+		if (part.unsafe_arrays) options.unsafe_arrays = true;
+		foreach (include : part.includes) options.include_paths.push(self.path(include));
+		options.defines.push_all(part.defines.array_view());
+		options.link_args.push_all(part.links.array_view());
+	}
+	// The directory of the root file, then the standard library.
+	options.include_paths.push(self.main(build).path_tdirname()!!);
+	options.include_paths.push_all(library);
+	String profile = release ? "release" : "debug";
+	String directory = string::tformat("%s/build/%s", self.root, profile);
+	(void)path::mkdir(directory, true);
+	String output = build.output.len ? build.output : self.common.output.len ? self.common.output : build.name.text;
+	options.output = string::tformat("%s/%s", directory, output);
+	return options;
+}
+
+fn String Project.main(&self, Build* build) => self.path(build.main.len ? build.main : self.common.main);
+
+fn int Project.compile(&self, Build* build, Options* global, String[] library, bool release, String[] program_args)
+{
+	Options options = self.options(build, global, library, release);
+	String main = self.main(build);
+	if (!file::is_file(main)) die("the root file `%s` of the target `%s` does not exist", main, build.name.text);
+	if (!options.silent) io::printfn("[INFO] Building %s (%s)", build.name.text, release ? "release" : "debug");
+	return compile(&options, main, program_args);
+}
+
+<*
+ `thrust build [--release] [-s] [target]`, `thrust run [--release] [-s] [target] [-- args]` and
+ `thrust clean [-s]`, for the project of the current directory.
+*>
+fn int project_command(String command, Options* options, String[] library, String[] args)
+{
+	bool release;
+	String name;
+	String[] program_args;
+	foreach (i, arg : args)
+	{
+		if (arg == "--" && command == "run")
+		{
+			program_args = args[i + 1..];
+			break;
+		}
+		switch (arg)
+		{
+			case "--release": release = true;
+			case "-s":        options.silent = true;
+			default:
+				if (arg.starts_with("-") || name.len || command == "clean") usage_error(string::tformat("unknown argument `%s` for `%s`", arg, command));
+				name = arg;
+		}
+	}
+	String? file = find_project();
+	if (catch file) die("no `%s` in this directory or above it: `thrust %s` builds a project", PROJECT_FILE, command);
+	Project project = read_project(file, options);
+	switch (command)
+	{
+		case "clean":
+			String directory = project.path("build");
+			if (!file::is_dir(directory)) return 0;
+			if (!options.silent) io::printfn("[INFO] Removing %s", directory);
+			path::rmtree(path::tnew(directory)!!)!!;
+			return 0;
+		case "build":
+			if (name.len) return project.compile(project.named(name), options, library, release, {});
+			foreach (&build : project.builds) project.compile(build, options, library, release, {});
+			return 0;
+		default:
+			Build* build = name.len ? project.named(name) : project.executable();
+			if (build.kind != "executable") die("the target `%s` is a %s, only an executable runs", name, build.kind.treplace("_", " "));
+			options.run = true;
+			return project.compile(build, options, library, release, program_args);
+	}
+}
+
+fn Build* Project.named(&self, String name)
+{
+	Build* build = self.find(name);
+	if (build) return build;
+	List{String} names;
+	names.tinit();
+	foreach (&other : self.builds) names.push(other.name.text);
+	die("the project has no target `%s`; its targets are %s", name, quoted_list(names.array_view()));
+}
+
+fn Build* Project.executable(&self)
+{
+	List{String} names;
+	names.tinit();
+	foreach (&build : self.builds) if (build.kind == "executable") names.push(build.name.text);
+	if (!names.len()) die("the project has no executable to run");
+	if (names.len() > 1) die("the project has several executables, name the one to run: %s", quoted_list(names.array_view()));
+	return self.find(names[0]);
+}
+
+fn String quoted_list(String[] names)
+{
+	DString text;
+	text.tinit();
+	foreach (i, name : names) text.appendf(i ? ", `%s`" : "`%s`", name);
+	return text.str_view();
+}

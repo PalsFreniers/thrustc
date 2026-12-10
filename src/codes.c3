@@ -138,6 +138,10 @@ enum Code : ushort (String id)
 	DUPLICATE_TYPE_PARAMETER { "E1006" },
 	TYPE_PARAMETER_CONFLICT { "E1007" },
 	INSTANTIATION_LIMIT    { "E1008" },
+	// Projects: doc/pages/*/errors/project.md
+	PROJECT_BLOCK          { "E1101" },
+	PROJECT_SETTING        { "E1102" },
+	PROJECT_TARGET         { "E1103" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -155,7 +159,7 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time", "program", "generics" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time", "program", "generics", "project" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
@@ -167,6 +171,7 @@ const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/compile-time.md"),
 	(String)$embed("../doc/pages/en/errors/program.md"),
 	(String)$embed("../doc/pages/en/errors/generics.md"),
+	(String)$embed("../doc/pages/en/errors/project.md"),
 };
 
 <*

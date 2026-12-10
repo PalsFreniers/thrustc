@@ -1,0 +1,8 @@
+addin "std"
+
+fn main -> int as
+#ifdef SHOUT
+  99 dump
+#end
+  0
+end

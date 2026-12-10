@@ -1,0 +1,45 @@
+# Project errors
+
+The errors of `project.thrt`, see [Projects](projects).
+
+## E1101: unknown block
+
+`project.thrt` is made of a `project` block and of targets: `executable`, `static_library` and `shared_library`.
+
+```thrust
+executabel demo main "main.thrt" end
+```
+
+Name a block that exists:
+
+```thrust
+executable demo main "main.thrt" end
+```
+
+## E1102: wrong setting
+
+Each block takes the settings `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `include`, `link`, `platform` and `output`, and the `project` block also `version`. Each setting takes a value of its kind: a string for a path, a name for `entry` and `define`.
+
+```thrust
+executable demo main main.thrt end
+```
+
+Write the path as a string:
+
+```thrust
+executable demo main "main.thrt" end
+```
+
+## E1103: target without its root file, or twice
+
+Every target has a name of its own and a root file, `main`, which its compilation starts from; a project has at least one target.
+
+```thrust
+executable demo end
+```
+
+Name the root file:
+
+```thrust
+executable demo main "main.thrt" end
+```

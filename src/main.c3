@@ -58,6 +58,10 @@ fn void usage()
 		"  COMMANDS:\n"
 		"    compile [OPTIONS] <file> [ARGS]  Compile the program; `-c` is the same\n"
 		"    run [OPTIONS] <file> [ARGS]      Compile the program and run it with ARGS\n"
+		"    build [--release] [-s] [target]  Build the targets of the project, or one of them\n"
+		"    run [--release] [-s] [target] [-- ARGS]\n"
+		"                                     Build the executable of the project and run it\n"
+		"    clean [-s]                       Remove the build directory of the project\n"
 		"      OPTIONS:\n"
 		"        -r                  Run the program after successful compilation\n"
 		"        -o <file|dir>       Customize the output path\n"
@@ -262,9 +266,15 @@ fn int command_line(String[] args)
 			break;
 		}
 	}
-	// After the directories of `-I`.
+	// After the directories of `-I`, and of a project.
 	String home = env::get_home_dir(tmem) ?? "";
-	foreach (directory : library_paths(executable_path(args[0]) ?? "", home)) options.include_paths.push(directory);
+	String[] library = library_paths(executable_path(args[0]) ?? "", home);
+	String[] rest = cli.args[cli.pos..];
+	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || (rest[0] == "run" && !names_a_file(rest[1..]))))
+	{
+		return project_command(rest[0], &options, library, rest[1..]);
+	}
+	options.include_paths.push_all(library);
 	if (options.lsp)
 	{
 		if (cli.more()) usage_error(string::tformat("unknown option `%s` for `--lsp`", cli.next()));
@@ -320,6 +330,17 @@ fn int command_line(String[] args)
 		default:
 			usage_error(string::tformat("unknown command `%s`", subcommand));
 	}
+}
+
+// Whether `run` compiles a file rather than a project: one of its arguments before `--` is a source.
+fn bool names_a_file(String[] args)
+{
+	foreach (arg : args)
+	{
+		if (arg == "--") return false;
+		if (arg.ends_with(FILE_EXT)) return true;
+	}
+	return false;
 }
 
 <*

@@ -1,0 +1,21 @@
+// A project with two executables and a library, for `thrust build`, `run` and `clean`.
+project "demo" version "0.1.0"
+  include "../../programs/lib"
+end
+
+#if OS "linux" =
+executable demo
+  main "src/main.thrt"
+  optimize 2
+end
+#end
+
+executable other
+  main "src/other.thrt"
+  define SHOUT
+  output "loud"
+end
+
+static_library shapes
+  main "src/shapes.thrt"
+end

@@ -1,5 +1,5 @@
 module thrust;
-import std::io::file, std::collections;
+import std::io::file, std::io::path, std::collections;
 
 <*
  The page of the documentation that explains a category of codes, in a language.
@@ -79,6 +79,18 @@ fn void explained_codes_exist_in_their_category() @test
 	}
 }
 
+<*
+ The examples of the project errors are `project.thrt` files, next to a `main.thrt` that compiles.
+*>
+fn Run build_project(String name, String project)
+{
+	String directory = string::tformat("%s/%s", build_dir(), name);
+	(void)path::mkdir(directory, true);
+	file::save(string::tformat("%s/project.thrt", directory), (char[])project)!!;
+	file::save(string::tformat("%s/main.thrt", directory), (char[])"fn main -> int as 0 end\n")!!;
+	return thrust({ "build", "-s" }, directory);
+}
+
 fn void the_languages_show_the_same_examples() @test
 {
 	foreach (category : CATEGORY_PAGES)
@@ -107,10 +119,11 @@ fn void the_examples_give_their_code_and_the_fixes_compile() @test
 			String[] blocks = thrust_blocks(section);
 			test::@check(blocks.len == 2, "%s has an example and a fix", id);
 			bool warning = id[0] == 'W';
-			Run wrong = diagnose(string::tformat("explain_%s", id), blocks[0]);
+			bool project = category == "project";
+			Run wrong = project ? build_project(string::tformat("explain_%s", id), blocks[0]) : diagnose(string::tformat("explain_%s", id), blocks[0]);
 			test::@check(wrong.err.contains(string::tformat("[%s %s]", warning ? "WARNING" : "ERROR", id)), "the example of %s gives it:\n%s", id, wrong.err);
 			test::eq(wrong.code, warning ? 0 : 1);
-			Run fixed = diagnose(string::tformat("explain_%s_fixed", id), blocks[1]);
+			Run fixed = project ? build_project(string::tformat("explain_%s_fixed", id), blocks[1]) : diagnose(string::tformat("explain_%s_fixed", id), blocks[1]);
 			test::@check(fixed.code == 0 && !fixed.err.len, "the fix of %s compiles:\n%s", id, fixed.err);
 		}
 	}
