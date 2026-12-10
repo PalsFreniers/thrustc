@@ -1,0 +1,37 @@
+[ERROR E0315] test/errors/method_declarations.thrt:5:4 => `LIMIT` is a constant, methods belong to types
+    5 | fn LIMIT:twice int self -> int as self 2 * end
+      |    ^~~~~
+[NOTE] test/errors/method_declarations.thrt:3:7 => `LIMIT` is defined here
+[HELP] write the name of a type before `:`, for example `fn Point:norm`
+[ERROR E0315] test/errors/method_declarations.thrt:6:4 => `Point` is a type, not a generic struct or union
+    6 | fn Point[T]:get Point self -> int as self.x end
+      |    ^~~~~~~~
+[NOTE] test/errors/method_declarations.thrt:1:8 => `Point` is defined here
+[HELP] write the types between brackets only for a generic struct or union: `fn List[T]:push`
+[ERROR E0315] test/errors/method_declarations.thrt:7:4 => `Box` is a generic type, methods belong to types
+    7 | fn Box:get Box[int] self -> int as self.value end
+      |    ^~~
+[NOTE] test/errors/method_declarations.thrt:2:8 => `Box` is defined here
+[HELP] the methods of a generic struct or union name its type parameters, for example `fn Box[T]:<name>`
+[ERROR E1002] test/errors/method_declarations.thrt:8:4 => the methods of `Box` take its 1 type parameter but 2 are given
+    8 | fn Box[A,B]:get Box[A] self -> A as self.value end
+      |    ^~~~~~~~
+[NOTE] test/errors/method_declarations.thrt:2:8 => `Box` is declared here
+[HELP] name the type parameters of the struct, in order: they are bound to the types of the instance
+[ERROR E0214] test/errors/method_declarations.thrt:9:4 => method names can only contain letters, digits and `_`
+    9 | fn Point:9x Point self -> int as 0 end
+      |    ^~~~~~~~
+[HELP] write it `<type>:<name>`, for example `Point:norm`
+[ERROR E0305] test/errors/method_declarations.thrt:11:4 => the method `Point:norm` is already defined
+   11 | fn Point:norm Point self -> int as 1 end
+      |    ^~~~~~~~~~
+[NOTE] test/errors/method_declarations.thrt:10:4 => first defined here
+[HELP] choose another name, or remove one of the definitions
+[ERROR E0305] test/errors/method_declarations.thrt:13:4 => the method `Box:size` is already defined
+   13 | fn Box[U]:size Box[U] self -> int as 1 end
+      |    ^~~
+[NOTE] test/errors/method_declarations.thrt:12:4 => first defined here
+[HELP] choose another name, or remove one of the definitions
+aborting due to 7 previous errors
+Some of these have detailed explanations: E0214, E0305, E0315, E1002.
+For more information about one of them, try `thrust --explain E0214`.

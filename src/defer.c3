@@ -43,9 +43,9 @@ fn void Parser.deferral(&self, Token* keyword)
 			{
 				nesting++;
 			}
-			else if (token.keyword == RET)
+			else if (token.keyword == RET || token.keyword == TRY)
 			{
-				self.misplaced(token, "`ret` is not allowed in deferred code", "the deferred code runs while its block is left: let it end with its `end`");
+				self.misplaced(token, string::tformat("`%s` is not allowed in deferred code", token.text), "the deferred code runs while its block is left: let it end with its `end`");
 			}
 		}
 		words.push(token);
@@ -76,4 +76,28 @@ fn bool Parser.run_deferred(&self, sz depth, Token* closing, bool keep)
 	words.push(closing);
 	self.push_buffer(words.array_view());
 	return true;
+}
+
+<*
+ `try`: an `if` whose condition is the failure of the value on top of the stack and whose body returns it,
+ after the deferred code of the function, as `ret` does; the value is unwrapped after it.
+*>
+fn void Parser.try_word(&self, Token* token)
+{
+	if (!self.current) self.function_only(token);
+	if (self.returning != token)
+	{
+		self.open(token, IF);
+		self.program.ops.push({ .kind = TRY_CHECK, .token = token });
+		self.go(token);
+		if (self.run_deferred(0, token, true))
+		{
+			self.returning = token;
+			return;
+		}
+	}
+	self.returning = null;
+	self.program.ops.push({ .kind = TRY_RETURN, .token = token });
+	self.end(token);
+	self.program.ops.push({ .kind = TRY_VALUE, .token = token });
 }

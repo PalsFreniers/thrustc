@@ -1,0 +1,24 @@
+addin "io"
+addin "option"
+
+// A digit, or `none` for another character.
+fn digit uint8 c -> option::Option[int] as
+  if c '0' >= c '9' <= & go c '0' - @int option::some[int] else option::none[int] end
+end
+
+// Two digits, or `none` as soon as one is missing: `try` returns it.
+fn number uint8 high uint8 low -> option::Option[int] as
+  low digit try high digit try 10 * + option::some[int]
+end
+
+fn checked int n -> result::Result[int,int] as
+  if n 100 < go n result::ok[int,int] else n result::err[int,int] end
+end
+
+fn main -> int as
+  '4' '2' number unwrap print
+  '4' 'x' number :is_none @int print
+  -1 '7' 'x' number :or print
+  250 checked :error print
+  0
+end

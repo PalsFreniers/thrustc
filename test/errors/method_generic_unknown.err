@@ -1,0 +1,10 @@
+[ERROR E0411] test/errors/method_generic_unknown.thrt:5:28 => the type `Box[int]` has no method `gte`
+    5 | fn by_word -> int as box , :gte end
+      |                            ^~~~
+[HELP] declare it as `fn Box[int]:gte … Box[int] self as … end`, or `ptr Box[int] self` to change the value in place
+[ERROR E0411] test/errors/method_generic_unknown.thrt:6:28 => the type `Box[int]` has no method `gte`
+    6 | fn by_name -> int as box , Box[int]:gte end
+      |                            ^~~~~~~~~~~~
+[HELP] declare it as `fn Box[int]:gte … Box[int] self as … end`, or `ptr Box[int] self` to change the value in place
+aborting due to 2 previous errors
+For more information about this error, try `thrust --explain E0411`.

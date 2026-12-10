@@ -192,3 +192,37 @@ fn Point:norm Point self -> int as self.x self.y + end
 alloc Point p end
 fn main -> int as p , :norm end
 ```
+
+## E0413: not an Option or a Result
+
+`try` and `unwrap` take an `option::Option` or a `result::Result` of `addin "option"` on top of the stack.
+
+```thrust
+addin "option"
+fn main -> int as 5 unwrap end
+```
+
+Make one with `option::some[T]`, `option::none[T]`, `result::ok[T,E]` or `result::err[T,E]`:
+
+```thrust
+addin "option"
+fn main -> int as 5 option::some[int] unwrap end
+```
+
+## E0414: `try` in a function that cannot return the failure
+
+`try` returns the failure: the function must return only an `option::Option` for an `Option`, or only a `result::Result` with the same error type for a `Result`.
+
+```thrust
+addin "option"
+fn first -> int as 5 option::some[int] try end
+fn main -> int as first end
+```
+
+Return an `Option`, or stop on a failure with `unwrap`:
+
+```thrust
+addin "option"
+fn first -> int as 5 option::some[int] unwrap end
+fn main -> int as first end
+```

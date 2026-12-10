@@ -80,3 +80,4 @@ fn void lsp_completes_the_visible_names() @test
 }
 fn void lsp_knows_generic_functions() @test => expect_session("generics", 0);
 fn void lsp_knows_namespaces() @test => expect_session("namespaces", 0);
+fn void lsp_knows_methods() @test => expect_session("methods", 0);

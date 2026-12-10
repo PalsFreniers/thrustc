@@ -1,0 +1,8 @@
+struct Box[T] T value end
+fn Box[T]:get Box[T] self -> T as self.value end
+alloc Box[int] box end
+
+fn by_word -> int as box , :gte end
+fn by_name -> int as box , Box[int]:gte end
+
+fn main -> int as 0 end

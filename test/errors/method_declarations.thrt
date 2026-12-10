@@ -1,0 +1,15 @@
+struct Point int x int y end
+struct Box[T] T value end
+const LIMIT 10 end
+
+fn LIMIT:twice int self -> int as self 2 * end
+fn Point[T]:get Point self -> int as self.x end
+fn Box:get Box[int] self -> int as self.value end
+fn Box[A,B]:get Box[A] self -> A as self.value end
+fn Point:9x Point self -> int as 0 end
+fn Point:norm Point self -> int as 0 end
+fn Point:norm Point self -> int as 1 end
+fn Box[T]:size Box[T] self -> int as 0 end
+fn Box[U]:size Box[U] self -> int as 1 end
+
+fn main -> int as 0 end

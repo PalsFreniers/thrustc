@@ -34,3 +34,5 @@ Une arène, un `ptr mem::Arena`, distribue sa mémoire une valeur après l'autre
 | `mem::arena::release` | `ptr mem::Arena ->` | Libère toutes ses valeurs et l'arène. |
 
 Un pointeur n'est pas vérifié : utiliser une mémoire après l'avoir libérée, ou la libérer deux fois, casse le tas.
+
+Voir [Option et Result](options) pour `addin "option"`.

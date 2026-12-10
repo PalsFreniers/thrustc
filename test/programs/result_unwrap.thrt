@@ -1,0 +1,5 @@
+addin "option"
+
+fn main -> int as
+  3 result::err[int,int] unwrap
+end

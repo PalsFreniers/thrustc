@@ -1,0 +1,17 @@
+[ERROR E0312] test/errors/method_private.thrt:11:28 => the method `geo::Box[int]:inner` is private to the namespace `geo`
+   11 | fn by_word -> int as box , :inner end
+      |                            ^~~~~~
+[NOTE] test/errors/method_private.thrt:3:14 => it is declared here
+[HELP] only the code of `geo` can call it; remove `private` to share it
+[ERROR E0312] test/errors/method_private.thrt:12:28 => `geo::Box:inner` is private to the namespace `geo`
+   12 | fn by_name -> int as box , geo::Box[int]:inner end
+      |                            ^~~~~~~~~~~~~~~~~~~
+[NOTE] test/errors/method_private.thrt:3:14 => `geo::Box:inner` is declared here
+[HELP] only the declarations of `geo` can use it; remove `private` to share it
+[ERROR E0312] test/errors/method_private.thrt:13:29 => the method `geo::Square:inner` is private to the namespace `geo`
+   13 | fn plain -> int as square , :inner end
+      |                             ^~~~~~
+[NOTE] test/errors/method_private.thrt:5:14 => it is declared here
+[HELP] only the code of `geo` can call it; remove `private` to share it
+aborting due to 3 previous errors
+For more information about this error, try `thrust --explain E0312`.

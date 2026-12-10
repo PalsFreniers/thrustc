@@ -92,7 +92,14 @@ fn Symbol* Parser.method_owner(&self, Token* token, String text, bool generic)
 	if (generic ? owner.kind == GENERIC_TYPE : owner.kind == TYPE) return owner;
 	report(token, METHOD_TYPE, "`%s` is %s %s, %s", text, article(owner.kind.label), owner.kind.label, generic ? "not a generic struct or union" : "methods belong to types");
 	if (owner.token) note(owner.token.loc, "`%s` is defined here", text);
-	help(generic ? "write the types between brackets only for a generic struct or union: `fn List[T]:push`" : "write the name of a type before `:`, for example `fn Point:norm`");
+	if (owner.kind == GENERIC_TYPE)
+	{
+		help("the methods of a generic struct or union name its type parameters, for example `fn %s[T]:<name>`", text);
+	}
+	else
+	{
+		help(generic ? "write the types between brackets only for a generic struct or union: `fn List[T]:push`" : "write the name of a type before `:`, for example `fn Point:norm`");
+	}
 	abort_compilation();
 }
 
@@ -139,11 +146,9 @@ fn Function*? Parser.method_use(&self, Token* token)
 	String key = string::tformat("%s:%s", owner.name, method);
 	if (owner.origin)
 	{
-		if (try function = self.method_instance(token, owner, method))
-		{
-			self.visible(self.symbols.get_ref(string::tformat("%s:%s", owner.origin.full, method))!!);
-			return function;
-		}
+		// Checked before the instance is made, whose body is read meanwhile.
+		if (try declared = self.symbols.get_ref(string::tformat("%s:%s", owner.origin.full, method))) self.visible(declared);
+		if (try function = self.method_instance(token, owner, method)) return function;
 	}
 	Symbol*? symbol = self.symbols.get_ref(key);
 	if (catch symbol) self.no_method(token, owner.name, owner.type, method);
@@ -212,8 +217,9 @@ fn void Lowerer.call_method(&self, Op* op)
 	Program* program = self.unit.program;
 	if (!self.stack.len()) missing_values(call.token, "`%s` calls a method of the value on top of the stack, but the stack is empty", call.token.text);
 	Cell top = self.stack[self.stack.len() - 1];
-	bool pointer = top.type.is_typed_pointer();
-	DataType type = pointer ? top.type.pointee() : top.group ? (DataType)(top.group - 1) : top.type;
+	// A struct whose last member is a pointer is the receiver, not that pointer.
+	bool pointer = !top.group && top.type.is_typed_pointer();
+	DataType type = top.group ? (DataType)(top.group - 1) : pointer ? top.type.pointee() : top.type;
 	Method* method = program.find_method(type, call.text);
 	if (!method)
 	{
@@ -235,7 +241,7 @@ fn void Lowerer.call_method(&self, Op* op)
 	}
 	if (method.pointer != pointer)
 	{
-		report(call.token, RECEIVER_KIND, "the method `%s:%s` takes a `%s%s` but the top of the stack is a `%s`", type_name, call.text, method.pointer ? "ptr " : "", type_name, top.type.label());
+		report(call.token, RECEIVER_KIND, "the method `%s:%s` takes a `%s%s` but the top of the stack is a `%s`", type_name, call.text, method.pointer ? "ptr " : "", type_name, top.group ? type_name : top.type.label());
 		note(method.function.token.loc, "it is declared here");
 		help(method.pointer ? "push the address of the value: a `ptr %s`, such as the name of an `alloc` or a parameter `ptr %s`" : "read the value first, with `,` or `,%s`", type_name, type_name);
 		abort_compilation();

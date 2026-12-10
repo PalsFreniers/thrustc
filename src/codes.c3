@@ -75,6 +75,8 @@ enum Code : ushort (String id)
 	DEFER_STACK            { "E0410" },
 	UNKNOWN_METHOD         { "E0411" },
 	RECEIVER_KIND          { "E0412" },
+	NOT_AN_OPTION          { "E0413" },
+	TRY_RESULT             { "E0414" },
 	// Memory and aggregates: doc/pages/*/errors/memory.md
 	ALLOC_SIZE             { "E0501" },
 	RECURSIVE_TYPE         { "E0502" },

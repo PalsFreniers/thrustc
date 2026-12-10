@@ -1,0 +1,6 @@
+addin "option"
+
+fn main -> int as
+  3 option::some[int] unwrap
+  option::none[int] unwrap +
+end

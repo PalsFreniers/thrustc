@@ -15,6 +15,23 @@ namespace geo
   fn Box:area Box self -> int as self :inner dup * end
 end
 
+// A method of a type of a namespace, declared outside of it.
+fn geo::Box:perimeter geo::Box self -> int as self.side 4 * end
+
+// A `type` and an `alias` have methods; an alias shares those of its type.
+type float64 as Seconds
+fn Seconds:minutes Seconds self -> int as self @float64 60.0 / @int end
+alias int as Count
+fn Count:plus_one Count self -> int as self 1 + end
+
+// A struct that ends with a pointer is the receiver, not that pointer.
+struct Node int value ptr Node next end
+fn Node:get Node self -> int as self.value end
+
+// A method calls another one through its pointer, and gives several results.
+fn Point:double ptr Point self as 2 self :scale end
+fn Point:both ptr Point self -> int int as self ,Point.x self ,Point.y end
+
 struct List[T] ptr T items uint len uint capacity end
 
 fn List[T]:push T value ptr List[T] self as
@@ -37,6 +54,7 @@ alloc Point p end
 alloc List[int] numbers end
 alloc List[Point] points end
 alloc geo::Box box end
+alloc Node node end
 
 fn main -> int as
   4 p .Point.x 3 p .Point.y
@@ -54,6 +72,12 @@ fn main -> int as
   numbers :last dump
   1 2 points :push 3 4 points :push
   points :last :norm dump
+  box , :perimeter dump
+  box , geo::Box:perimeter dump
+  150.0 @Seconds :minutes dump
+  4 :plus_one dump
+  41 node .Node.value node , :get dump
+  p :double p :both dump dump
   addrof Point:norm _
   0
 end

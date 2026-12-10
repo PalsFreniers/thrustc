@@ -1,0 +1,3 @@
+addin "option"
+
+fn main -> int as 5 unwrap end

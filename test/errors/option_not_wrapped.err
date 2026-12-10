@@ -1,0 +1,7 @@
+[ERROR E0413] test/errors/option_not_wrapped.thrt:3:21 => `unwrap` takes an `option::Option` or a `result::Result` but the top of the stack is an `int`
+    3 | fn main -> int as 5 unwrap end
+      |                     ^~~~~~
+[NOTE] test/errors/option_not_wrapped.thrt:3:19 => it comes from here
+[HELP] make one with `option::some[T]`, `option::none[T]`, `result::ok[T,E]` or `result::err[T,E]`, from `addin "option"`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0413`.

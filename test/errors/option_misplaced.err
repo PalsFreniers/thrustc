@@ -1,0 +1,11 @@
+[ERROR E0204] test/errors/option_misplaced.thrt:3:1 => `unwrap` is only allowed inside a function
+    3 | unwrap
+      | ^~~~~~
+[HELP] move it into the body of a function, between `as` and `end`
+[ERROR E0205] test/errors/option_misplaced.thrt:7:29 => `try` is not allowed in deferred code
+    7 |   defer 5 option::some[int] try _ end
+      |                             ^~~
+[HELP] the deferred code runs while its block is left: let it end with its `end`
+aborting due to 2 previous errors
+Some of these have detailed explanations: E0204, E0205.
+For more information about one of them, try `thrust --explain E0204`.

@@ -268,3 +268,26 @@ fn void dynamic_memory_on_every_linux() @test
 }
 
 fn void methods() @test => expect_output("methods");
+fn void options_and_results_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("options", target);
+}
+
+fn void unwrap_stops_with_its_place_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("option_unwrap", target);
+		if (!outcome.ran) continue;
+		test::eq(outcome.run.code, 101);
+		test::eq(outcome.run.err, "test/programs/option_unwrap.thrt:5:21: unwrap on a none\n");
+	}
+}
+
+fn void unwrap_stops_on_an_err() @test
+{
+	Outcome outcome = build_and_run("result_unwrap");
+	if (!outcome.ran) return;
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "test/programs/result_unwrap.thrt:4:26: unwrap on an err\n");
+}

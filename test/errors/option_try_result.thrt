@@ -1,0 +1,17 @@
+addin "option"
+
+fn plain -> int as 5 option::some[int] try end
+
+fn other_error -> result::Result[int,bool] as
+  5 result::ok[int,int] try result::ok[int,bool]
+end
+
+fn other_kind -> result::Result[int,int] as
+  5 option::some[int] try result::ok[int,int]
+end
+
+fn two -> option::Option[int] int as
+  5 option::some[int] try option::some[int] 0
+end
+
+fn main -> int as 0 end

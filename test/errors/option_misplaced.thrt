@@ -1,0 +1,9 @@
+addin "option"
+
+unwrap
+try
+
+fn main -> int as
+  defer 5 option::some[int] try _ end
+  0
+end

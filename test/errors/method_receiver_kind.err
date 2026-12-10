@@ -1,7 +1,12 @@
-[ERROR E0412] test/errors/method_receiver_kind.thrt:5:21 => the method `Point:norm` takes a `Point` but the top of the stack is a `ptr Point`
-    5 | fn main -> int as p :norm end
-      |                     ^~~~~
+[ERROR E0412] test/errors/method_receiver_kind.thrt:7:27 => the method `Point:norm` takes a `Point` but the top of the stack is a `ptr Point`
+    7 | fn by_pointer -> int as p :norm end
+      |                           ^~~~~
 [NOTE] test/errors/method_receiver_kind.thrt:2:4 => it is declared here
 [HELP] read the value first, with `,` or `,Point`
-aborting due to 1 previous error
+[ERROR E0412] test/errors/method_receiver_kind.thrt:8:22 => the method `Point:scale` takes a `ptr Point` but the top of the stack is a `Point`
+    8 | fn by_value as 2 p , :scale end
+      |                      ^~~~~~
+[NOTE] test/errors/method_receiver_kind.thrt:5:4 => it is declared here
+[HELP] push the address of the value: a `ptr Point`, such as the name of an `alloc` or a parameter `ptr Point`
+aborting due to 2 previous errors
 For more information about this error, try `thrust --explain E0412`.

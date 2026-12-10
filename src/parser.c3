@@ -556,6 +556,10 @@ fn void Parser.keyword(&self, Token* token)
 		case USE:      self.use_namespace(token);
 		case PRIVATE:  self.private_declaration(token);
 		case DEFER:    self.deferral(token);
+		case TRY:      self.try_word(token);
+		case UNWRAP:
+			if (!self.current) self.function_only(token);
+			self.program.ops.push({ .kind = UNWRAP, .token = token });
 		case IN:
 			self.misplaced(token, "keyword `in` is only supported in `let` and `peek` bindings", "`in` ends the names of a binding, for example `let int a int b in ... end`");
 		case OFFSET: case RESET:

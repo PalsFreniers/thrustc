@@ -1,0 +1,15 @@
+namespace geo
+  struct Box[T] T side end
+  private fn Box[T]:inner Box[T] self -> T as self.side end
+  struct Square int side end
+  private fn Square:inner Square self -> int as self.side end
+end
+
+alloc geo::Box[int] box end
+alloc geo::Square square end
+
+fn by_word -> int as box , :inner end
+fn by_name -> int as box , geo::Box[int]:inner end
+fn plain -> int as square , :inner end
+
+fn main -> int as 0 end

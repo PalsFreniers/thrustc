@@ -34,3 +34,5 @@ An arena, a `ptr mem::Arena`, hands out its memory one value after the other and
 | `mem::arena::release` | `ptr mem::Arena ->` | Frees all of its values and the arena. |
 
 A pointer is not checked: using memory after it is freed, or freeing it twice, breaks the heap.
+
+See [Option and Result](options) for `addin "option"`.

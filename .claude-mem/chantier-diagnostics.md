@@ -124,3 +124,10 @@ Puis : --lsp.
 - Méthodes des structs génériques (`fn List[T]:push`) dans cette étape.
 - Receveur = DERNIER paramètre (au sommet de la pile) : `fn Point:scale int k ptr Point self`, appel `3 p :scale`.
 - Instanciation des méthodes génériques à la traduction (type du receveur connu seulement là) : le parseur reste vivant pour la traduction.
+
+## Chantier Option/Result (décisions 2026-12-10)
+- Lib + aide du langage : `lib/option.thrt` (un seul fichier, `addin "option"`) avec `option::Option[T]` et `result::Result[T,E]` (structs génériques).
+- Construction par fonctions génériques : `5 option::some[int]`, `option::none[int]`, `5 result::ok[int,E]`, `e result::err[int,E]` (struct à plat).
+- Mot du langage `try` : sur none/err la fonction rend tout de suite none/err (err garde son erreur), les defer s'exécutent ; sinon déballe. STRICT : la fonction rend exactement un résultat de la même sorte (Option[U] pour Option, Result[U,E] même E pour Result), sinon erreur.
+- Mot du langage `unwrap` (pas une méthode : il doit connaître l'endroit de l'appel) : sur none/err, le compilateur appelle une fonction de la lib avec l'endroit → `fichier:ligne:col: unwrap on a none` sur stderr, code 101. Linux seulement comme mem.
+- Méthodes de la lib : `:is_some`/`:is_none`/`:is_ok`/`:is_err` (bool), `:or` (`0 x :or`), `:error` (erreur d'un Result, arrête si ok), `:ok` (Result → Option).

@@ -1,0 +1,129 @@
+addin "std"
+addin "option"
+
+struct Pt int x int y end
+union Num int i float64 f end
+union Shape int64 radius Pt size end
+// The bits of a float, read without float arithmetic, which some targets lack.
+union Bits uint64 raw float64 real end
+
+fn half int n -> option::Option[int] as
+  if n 2 % 0 = go n 2 / option::some[int] else option::none[int] end
+end
+
+// `try` returns the `none`, after the deferred code.
+fn quarter int n -> option::Option[int] as
+  defer 100 dump end
+  n half try half try option::some[int]
+end
+
+fn parse int n -> result::Result[Pt,int] as
+  if n 0 < go n -1 * result::err[Pt,int] else n n 1 + result::ok[Pt,int] end
+end
+
+// `try` keeps the error of the `err`.
+fn sum int n -> result::Result[int,int] as
+  n parse try + result::ok[int,int]
+end
+
+fn small int n -> option::Option[int] as
+  if n half try 3 < go 1 else 0 end option::some[int]
+end
+
+// The cells of a `none` are zeros, whatever its type.
+fn pick int n -> option::Option[Num] as
+  if n 0 > go n option::some[Num] else option::none[Num] end
+end
+fn picked int n -> option::Option[Num] as n pick try option::some[Num] end
+
+fn shape int n -> option::Option[Shape] as
+  if n 0 > go n 9 option::some[Shape] else option::none[Shape] end
+end
+fn shaped int n -> option::Option[Shape] as n shape try option::some[Shape] end
+
+fn real int n -> option::Option[float64] as
+  if n 0 > go 1.5 option::some[float64] else option::none[float64] end
+end
+fn realer int n -> option::Option[float64] as n real try option::some[float64] end
+
+// A struct that ends with a pointer is the receiver of `:is_none`, not that pointer.
+fn where int n -> option::Option[ptr(Pt)] as
+  if n 0 > go null @ptr(Pt) option::some[ptr(Pt)] else option::none[ptr(Pt)] end
+end
+fn wherever int n -> option::Option[ptr(Pt)] as n where try option::some[ptr(Pt)] end
+
+fn check int n -> result::Result[int,Pt] as
+  if n 0 > go n result::ok[int,Pt] else n 7 result::err[int,Pt] end
+end
+fn checked int n -> result::Result[uint8,Pt] as n check try @uint8 result::ok[uint8,Pt] end
+
+// The deferred code of every open block runs, the innermost first, as for `ret`.
+fn nested int n -> option::Option[int] as
+  defer 1 dump end
+  if n 0 >= go
+    defer 2 dump end
+    n half try option::some[int]
+  else
+    n option::some[int]
+  end
+end
+
+// `try` in a loop: the first odd number stops the sum.
+fn halves int n -> option::Option[int] as
+  0 n during dup 0 > go
+    let int total int i in total i half try + i 2 - end
+  end _ option::some[int]
+end
+
+// A view, a nested `Option` and an alias of the namespace.
+use option as o
+
+fn first array int items -> option::Option[array(int)] as
+  if items.len 0 > go items o::some[array(int)] else o::none[array(int)] end
+end
+
+fn deep int n -> option::Option[option::Option[int]] as
+  if n 0 > go n half option::some[option::Option[int]] else option::none[option::Option[int]] end
+end
+fn deeper int n -> option::Option[int] as n deep try try o::some[int] end
+
+// An `alloc` is filled with zeros: a `none`.
+alloc option::Option[int] slot end
+alloc int numbers 3 end
+
+fn main -> int as
+  12 quarter unwrap dump
+  6 quarter :is_none @int dump
+  4 sum unwrap dump
+  -7 sum :error dump
+  -7 sum :is_err @int dump
+  5 parse unwrap dump dump
+  0 0 5 parse :ok :or dump _
+  9 option::none[int] :or dump
+  9 4 option::some[int] :or dump
+  4 small unwrap dump
+  3 small :is_some @int dump
+  option::none[Pt] :is_none @int dump
+  3 picked :is_some @int dump
+  -1 picked :is_none @int dump
+  3 picked unwrap let Num u in u.i dump end
+  5 shaped unwrap let Shape s in s.size.x dump s.size.y dump end
+  0 shaped :is_none @int dump
+  1 realer unwrap let Bits b in b.raw 32 >> 0x3FF80000 @uint64 = @int dump end
+  0 realer :is_none @int dump
+  1 wherever unwrap null = @int dump
+  0 wherever :is_none @int dump
+  4 checked unwrap @int dump
+  0 checked :error dump dump
+  4 nested unwrap dump
+  3 nested :is_none @int dump
+  8 halves unwrap dump
+  7 halves :is_none @int dump
+  numbers first unwrap _ @int dump
+  numbers.view [ 0 : 0 ] first :is_none @int dump
+  4 deeper unwrap dump
+  3 deeper :is_none @int dump
+  0 deeper :is_none @int dump
+  slot , :is_none @int dump
+  0
+end

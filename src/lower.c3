@@ -213,6 +213,10 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 			deferring++;
 		case DEFER_END:     self.end_defer(op);
 		case METHOD:        self.call_method(op);
+		case TRY_CHECK:     self.try_check(op);
+		case TRY_RETURN:    self.try_return(op);
+		case TRY_VALUE:     self.try_value(op);
+		case UNWRAP:        self.unwrap(op);
 		default:            break;
 	}
 }

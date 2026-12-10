@@ -44,6 +44,10 @@ enum OpKind : char (String label)
 	DEFER         { "defer" },
 	DEFER_END     { "end of defer" },
 	METHOD        { "method" },
+	TRY_CHECK     { "try" },
+	TRY_RETURN    { "return of try" },
+	TRY_VALUE     { "value of try" },
+	UNWRAP        { "unwrap" },
 }
 
 struct Variable

@@ -2,4 +2,9 @@ struct Point int x int y end
 fn Point:norm Point self -> int as self.x self.y + end
 alloc Point p end
 
-fn main -> int as p :norm end
+fn Point:scale int k ptr Point self as end
+
+fn by_pointer -> int as p :norm end
+fn by_value as 2 p , :scale end
+
+fn main -> int as 0 end

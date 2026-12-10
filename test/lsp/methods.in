@@ -1,0 +1,8 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/methods.thrt", "languageId": "thrust", "version": 1, "text": "struct Point int x int y end\nfn Point:norm Point self -> int as self.x end\nfn main -> int as\n  1 2 Point:norm _\n  0\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/methods.thrt"}, "position": {"line": 3, "character": 12}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/methods.thrt"}, "position": {"line": 3, "character": 12}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/methods.thrt"}, "position": {"line": 1, "character": 4}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/methods.thrt"}, "position": {"line": 1, "character": 4}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

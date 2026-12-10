@@ -305,6 +305,8 @@ enum Keyword : char (String word)
 	USE      { "use" },
 	PRIVATE  { "private" },
 	DEFER    { "defer" },
+	TRY      { "try" },
+	UNWRAP   { "unwrap" },
 }
 
 enum TokenKind : char (String label)

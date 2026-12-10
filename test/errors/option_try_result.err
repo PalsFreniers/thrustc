@@ -1,0 +1,22 @@
+[ERROR E0414] test/errors/option_try_result.thrt:3:40 => `try` on an `option::Option[int]` returns its failure, but function `plain` returns `int`
+    3 | fn plain -> int as 5 option::some[int] try end
+      |                                        ^~~
+[NOTE] test/errors/option_try_result.thrt:3:4 => the function is declared here
+[HELP] `try` needs a function that returns only an `option::Option[…]`; elsewhere, test the value with `:is_some` or stop on a failure with `unwrap`
+[ERROR E0414] test/errors/option_try_result.thrt:6:25 => `try` on a `result::Result[int,int]` returns its failure, but function `other_error` returns `result::Result[int,bool]`
+    6 |   5 result::ok[int,int] try result::ok[int,bool]
+      |                         ^~~
+[NOTE] test/errors/option_try_result.thrt:5:4 => the function is declared here
+[HELP] `try` needs a function that returns only a `result::Result[…,int]`; elsewhere, test the value with `:is_ok` or stop on a failure with `unwrap`
+[ERROR E0414] test/errors/option_try_result.thrt:10:23 => `try` on an `option::Option[int]` returns its failure, but function `other_kind` returns `result::Result[int,int]`
+   10 |   5 option::some[int] try result::ok[int,int]
+      |                       ^~~
+[NOTE] test/errors/option_try_result.thrt:9:4 => the function is declared here
+[HELP] `try` needs a function that returns only an `option::Option[…]`; elsewhere, test the value with `:is_some` or stop on a failure with `unwrap`
+[ERROR E0414] test/errors/option_try_result.thrt:14:23 => `try` on an `option::Option[int]` returns its failure, but function `two` returns `option::Option[int]`
+   14 |   5 option::some[int] try option::some[int] 0
+      |                       ^~~
+[NOTE] test/errors/option_try_result.thrt:13:4 => the function is declared here
+[HELP] `try` needs a function that returns only an `option::Option[…]`; elsewhere, test the value with `:is_some` or stop on a failure with `unwrap`
+aborting due to 4 previous errors
+For more information about this error, try `thrust --explain E0414`.

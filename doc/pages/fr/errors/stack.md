@@ -192,3 +192,37 @@ fn Point:norm Point self -> int as self.x self.y + end
 alloc Point p end
 fn main -> int as p , :norm end
 ```
+
+## E0413: ni une Option ni un Result
+
+`try` et `unwrap` prennent une `option::Option` ou un `result::Result` de `addin "option"` au sommet de la pile.
+
+```thrust
+addin "option"
+fn main -> int as 5 unwrap end
+```
+
+Créez-en un avec `option::some[T]`, `option::none[T]`, `result::ok[T,E]` ou `result::err[T,E]` :
+
+```thrust
+addin "option"
+fn main -> int as 5 option::some[int] unwrap end
+```
+
+## E0414: `try` dans une fonction qui ne peut pas rendre l'échec
+
+`try` rend l'échec : la fonction doit rendre seulement une `option::Option` pour une `Option`, ou seulement un `result::Result` avec le même type d'erreur pour un `Result`.
+
+```thrust
+addin "option"
+fn first -> int as 5 option::some[int] try end
+fn main -> int as first end
+```
+
+Rendez une `Option`, ou arrêtez sur un échec avec `unwrap` :
+
+```thrust
+addin "option"
+fn first -> int as 5 option::some[int] unwrap end
+fn main -> int as first end
+```
