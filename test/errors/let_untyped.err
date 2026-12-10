@@ -1,4 +1,5 @@
-[ERROR] test/errors/let_untyped.thrt:1:27 => unknown type name `a`
+[ERROR E0302] test/errors/let_untyped.thrt:1:27 => unknown type name `a`
     1 | fn main -> int as 1 2 let a b in a end end
       |                           ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0302`.

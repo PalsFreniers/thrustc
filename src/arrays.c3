@@ -86,7 +86,7 @@ fn void Parser.union_type(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, NONE, "expected `end` at the end of the union definition");
+		if (catch popped) unclosed_definition(name, "expected `end` at the end of the union definition");
 		if (popped.kind == KEYWORD && popped.keyword == END) break;
 		Token* member;
 		Symbol* source = self.member_decl(popped, &member, "union");

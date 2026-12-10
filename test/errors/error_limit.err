@@ -1,62 +1,63 @@
-[ERROR] test/errors/error_limit.thrt:1:10 => unknown word `undefined0`
+[ERROR E0301] test/errors/error_limit.thrt:1:10 => unknown word `undefined0`
     1 | fn f0 as undefined0 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:2:10 => unknown word `undefined1`
+[ERROR E0301] test/errors/error_limit.thrt:2:10 => unknown word `undefined1`
     2 | fn f1 as undefined1 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:3:10 => unknown word `undefined2`
+[ERROR E0301] test/errors/error_limit.thrt:3:10 => unknown word `undefined2`
     3 | fn f2 as undefined2 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:4:10 => unknown word `undefined3`
+[ERROR E0301] test/errors/error_limit.thrt:4:10 => unknown word `undefined3`
     4 | fn f3 as undefined3 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:5:10 => unknown word `undefined4`
+[ERROR E0301] test/errors/error_limit.thrt:5:10 => unknown word `undefined4`
     5 | fn f4 as undefined4 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:6:10 => unknown word `undefined5`
+[ERROR E0301] test/errors/error_limit.thrt:6:10 => unknown word `undefined5`
     6 | fn f5 as undefined5 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:7:10 => unknown word `undefined6`
+[ERROR E0301] test/errors/error_limit.thrt:7:10 => unknown word `undefined6`
     7 | fn f6 as undefined6 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:8:10 => unknown word `undefined7`
+[ERROR E0301] test/errors/error_limit.thrt:8:10 => unknown word `undefined7`
     8 | fn f7 as undefined7 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:9:10 => unknown word `undefined8`
+[ERROR E0301] test/errors/error_limit.thrt:9:10 => unknown word `undefined8`
     9 | fn f8 as undefined8 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:10:10 => unknown word `undefined9`
+[ERROR E0301] test/errors/error_limit.thrt:10:10 => unknown word `undefined9`
    10 | fn f9 as undefined9 end
       |          ^~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:11:11 => unknown word `undefined10`
+[ERROR E0301] test/errors/error_limit.thrt:11:11 => unknown word `undefined10`
    11 | fn f10 as undefined10 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:12:11 => unknown word `undefined11`
+[ERROR E0301] test/errors/error_limit.thrt:12:11 => unknown word `undefined11`
    12 | fn f11 as undefined11 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:13:11 => unknown word `undefined12`
+[ERROR E0301] test/errors/error_limit.thrt:13:11 => unknown word `undefined12`
    13 | fn f12 as undefined12 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:14:11 => unknown word `undefined13`
+[ERROR E0301] test/errors/error_limit.thrt:14:11 => unknown word `undefined13`
    14 | fn f13 as undefined13 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:15:11 => unknown word `undefined14`
+[ERROR E0301] test/errors/error_limit.thrt:15:11 => unknown word `undefined14`
    15 | fn f14 as undefined14 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:16:11 => unknown word `undefined15`
+[ERROR E0301] test/errors/error_limit.thrt:16:11 => unknown word `undefined15`
    16 | fn f15 as undefined15 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:17:11 => unknown word `undefined16`
+[ERROR E0301] test/errors/error_limit.thrt:17:11 => unknown word `undefined16`
    17 | fn f16 as undefined16 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:18:11 => unknown word `undefined17`
+[ERROR E0301] test/errors/error_limit.thrt:18:11 => unknown word `undefined17`
    18 | fn f17 as undefined17 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:19:11 => unknown word `undefined18`
+[ERROR E0301] test/errors/error_limit.thrt:19:11 => unknown word `undefined18`
    19 | fn f18 as undefined18 end
       |           ^~~~~~~~~~~
-[ERROR] test/errors/error_limit.thrt:20:11 => unknown word `undefined19`
+[ERROR E0301] test/errors/error_limit.thrt:20:11 => unknown word `undefined19`
    20 | fn f19 as undefined19 end
       |           ^~~~~~~~~~~
 [NOTE] too many errors, stopping now (use --error-limit to raise the limit of 20)
 aborting due to 20 previous errors
+For more information about this error, try `thrust --explain E0301`.

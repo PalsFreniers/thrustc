@@ -1,4 +1,6 @@
-[ERROR] test/errors/istype_incomplete.thrt:1:43 => expected a type name but found a keyword
+[ERROR E0304] test/errors/istype_incomplete.thrt:1:43 => expected a type name but found a keyword
     1 | fn main -> int as 1 let any a in istype a end 0 end
       |                                           ^~~
+[HELP] write a type such as `int`, `ptr int` or the name of a struct
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0304`.

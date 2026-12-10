@@ -1,0 +1,163 @@
+# Definitions and names
+
+The errors of the names that the code declares and uses: words, types, parameters, bindings and includes, see [Definitions](definitions), [Bindings](bindings) and [Types](types).
+
+## E0301: unknown word
+
+The word is not a function, a macro, a constant, an alloc, a binding, an enumerator, an intrinsic or a keyword known at this place. A name must be declared before the code that uses it, and a binding only exists until the `end` of its `let` or `peek`. The compiler suggests the closest known name.
+
+```thrust
+fn answer -> int as 42 end
+fn main -> int as answr end
+```
+
+Fix the name, or declare it before this place:
+
+```thrust
+fn answer -> int as 42 end
+fn main -> int as answer end
+```
+
+## E0302: unknown type
+
+The name is not a built-in type nor a type declared with `struct`, `union`, `enum`, `type` or `alias` before this place. The compiler suggests the closest known type.
+
+```thrust
+fn twice integer x -> int as x 2 * end
+fn main -> int as 0 end
+```
+
+Fix the name of the type:
+
+```thrust
+fn twice int x -> int as x 2 * end
+fn main -> int as 0 end
+```
+
+## E0303: name that is not a type
+
+A type was expected, and the name is declared as something else, such as a constant or a function.
+
+```thrust
+const LIMIT 10 end
+fn check LIMIT x as end
+fn main -> int as 0 end
+```
+
+Use a type:
+
+```thrust
+const LIMIT 10 end
+fn check int x as end
+fn main -> int as 0 end
+```
+
+## E0304: missing type
+
+`type`, `alias` and the type assertions expect a type name at this place.
+
+```thrust
+alias 42 as Number
+fn main -> int as 0 end
+```
+
+Write a type:
+
+```thrust
+alias int as Number
+fn main -> int as 0 end
+```
+
+## E0305: name defined twice
+
+A name has one definition in the whole program. A binding can hide a name declared outside of the function, but not another name of the function.
+
+```thrust
+const LIMIT 10 end
+const LIMIT 20 end
+fn main -> int as 0 end
+```
+
+Remove one of the definitions, or rename it:
+
+```thrust
+const LIMIT 10 end
+const MAXIMUM 20 end
+fn main -> int as 0 end
+```
+
+## E0306: redefined intrinsic
+
+The intrinsic words, such as `dup`, `+` or `syscall`, are part of the language: no definition can take their name.
+
+```thrust
+fn dup as end
+fn main -> int as 0 end
+```
+
+Choose another name:
+
+```thrust
+fn duplicate as end
+fn main -> int as 0 end
+```
+
+## E0307: parameter or binding declared twice
+
+The parameters of a function, and the names of a `let` or `peek`, each need their own name.
+
+```thrust
+fn add int a int a -> int as a a + end
+fn main -> int as 0 end
+```
+
+Rename one of them:
+
+```thrust
+fn add int a int b -> int as a b + end
+fn main -> int as 0 end
+```
+
+## E0308: included file not found
+
+`addin "name"` includes `name.thrt`. A name that starts with `.` is relative to the including file, the others are searched in the directories given with `-I`. The note lists the directories that were searched.
+
+```thrust
+addin "./missing"
+fn main -> int as 0 end
+```
+
+Fix the path, or give its directory with `-I`. Here the file is not needed:
+
+```thrust
+fn main -> int as 0 end
+```
+
+## E0309: invalid bindings
+
+`let` and `peek` list the bindings, each written `<type> <name>` or `any <name>`, then `in`. There is at least one binding, and their names contain no `.`.
+
+```thrust
+fn main -> int as 1 let int a 0 end
+```
+
+End the bindings with `in`, then write the code that uses them:
+
+```thrust
+fn main -> int as 1 let int a in a end end
+```
+
+## E0310: invalid addrof
+
+`addrof` pushes the address of a parameter, of a typed binding, of a member such as `p.x`, or of a function. Constants and macros have no address.
+
+```thrust
+const LIMIT 10 end
+fn main -> int as addrof LIMIT _ 0 end
+```
+
+Take the address of something stored, for example a binding:
+
+```thrust
+fn main -> int as 10 let int limit in addrof limit _ end 0 end
+```

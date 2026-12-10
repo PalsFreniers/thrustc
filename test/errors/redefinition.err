@@ -1,5 +1,7 @@
-[ERROR] test/errors/redefinition.thrt:2:8 => `twice` is already defined as a macro
+[ERROR E0305] test/errors/redefinition.thrt:2:8 => `twice` is already defined as a macro
     2 | define twice 2 end
       |        ^~~~~
 [NOTE] test/errors/redefinition.thrt:1:8 => first defined here
+[HELP] choose another name, or remove one of the definitions
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0305`.

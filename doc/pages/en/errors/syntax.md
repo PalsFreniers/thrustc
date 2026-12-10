@@ -2,9 +2,9 @@
 
 The errors of the structure of the code: blocks, branches, loops and signatures, see [Syntax](syntax), [Control flow](control-flow) and [Definitions](definitions).
 
-## E0201: unclosed block
+## E0201: unclosed block or definition
 
-Every block ends with `end`: functions, branches, loops, bindings and `at`. The file ended while a block was still open.
+Every block ends with `end`: functions, branches, loops, bindings and `at`, and so do the definitions of macros, constants, structs, unions, enums, allocs and function types. The file ended while one of them was still open.
 
 ```thrust
 fn main -> int as 0

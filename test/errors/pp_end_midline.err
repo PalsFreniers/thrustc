@@ -1,5 +1,6 @@
-[ERROR] test/errors/pp_end_midline.thrt:1:21 => unknown word `#end`
+[ERROR E0301] test/errors/pp_end_midline.thrt:1:21 => unknown word `#end`
     1 | fn main -> int as 0 #end
       |                     ^~~~
 [HELP] did you mean `end`?
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0301`.

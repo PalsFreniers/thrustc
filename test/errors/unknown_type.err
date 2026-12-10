@@ -1,4 +1,5 @@
-[ERROR] test/errors/unknown_type.thrt:1:9 => unknown type name `float`
+[ERROR E0302] test/errors/unknown_type.thrt:1:9 => unknown type name `float`
     1 | fn take float n -> int as 0 end
       |         ^~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0302`.

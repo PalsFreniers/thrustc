@@ -2,9 +2,9 @@
 
 Les erreurs de structure du code : blocs, branches, boucles et signatures, voir [Syntaxe](syntax), [Contrôle de flux](control-flow) et [Définitions](definitions).
 
-## E0201: bloc non fermé
+## E0201: bloc ou définition non fermé
 
-Chaque bloc se termine par `end` : fonctions, branches, boucles, liaisons et `at`. Le fichier s'est terminé alors qu'un bloc était encore ouvert.
+Chaque bloc se termine par `end` : fonctions, branches, boucles, bindings et `at`, tout comme les définitions de macros, de constantes, de structs, d'unions, d'enums, d'allocs et de types de fonction. Le fichier s'est terminé alors que l'un d'eux était encore ouvert.
 
 ```thrust
 fn main -> int as 0

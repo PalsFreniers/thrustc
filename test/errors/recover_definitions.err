@@ -1,4 +1,5 @@
-[ERROR] test/errors/recover_definitions.thrt:1:16 => unknown compile time word `nowhere`
+[ERROR E0301] test/errors/recover_definitions.thrt:1:16 => unknown compile time word `nowhere`
     1 | const BROKEN 1 nowhere + end
       |                ^~~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0301`.

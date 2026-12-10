@@ -90,13 +90,13 @@ fn void Parser.enumeration(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, NONE, "expected `end` at the end of the enum definition");
+		if (catch popped) unclosed_definition(name, "expected `end` at the end of the enum definition");
 		Token* member = popped;
 		if (member.kind == KEYWORD && member.keyword == END) break;
 		if (member.kind != WORD) fail(member, NONE, "expected an enumerator name but found %s", member.kind.label);
 		foreach (existing : symbol.fields) if (existing.name == member.text) fail(member, NONE, "enumerator `%s` already exists in the enum", member.text);
 		Token*? following = self.next();
-		if (catch following) fail(member, NONE, "expected `end` at the end of the enum definition");
+		if (catch following) unclosed_definition(member, "expected `end` at the end of the enum definition");
 		ulong raw;
 		if (following.kind == KEYWORD && following.keyword == CONST)
 		{

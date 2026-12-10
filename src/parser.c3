@@ -227,11 +227,17 @@ fn Symbol* Parser.conflict(&self, String name, bool local, bool shadow)
 
 fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = false)
 {
-	if (@ok(find_intrinsic(name.text))) fail(name, NONE, "redefinition of the intrinsic word `%s`, choose a different name", name.text);
+	if (@ok(find_intrinsic(name.text)))
+	{
+		report(name, INTRINSIC_NAME, "`%s` is an intrinsic word and cannot be redefined", name.text);
+		help("choose another name");
+		abort_compilation();
+	}
 	Symbol* previous = self.conflict(name.text, local, shadow);
 	if (!previous || previous.predefined) return;
-	report(name, NONE, "`%s` is already defined as %s %s", name.text, previous.kind == MEMORY ? "an" : "a", previous.kind.label);
+	report(name, REDEFINITION, "`%s` is already defined as %s %s", name.text, article(previous.kind.label), previous.kind.label);
 	if (previous.token) note(previous.token.loc, "first defined here");
+	help("choose another name, or remove one of the definitions");
 	abort_compilation();
 }
 
@@ -262,14 +268,14 @@ fn String[] Parser.known_types(&self)
 
 fn void Parser.unknown_word(&self, Token* token, String what = "word") @noreturn
 {
-	report(token, NONE, "unknown %s `%s`", what, token.text);
+	report(token, UNKNOWN_WORD, "unknown %s `%s`", what, token.text);
 	suggest(token.text, self.known_words());
 	abort_compilation();
 }
 
 fn void Parser.unknown_type(&self, Token* name, String where = "") @noreturn
 {
-	report(name, NONE, "unknown type name `%s`%s", name.text, where);
+	report(name, UNKNOWN_TYPE, "unknown type name `%s`%s", name.text, where);
 	suggest(name.text, self.known_types());
 	abort_compilation();
 }
@@ -278,8 +284,25 @@ fn Symbol* Parser.type_named(&self, Token* name)
 {
 	Symbol*? symbol = self.symbols.get_ref(name.text);
 	if (catch symbol) self.unknown_type(name);
-	if (symbol.kind != TYPE) fail(name, NONE, "`%s` is not a type", name.text);
+	if (symbol.kind != TYPE) not_a_type(name, name.text, symbol);
 	return symbol;
+}
+
+fn void not_a_type(Token* token, String name, Symbol* symbol) @noreturn
+{
+	report(token, NOT_A_TYPE, "`%s` is %s %s, not a type", name, article(symbol.kind.label), symbol.kind.label);
+	help("the types are the built-in ones and those declared with `struct`, `union`, `enum`, `type` and `alias`");
+	abort_compilation();
+}
+
+<*
+ The file ended before the `end` of a definition.
+*>
+fn void unclosed_definition(Token* at, String message) @noreturn
+{
+	report(at, UNCLOSED_BLOCK, "%s", message);
+	help("close it with `end`, every definition ends with one");
+	abort_compilation();
 }
 
 fn void Parser.expand(&self, Token* word, Symbol* definition)

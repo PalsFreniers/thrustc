@@ -57,7 +57,7 @@ fn Cell Parser.eval(&self, Token* origin, Evaluation* evaluation = null)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(origin, NONE, "expected `end` after the compile time expression");
+		if (catch popped) unclosed_definition(origin, "expected `end` after the compile time expression");
 		Token* token = popped;
 		switch (token.kind)
 		{
@@ -139,7 +139,7 @@ fn void Parser.alloc(&self, Token* keyword)
 	Token* name = self.expect(type_token, WORD, "alloc name");
 	long count = 1;
 	Token*? following = self.next();
-	if (catch following) fail(name, NONE, "expected `end` at the end of the alloc");
+	if (catch following) unclosed_definition(name, "expected `end` at the end of the alloc");
 	if (following.kind == KEYWORD && following.keyword == END)
 	{
 		if (!element) fail(name, NONE, "`alloc any` needs a size in bytes");
@@ -468,7 +468,7 @@ fn void Parser.define_macro(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, NONE, "expected `end` at the end of the macro definition");
+		if (catch popped) unclosed_definition(name, "expected `end` at the end of the macro definition");
 		Token* token = popped;
 		if (token.kind == KEYWORD)
 		{
@@ -500,7 +500,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, NONE, "expected `end` at the end of the struct definition");
+		if (catch popped) unclosed_definition(name, "expected `end` at the end of the struct definition");
 		if (popped.kind == KEYWORD && popped.keyword == END) break;
 		Token* member;
 		Symbol* source = self.member_decl(popped, &member, "struct");
@@ -594,8 +594,13 @@ fn bool is_type_start(Token* token) => token.kind == WORD || (token.kind == KEYW
 fn Token* Parser.expect_type(&self, Token* after)
 {
 	Token*? token = self.next();
-	if (catch token) fail(after, NONE, "expected a type name but found nothing");
-	if (!is_type_start(token)) fail(token, NONE, "expected a type name but found %s", token.kind.label);
+	if (catch token) fail(after, EXPECTED_TYPE, "expected a type name but found nothing");
+	if (!is_type_start(token))
+	{
+		report(token, EXPECTED_TYPE, "expected a type name but found %s", token.kind.label);
+		help("write a type such as `int`, `ptr int` or the name of a struct");
+		abort_compilation();
+	}
 	return token;
 }
 
@@ -609,7 +614,7 @@ fn Symbol* Parser.function_type(&self, Token* first)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(first, NONE, "expected `end` at the end of the function type");
+		if (catch popped) unclosed_definition(first, "expected `end` at the end of the function type");
 		Token* token = popped;
 		if (token.kind == KEYWORD && token.keyword == END) break;
 		if (token.kind == KEYWORD && token.keyword == ARROW)
@@ -679,7 +684,7 @@ fn DataType Parser.cast_type(&self, Token* token)
 	if (pointer) name = name[4..name.len - 2];
 	Symbol*? symbol = self.symbols.get_ref(name);
 	if (catch symbol) self.unknown_type(token, " in the cast");
-	if (symbol.kind != TYPE) fail(token, NONE, "`%s` is not a type", name);
+	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
 	if (pointer) return pointer_to(symbol.type);
 	if (symbol.is_struct) fail(token, NONE, "a struct cannot be cast");
 	return symbol.type;
@@ -775,7 +780,7 @@ fn void Parser.bind_parameters(&self, Function* function, List{Param}* params)
 	foreach (param : *params)
 	{
 		self.check_new(param.name, true, true);
-		if (self.locals.has_key(param.name.text)) fail(param.name, NONE, "parameter `%s` is declared twice", param.name.text);
+		if (self.locals.has_key(param.name.text)) duplicate(param.name, "parameter");
 		long cells = param.type.members.len();
 		above -= cells;
 		Symbol symbol = { .kind = BINDING, .token = param.name, .name = param.name.text, .declared = param.type, .value = self.binding_count++, .spill = self.here() + 1 };
@@ -815,13 +820,13 @@ fn void Parser.addrof(&self, Token* keyword)
 	if (catch binding)
 	{
 		Symbol*? function = self.symbols.get_ref(name.text);
-		if (catch function) fail(name, NONE, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
-		if (function.kind != FUNCTION) fail(name, NONE, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
+		if (catch function) bad_addrof(name);
+		if (function.kind != FUNCTION) bad_addrof(name);
 		self.deprecation(name, function);
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function.function, .type = function_type_of(&function.function.signature) });
 		return;
 	}
-	if (binding.kind != BINDING) fail(name, NONE, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
+	if (binding.kind != BINDING) bad_addrof(name);
 	if (binding.declared)
 	{
 		self.emit_memory(PUSH_LOCAL, name, self.spill_slot(binding), pointer_to(binding.declared.type));
@@ -829,6 +834,13 @@ fn void Parser.addrof(&self, Token* keyword)
 	}
 	self.program.ops[binding.spill].operand = LATE_ADDR;
 	self.program.ops.push({ .kind = SPILL_ADDR, .token = name, .operand = binding.value });
+}
+
+fn void bad_addrof(Token* name) @noreturn
+{
+	report(name, ADDROF_TARGET, "`addrof` needs a parameter, a member, or a function, `%s` is none of those", name.text);
+	help("`addrof` takes a parameter, a typed binding, a member such as `p.x`, or a function");
+	abort_compilation();
 }
 
 fn void Parser.external(&self, Token* keyword)
@@ -863,9 +875,10 @@ fn void Parser.include(&self, Token* keyword)
 	String? found = self.locate(name);
 	if (catch found)
 	{
-		report(name, NONE, "file `%s%s` not found", name.str, FILE_EXT);
+		report(name, INCLUDE_NOT_FOUND, "file `%s%s` not found", name.str, FILE_EXT);
 		String[] directories = name.str.starts_with(".") ? { name.loc.file.path_tdirname()!! } : self.search_paths;
 		note({}, "searched in: %s", string::tjoin(directories, ", "));
+		help("a path that starts with `.` is relative to the file that includes it, the others are searched in the directories given with `-I`");
 		abort_compilation();
 	}
 	String canonical = canonical_path(found);
@@ -873,6 +886,20 @@ fn void Parser.include(&self, Token* keyword)
 	if (known && !self.multiple.has_key(canonical)) return;
 	if (!known) self.included.push(canonical);
 	self.push_file(found, read_source(found), name);
+}
+
+fn void duplicate(Token* name, String what) @noreturn
+{
+	report(name, DUPLICATE_NAME, "%s `%s` is declared twice", what, name.text);
+	help("give each %s its own name", what);
+	abort_compilation();
+}
+
+fn void bad_binding(Token* at, String message) @noreturn
+{
+	report(at, BINDING_SYNTAX, "%s", message);
+	help("write the bindings as `<type> <name>`, ended by `in`: `let int a any b in ... end`");
+	abort_compilation();
 }
 
 struct Binding
@@ -895,20 +922,20 @@ fn void Parser.bindings(&self, Token* keyword)
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(keyword, NONE, "expected `in` after the `%s` bindings", keyword.text);
+		if (catch popped) bad_binding(keyword, string::tformat("expected `in` after the `%s` bindings", keyword.text));
 		Token* type = popped;
 		if (type.kind == KEYWORD && type.keyword == IN) break;
-		if (!is_type_start(type)) fail(type, NONE, "expected the type of a binding but found %s", type.kind.label);
+		if (!is_type_start(type)) bad_binding(type, string::tformat("expected the type of a binding but found %s", type.kind.label));
 		Binding binding;
 		if (type.text != "any") binding.type = self.type_expr(type);
 		binding.name = self.expect(type, WORD, "binding name");
-		foreach (c : binding.name.text) if (c == '.') fail(binding.name, NONE, "binding names cannot contain `.`");
+		foreach (c : binding.name.text) if (c == '.') bad_binding(binding.name, "binding names cannot contain `.`");
 		self.check_new(binding.name, true, true);
-		foreach (other : names) if (other.name.text == binding.name.text) fail(binding.name, NONE, "binding `%s` is declared twice", binding.name.text);
+		foreach (other : names) if (other.name.text == binding.name.text) duplicate(binding.name, "binding");
 		total += binding.type ? binding.type.members.len() : 1;
 		names.push(binding);
 	}
-	if (names.len() == 0) fail(keyword, NONE, "`%s` needs at least one binding", keyword.text);
+	if (names.len() == 0) bad_binding(keyword, string::tformat("`%s` needs at least one binding", keyword.text));
 	self.blocks.push(self.here());
 	self.scopes.push(self.shadows.len());
 	bool unions;

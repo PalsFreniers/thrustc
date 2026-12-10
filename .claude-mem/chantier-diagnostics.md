@@ -78,3 +78,5 @@ Puis : --lsp.
   chaque code expliqué en en+fr, codes dans la bonne page, blocs fr == blocs en, fautif → son code, correction propre.
 - Méthode : écrire la page en, vérifier les exemples avec la CLI, puis générer la page fr par un script qui recopie
   les blocs de code et traduit la prose (dict code → titre, intro, phrase de correction).
+- Vocabulaire fr des pages d'erreurs : suivre la doc fr existante (binding, struct, enum, alloc, warning).
+- Les 4 « binding/parameter `%s` is not available here » (lower.c3) restent NONE : internes, à décider au dernier lot.

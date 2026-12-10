@@ -1,4 +1,4 @@
-[ERROR] test/programs/lib/recover_bad.thrt:1:21 => unknown word `nope`
+[ERROR E0301] test/programs/lib/recover_bad.thrt:1:21 => unknown word `nope`
     1 | fn helper -> int as nope end
       |                     ^~~~
 [NOTE] test/errors/recover_include.thrt:1:7 => expanded from `recover_bad`
@@ -6,3 +6,4 @@
     2 | fn main -> int as helper true + end
       |                               ^
 aborting due to 2 previous errors
+For more information about this error, try `thrust --explain E0301`.

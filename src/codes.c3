@@ -45,6 +45,17 @@ enum Code : ushort (String id)
 	UNFINISHED_SIGNATURE   { "E0212" },
 	SIGNATURE_SYNTAX       { "E0213" },
 	FUNCTION_NAME          { "E0214" },
+	// Definitions and names: doc/pages/*/errors/names.md
+	UNKNOWN_WORD           { "E0301" },
+	UNKNOWN_TYPE           { "E0302" },
+	NOT_A_TYPE             { "E0303" },
+	EXPECTED_TYPE          { "E0304" },
+	REDEFINITION           { "E0305" },
+	INTRINSIC_NAME         { "E0306" },
+	DUPLICATE_NAME         { "E0307" },
+	INCLUDE_NOT_FOUND      { "E0308" },
+	BINDING_SYNTAX         { "E0309" },
+	ADDROF_TARGET          { "E0310" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -59,10 +70,11 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
+	(String)$embed("../doc/pages/en/errors/names.md"),
 };
 
 <*

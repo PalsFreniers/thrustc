@@ -1,8 +1,8 @@
-[ERROR] test/errors/suggestions.thrt:3:19 => unknown word `lenght`
+[ERROR E0301] test/errors/suggestions.thrt:3:19 => unknown word `lenght`
     3 | fn word -> int as lenght end
       |                   ^~~~~~
 [HELP] did you mean `length`?
-[ERROR] test/errors/suggestions.thrt:4:26 => unknown type name `Pont`
+[ERROR E0302] test/errors/suggestions.thrt:4:26 => unknown type name `Pont`
     4 | fn kind -> int as sizeof Pont end
       |                          ^~~~
 [HELP] did you mean `Point`?
@@ -10,3 +10,5 @@
     5 | fn member -> int as 0 let Point p in p.z end end
       |                                      ^~~
 aborting due to 3 previous errors
+Some of these have detailed explanations: E0301, E0302.
+For more information about one of them, try `thrust --explain E0301`.

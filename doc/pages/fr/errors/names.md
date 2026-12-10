@@ -1,0 +1,163 @@
+# Définitions et noms
+
+Les erreurs des noms que le code déclare et utilise : mots, types, paramètres, bindings et inclusions, voir [Définitions](definitions), [Bindings](bindings) et [Types](types).
+
+## E0301: mot inconnu
+
+Le mot n'est ni une fonction, ni une macro, ni une constante, ni un alloc, ni un binding, ni un énumérateur, ni un intrinsèque, ni un mot-clé connu à cet endroit. Un nom doit être déclaré avant le code qui l'utilise, et un binding n'existe que jusqu'au `end` de son `let` ou `peek`. Le compilateur propose le nom connu le plus proche.
+
+```thrust
+fn answer -> int as 42 end
+fn main -> int as answr end
+```
+
+Corrigez le nom, ou déclarez-le avant cet endroit :
+
+```thrust
+fn answer -> int as 42 end
+fn main -> int as answer end
+```
+
+## E0302: type inconnu
+
+Le nom n'est ni un type de base, ni un type déclaré avec `struct`, `union`, `enum`, `type` ou `alias` avant cet endroit. Le compilateur propose le type connu le plus proche.
+
+```thrust
+fn twice integer x -> int as x 2 * end
+fn main -> int as 0 end
+```
+
+Corrigez le nom du type :
+
+```thrust
+fn twice int x -> int as x 2 * end
+fn main -> int as 0 end
+```
+
+## E0303: nom qui n'est pas un type
+
+Un type était attendu, et le nom est déclaré comme autre chose, par exemple une constante ou une fonction.
+
+```thrust
+const LIMIT 10 end
+fn check LIMIT x as end
+fn main -> int as 0 end
+```
+
+Utilisez un type :
+
+```thrust
+const LIMIT 10 end
+fn check int x as end
+fn main -> int as 0 end
+```
+
+## E0304: type manquant
+
+`type`, `alias` et les assertions de type attendent un nom de type à cet endroit.
+
+```thrust
+alias 42 as Number
+fn main -> int as 0 end
+```
+
+Écrivez un type :
+
+```thrust
+alias int as Number
+fn main -> int as 0 end
+```
+
+## E0305: nom défini deux fois
+
+Un nom a une seule définition dans tout le programme. Un binding peut masquer un nom déclaré hors de la fonction, mais pas un autre nom de la fonction.
+
+```thrust
+const LIMIT 10 end
+const LIMIT 20 end
+fn main -> int as 0 end
+```
+
+Retirez l'une des définitions, ou renommez-la :
+
+```thrust
+const LIMIT 10 end
+const MAXIMUM 20 end
+fn main -> int as 0 end
+```
+
+## E0306: intrinsèque redéfini
+
+Les mots intrinsèques, comme `dup`, `+` ou `syscall`, font partie du langage : aucune définition ne peut prendre leur nom.
+
+```thrust
+fn dup as end
+fn main -> int as 0 end
+```
+
+Choisissez un autre nom :
+
+```thrust
+fn duplicate as end
+fn main -> int as 0 end
+```
+
+## E0307: paramètre ou binding déclaré deux fois
+
+Les paramètres d'une fonction, et les noms d'un `let` ou d'un `peek`, ont chacun leur propre nom.
+
+```thrust
+fn add int a int a -> int as a a + end
+fn main -> int as 0 end
+```
+
+Renommez l'un d'eux :
+
+```thrust
+fn add int a int b -> int as a b + end
+fn main -> int as 0 end
+```
+
+## E0308: fichier inclus introuvable
+
+`addin "nom"` inclut `nom.thrt`. Un nom qui commence par `.` est relatif au fichier qui l'inclut, les autres sont cherchés dans les répertoires donnés avec `-I`. La note liste les répertoires parcourus.
+
+```thrust
+addin "./missing"
+fn main -> int as 0 end
+```
+
+Corrigez le chemin, ou donnez son répertoire avec `-I`. Ici, le fichier n'est pas nécessaire :
+
+```thrust
+fn main -> int as 0 end
+```
+
+## E0309: bindings invalides
+
+`let` et `peek` listent les bindings, chacun écrit `<type> <nom>` ou `any <nom>`, puis `in`. Il y a au moins un binding, et leurs noms ne contiennent pas de `.`.
+
+```thrust
+fn main -> int as 1 let int a 0 end
+```
+
+Terminez les bindings par `in`, puis écrivez le code qui les utilise :
+
+```thrust
+fn main -> int as 1 let int a in a end end
+```
+
+## E0310: addrof invalide
+
+`addrof` empile l'adresse d'un paramètre, d'un binding typé, d'un membre comme `p.x`, ou d'une fonction. Les constantes et les macros n'ont pas d'adresse.
+
+```thrust
+const LIMIT 10 end
+fn main -> int as addrof LIMIT _ 0 end
+```
+
+Prenez l'adresse de quelque chose de stocké, par exemple un binding :
+
+```thrust
+fn main -> int as 10 let int limit in addrof limit _ end 0 end
+```
