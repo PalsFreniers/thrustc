@@ -1,4 +1,5 @@
-[ERROR] test/errors/float_bits.thrt:1:27 => invalid argument types for the `&` intrinsic: got `float64 float64`
+[ERROR E0402] test/errors/float_bits.thrt:1:27 => invalid argument types for the `&` intrinsic: got `float64` and `float64`
     1 | fn main -> int as 1.5 2.0 & _ 0 end
       |                           ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

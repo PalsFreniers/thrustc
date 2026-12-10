@@ -1,4 +1,5 @@
-[ERROR] test/errors/enum_other_type.thrt:4:41 => invalid argument types for the `=` intrinsic: got `Shade Color`
+[ERROR E0402] test/errors/enum_other_type.thrt:4:41 => invalid argument types for the `=` intrinsic: got `Shade` and `Color`
     4 | fn main -> int as Shade::RED Color::RED = _ 0 end
       |                                         ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

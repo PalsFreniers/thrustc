@@ -683,10 +683,10 @@ fn DataType Parser.cast_type(&self, Token* token)
 	bool pointer = name.starts_with("ptr(") && name.ends_with(")");
 	if (pointer) name = name[4..name.len - 2];
 	Symbol*? symbol = self.symbols.get_ref(name);
-	if (catch symbol) self.unknown_type(token, " in the cast");
+	if (catch symbol) self.unknown_type(token, name, " in the cast");
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
 	if (pointer) return pointer_to(symbol.type);
-	if (symbol.is_struct) fail(token, NONE, "a struct cannot be cast");
+	if (symbol.is_struct) bad_cast(token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
 	return symbol.type;
 }
 

@@ -92,15 +92,17 @@ fn void Lowerer.record_edge(&self, sz target, Token* token, bool back)
 		Token* join = self.unit.program.ops[target].token;
 		if (back)
 		{
-			report(token, NONE, "loops are not allowed to alter the types and amount of elements on the stack");
+			report(token, LOOP_STACK, "loops are not allowed to alter the types and amount of elements on the stack");
 			note(join.loc, "at the start of the loop: %s", or_nothing(describe_stack(known)));
 			note(token.loc, "after one iteration: %s", or_nothing(describe_stack(&self.stack)));
+			help("an iteration must leave the stack as it found it: drop or store the values that it pushes");
 		}
 		else
 		{
-			report(join, NONE, "the stack differs between the branches that join here");
+			report(join, BRANCH_STACK, "the stack differs between the branches that join here");
 			note(join.loc, "on the other path: %s", or_nothing(describe_stack(known)));
 			note(token.loc, "on this path: %s", or_nothing(describe_stack(&self.stack)));
+			help("every branch must leave the same types on the stack, and an `if` without `else` must leave it unchanged");
 		}
 		abort_compilation();
 	}
@@ -238,7 +240,7 @@ fn void Lowerer.go(&self, sz ip, Op* op)
 fn void Lowerer.bind(&self, Op* op)
 {
 	Stack* stack = &self.stack;
-	if (stack.len() < op.depth + op.count) fail(op.token, NONE, "not enough arguments for the `%s` keyword", op.token.text);
+	if (stack.len() < op.depth + op.count) missing_values(op.token, "not enough arguments for the `%s` keyword", op.token.text);
 	Stack bound;
 	for (long i = 0; i < op.count; i++)
 	{
@@ -247,7 +249,13 @@ fn void Lowerer.bind(&self, Op* op)
 		if (op.symbol)
 		{
 			Member member = op.symbol.members[i];
-			if (!convertible(cell, member.type, self.bits)) fail(op.token, NONE, "cannot bind a `%s` as a `%s`", cell.type.label(), member.type.label());
+			if (!convertible(cell, member.type, self.bits))
+			{
+				report(op.token, BINDING_TYPE, "cannot bind %s `%s` as %s `%s`", article(cell.type.label()), cell.type.label(), article(member.type.label()), member.type.label());
+				note(cell.token.loc, "the `%s` comes from here", cell.type.label());
+				help("cast the value first, or bind it as `any` to keep its type");
+				abort_compilation();
+			}
 			cell = cast_cell(self, cell, member.type, self.bits);
 			if (op.symbol.is_struct) name = string::tformat("%s.%s", op.text, member.name);
 		}
@@ -260,7 +268,7 @@ fn void Lowerer.bind(&self, Op* op)
 fn void Lowerer.expect_pointer(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, NONE, "not enough arguments for `%s`", op.token.text);
+	if (catch popped) missing_values(op.token, "not enough arguments for `%s`", op.token.text);
 	Cell cell = popped;
 	if (!cell.type.is_pointer() || (cell.type != op.type && cell.type != PTR)) fail(op.token, NONE, "`%s` needs a `%s` but got `%s`, use a cast", op.token.text, op.type.label(), cell.type.label());
 	cell.type = op.type;
@@ -322,7 +330,7 @@ fn void Lowerer.spill_address(&self, Op* op)
 fn void Lowerer.member(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, NONE, "not enough arguments to reach a member");
+	if (catch popped) missing_values(op.token, "not enough arguments to reach a member");
 	Cell pointer = popped;
 	if (!pointer.type.is_pointer()) fail(op.token, NONE, "expected a pointer to reach a member but got `%s`", pointer.type.label());
 	if (op.kind == MEMBER_ADDR)
@@ -419,12 +427,13 @@ fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, Strin
 	{
 		if (signature.ins[i].is_union()) self.pack(self.stack.len(), signature.ins[i], token);
 		Cell? cell = self.stack.pop();
-		if (catch cell) fail(token, NONE, "not enough arguments for `%s`, expected: %s", name, describe_types(&signature.ins));
+		if (catch cell) missing_values(token, "not enough arguments for `%s`, expected: %s", name, describe_types(&signature.ins));
 		if (!convertible(cell, signature.ins[i], self.bits))
 		{
 			String expected = signature.ins[i].label();
-			report(cell.token, NONE, "argument %d of `%s` must be %s `%s` but got `%s`", i + 1, name, article(expected), expected, cell.type.label());
+			report(cell.token, ARGUMENT_TYPE, "argument %d of `%s` must be %s `%s` but got `%s`", i + 1, name, article(expected), expected, cell.type.label());
 			note(token.loc, "`%s` is called here", name);
+			help("cast the value with `%s` if the conversion is wanted", cast_syntax(expected));
 			abort_compilation();
 		}
 		arguments[i] = cast_cell(self, cell, signature.ins[i], self.bits);
@@ -444,7 +453,7 @@ fn void Lowerer.call(&self, Op* op)
 fn void Lowerer.funcall(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, NONE, "not enough arguments for `funcall`");
+	if (catch popped) missing_values(op.token, "not enough arguments for `funcall`");
 	Cell target = popped;
 	if (!target.type.base().is_function()) fail(op.token, NONE, "`funcall` needs a function pointer but got `%s`", target.type.label());
 	Signature* signature = &target.type.base().info().signature;
@@ -508,8 +517,9 @@ fn void Lowerer.return_values(&self, Op* op)
 	self.pack_all(signature.outs.array_view(), op.token);
 	if (!stack_converts(&self.stack, &signature.outs, self.bits))
 	{
-		report(op.token, NONE, "function `%s` must end with %s on the stack but ends with %s", self.function.name, code_or_nothing(describe_types(&signature.outs)), code_or_nothing(describe_stack(&self.stack)));
+		report(op.token, FUNCTION_RESULT, "function `%s` must end with %s on the stack but ends with %s", self.function.name, code_or_nothing(describe_types(&signature.outs)), code_or_nothing(describe_stack(&self.stack)));
 		foreach (cell : self.stack) note(cell.token.loc, "found `%s` here", cell.type.label());
+		help("leave exactly the results on the stack before `end` or `ret`, drop the other values with `_`");
 		abort_compilation();
 	}
 	foreach (i, &cell : self.stack) *cell = cast_cell(self, *cell, signature.outs[i], self.bits);

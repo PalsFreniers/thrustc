@@ -273,17 +273,17 @@ fn void Parser.unknown_word(&self, Token* token, String what = "word") @noreturn
 	abort_compilation();
 }
 
-fn void Parser.unknown_type(&self, Token* name, String where = "") @noreturn
+fn void Parser.unknown_type(&self, Token* token, String name, String where = "") @noreturn
 {
-	report(name, UNKNOWN_TYPE, "unknown type name `%s`%s", name.text, where);
-	suggest(name.text, self.known_types());
+	report(token, UNKNOWN_TYPE, "unknown type name `%s`%s", name, where);
+	suggest(name, self.known_types());
 	abort_compilation();
 }
 
 fn Symbol* Parser.type_named(&self, Token* name)
 {
 	Symbol*? symbol = self.symbols.get_ref(name.text);
-	if (catch symbol) self.unknown_type(name);
+	if (catch symbol) self.unknown_type(name, name.text);
 	if (symbol.kind != TYPE) not_a_type(name, name.text, symbol);
 	return symbol;
 }

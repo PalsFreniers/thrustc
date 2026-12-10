@@ -1,8 +1,9 @@
 [ERROR E0301] test/errors/recover_functions.thrt:2:14 => unknown word `missing`
     2 |   if true go missing end
       |              ^~~~~~~
-[ERROR] test/errors/recover_functions.thrt:6:28 => invalid argument types for the `+` intrinsic: got `int bool`
+[ERROR E0402] test/errors/recover_functions.thrt:6:28 => invalid argument types for the `+` intrinsic: got `int` and `bool`
     6 | fn second -> int as 1 true + end
       |                            ^
 aborting due to 2 previous errors
-For more information about this error, try `thrust --explain E0301`.
+Some of these have detailed explanations: E0301, E0402.
+For more information about one of them, try `thrust --explain E0301`.

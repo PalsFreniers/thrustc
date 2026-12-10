@@ -107,7 +107,12 @@ fn String Lowerer.extend(&self, String value, int from, int to, bool is_signed)
 fn String Lowerer.to_width(&self, Cell cell, int width)
 {
 	DataType type = cell.type.base();
-	if (type.is_float()) fail(cell.token, NONE, "a `%s` cannot be used as an integer, cast it first", cell.type.label());
+	if (type.is_float())
+	{
+		report(cell.token, FLOAT_AS_INTEGER, "a `%s` cannot be used as an integer", cell.type.label());
+		help("convert it with a cast first, for example `@int`");
+		abort_compilation();
+	}
 	if (type.is_address()) return self.extend(self.def("ptrtoint ptr %s to %s", cell.ir, self.word_type), self.bits, width, false);
 	if (type == BOOL) return self.extend(cell.ir, 1, width, false);
 	return self.extend(cell.ir, type.width(self.bits), width, type.is_signed());
@@ -358,11 +363,11 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 	switch (op)
 	{
 		case LOAD: case LOAD16: case LOAD32: case LOAD64:
-			if (!c[0].type.is_pointer()) fail(token, NONE, "invalid argument type for the `%s` intrinsic: got `%s`", op.word, c[0].type.label());
+			if (!c[0].type.is_pointer()) fail(token, OPERAND_TYPES, "invalid argument type for the `%s` intrinsic: got `%s`", op.word, c[0].type.label());
 			int width = memory_width(op);
 			stack.push({ int_type(width, false, self.bits), 0, false, token, self.def("load i%d, ptr %s, align 1", width, c[0].ir), 0 });
 		case STORE: case STORE16: case STORE32: case STORE64:
-			if (!c[0].type.is_pointer()) fail(token, NONE, "invalid argument type for the `%s` intrinsic: got `%s`", op.word, c[0].type.label());
+			if (!c[0].type.is_pointer()) fail(token, OPERAND_TYPES, "invalid argument type for the `%s` intrinsic: got `%s`", op.word, c[0].type.label());
 			int width = memory_width(op);
 			self.ins("store i%d %s, ptr %s, align 1", width, self.to_width(c[1], width), c[0].ir);
 		case LOAD_T:
@@ -383,7 +388,7 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 			for (long i = (long)members.len - 2; i >= 0; i--)
 			{
 				Cell? popped = stack.pop();
-				if (catch popped) fail(token, NONE, "not enough arguments for the `.` intrinsic, `%s` needs %d values", c[0].type.pointee().label(), members.len);
+				if (catch popped) missing_values(token, "not enough arguments for the `.` intrinsic, `%s` needs %d values", c[0].type.pointee().label(), members.len);
 				values[i] = popped;
 			}
 			foreach (i, member : members)

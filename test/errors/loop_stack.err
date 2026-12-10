@@ -1,6 +1,8 @@
-[ERROR] test/errors/loop_stack.thrt:1:41 => loops are not allowed to alter the types and amount of elements on the stack
+[ERROR E0403] test/errors/loop_stack.thrt:1:41 => loops are not allowed to alter the types and amount of elements on the stack
     1 | fn main -> int as 0 during dup 5 < go 1 end end
       |                                         ^~~
 [NOTE] test/errors/loop_stack.thrt:1:21 => at the start of the loop: int
 [NOTE] test/errors/loop_stack.thrt:1:41 => after one iteration: int int
+[HELP] an iteration must leave the stack as it found it: drop or store the values that it pushes
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0403`.

@@ -18,6 +18,7 @@ For more information about this error, try `thrust --explain E0101`.
 | E01xx, W01xx | [Préprocesseur et littéraux](errors/preprocessor) |
 | E02xx | [Syntaxe et blocs](errors/syntax) |
 | E03xx | [Définitions et noms](errors/names) |
+| E04xx | [Pile et types](errors/stack) |
 
 ## Lire un diagnostic
 

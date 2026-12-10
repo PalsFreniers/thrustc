@@ -1,4 +1,5 @@
-[ERROR] test/errors/intrinsic_types.thrt:1:26 => invalid argument types for the `+` intrinsic: got `int bool`
+[ERROR E0402] test/errors/intrinsic_types.thrt:1:26 => invalid argument types for the `+` intrinsic: got `int` and `bool`
     1 | fn main -> int as 1 true + end
       |                          ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

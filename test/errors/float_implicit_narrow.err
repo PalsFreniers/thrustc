@@ -1,5 +1,7 @@
-[ERROR] test/errors/float_implicit_narrow.thrt:3:19 => argument 1 of `take` must be a `float32` but got `float64`
+[ERROR E0405] test/errors/float_implicit_narrow.thrt:3:19 => argument 1 of `take` must be a `float32` but got `float64`
     3 | fn main -> int as 1.0e300 take 0 end
       |                   ^~~~~~~
 [NOTE] test/errors/float_implicit_narrow.thrt:3:27 => `take` is called here
+[HELP] cast the value with `@float32` if the conversion is wanted
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0405`.

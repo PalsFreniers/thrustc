@@ -1,4 +1,5 @@
-[ERROR] test/errors/nominal_mix.thrt:3:32 => invalid argument types for the `+` intrinsic: got `Meters int`
+[ERROR E0402] test/errors/nominal_mix.thrt:3:32 => invalid argument types for the `+` intrinsic: got `Meters` and `int`
     3 | fn grow Meters m -> int as m 1 + _ 0 end
       |                                ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

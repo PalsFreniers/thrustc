@@ -1,0 +1,135 @@
+# Stack and types
+
+The errors of the values on the stack and of their types, see [The stack](stack), [Control flow](control-flow) and [Types](types).
+
+## E0401: not enough values
+
+A word takes its arguments from the top of the stack: intrinsics, functions, `let` and `peek`, members and `funcall`. The stack has fewer values than the word takes. Each function starts with an empty stack, its parameters are bound to names.
+
+```thrust
+fn main -> int as 1 + end
+```
+
+Push the missing values before the word:
+
+```thrust
+fn main -> int as 1 2 + end
+```
+
+## E0402: invalid operand types
+
+The operator does not accept these types. Arithmetic takes numbers, comparisons take values of compatible types, `&` and `|` take integers or bools.
+
+```thrust
+fn main -> int as 1 true + end
+```
+
+Use values of the types that the operator takes:
+
+```thrust
+fn main -> int as 1 2 + end
+```
+
+## E0403: loop that changes the stack
+
+The body of `during` runs any number of times, so the stack must have the same types at the start of each iteration. The notes show the stack at the start of the loop and after one iteration.
+
+```thrust
+fn main -> int as during true go 1 end 0 end
+```
+
+Drop or store the values that an iteration pushes, and keep the counters of the loop in the same place:
+
+```thrust
+fn main -> int as 0 during dup 10 < go 1 + end end
+```
+
+## E0404: branches that leave different stacks
+
+After an `if`, the code continues with the stack of the branch that ran, so every branch must leave the same types. An `if` without `else` must leave the stack as it found it. The notes show the stack on both paths.
+
+```thrust
+fn pick bool c -> int as if c go 1 end end
+fn main -> int as 0 end
+```
+
+Give every branch the same result:
+
+```thrust
+fn pick bool c -> int as if c go 1 else 2 end end
+fn main -> int as 0 end
+```
+
+## E0405: argument of the wrong type
+
+The value on the stack cannot become the type of the parameter. An integer widens to a larger integer, and a known value converts when it fits; other conversions need a cast.
+
+```thrust
+fn half int x -> int as x 2 / end
+fn main -> int as true half end
+```
+
+Pass a value of the right type, or cast it if the conversion is wanted:
+
+```thrust
+fn half int x -> int as x 2 / end
+fn main -> int as 10 half end
+```
+
+## E0406: wrong results at the end of a function
+
+At `end` and at `ret`, the stack must hold exactly the results of the signature. The notes show where the values on the stack come from.
+
+```thrust
+fn main -> int as 1 2 end
+```
+
+Drop the values that are not results, with `_`:
+
+```thrust
+fn main -> int as 1 2 _ end
+```
+
+## E0407: invalid cast
+
+A cast converts one value between integers, bools, pointers and floats. A string and a struct are several values, and a float only converts to and from numbers.
+
+```thrust
+fn main -> int as true @float64 _ 0 end
+```
+
+Convert through a type that the cast accepts:
+
+```thrust
+fn main -> int as 1 @float64 _ 0 end
+```
+
+## E0408: value that does not fit a binding
+
+A typed binding accepts the values that convert to its type without a cast. The note shows where the value comes from.
+
+```thrust
+fn main -> int as true let int flag in end 0 end
+```
+
+Bind the value with its type, or with `any` to keep the type of the stack:
+
+```thrust
+fn main -> int as true let bool flag in end 0 end
+```
+
+## E0409: float used as an integer
+
+The memory words `.8` to `.64` and the other words that work on raw integers do not accept floats.
+
+```thrust
+alloc any cell 8 end
+fn main -> int as 1.5 cell .64 0 end
+```
+
+Convert the float with a cast:
+
+```thrust
+alloc any cell 8 end
+fn main -> int as 1.5 @int cell .64 0 end
+```

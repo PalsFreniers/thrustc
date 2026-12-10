@@ -1,4 +1,6 @@
-[ERROR] test/errors/missing_arguments.thrt:1:21 => not enough arguments for the `+` intrinsic: it takes 2 values but the stack has 1
+[ERROR E0401] test/errors/missing_arguments.thrt:1:21 => not enough arguments for the `+` intrinsic: it takes 2 values but the stack has 1
     1 | fn main -> int as 1 + end
       |                     ^
+[HELP] a word takes its arguments from the top of the stack, push them before it
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0401`.

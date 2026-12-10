@@ -1,5 +1,7 @@
-[ERROR] test/errors/funcall_argument.thrt:3:19 => argument 1 of `funcall` must be an `int` but got `bool`
+[ERROR E0405] test/errors/funcall_argument.thrt:3:19 => argument 1 of `funcall` must be an `int` but got `bool`
     3 | fn main -> int as true addrof double funcall _ 0 end
       |                   ^~~~
 [NOTE] test/errors/funcall_argument.thrt:3:38 => `funcall` is called here
+[HELP] cast the value with `@int` if the conversion is wanted
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0405`.

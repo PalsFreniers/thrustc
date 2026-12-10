@@ -96,7 +96,7 @@ fn String describe(Cell[] cells)
 	text.init(tmem);
 	foreach_r (cell : cells)
 	{
-		if (text.len()) text.append_char(' ');
+		if (text.len()) text.append("` and `");
 		text.append(cell.type.label());
 	}
 	return text.str_view();
@@ -233,12 +233,31 @@ fn Cell known_convert(Cell cell, DataType type, int word)
 	return known_cell(type, cell.value, cell.token, word);
 }
 
+<*
+ A word found fewer values on the stack than it takes.
+*>
+fn void missing_values(Token* token, String fmt, args...) @noreturn
+{
+	report(token, NOT_ENOUGH_VALUES, fmt, ...args);
+	help("a word takes its arguments from the top of the stack, push them before it");
+	abort_compilation();
+}
+
+fn String cast_syntax(String type) => type.starts_with("ptr ") ? string::tformat("@ptr(%s)", type[4..]) : string::tformat("@%s", type);
+
+fn void bad_cast(Token* token, String message, String advice) @noreturn
+{
+	report(token, INVALID_CAST, "%s", message);
+	help("%s", advice);
+	abort_compilation();
+}
+
 fn Cell cast_cell(Lowerer* out, Cell cell, DataType type, int word)
 {
 	if (cell.type == type) return cell;
-	if (cell.type == STRING || type == STRING) fail(cell.token, NONE, "a string cannot be cast");
-	if (type.is_struct() || cell.type.is_struct()) fail(cell.token, NONE, "a struct cannot be cast");
-	if ((cell.type.base().is_float() || type.base().is_float()) && (!numeric(cell.type) || !numeric(type))) fail(cell.token, NONE, "cannot cast a `%s` to a `%s`", cell.type.label(), type.label());
+	if (cell.type == STRING || type == STRING) bad_cast(cell.token, "a string cannot be cast", "a string is several values, cast them one by one");
+	if (type.is_struct() || cell.type.is_struct()) bad_cast(cell.token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
+	if ((cell.type.base().is_float() || type.base().is_float()) && (!numeric(cell.type) || !numeric(type))) bad_cast(cell.token, string::tformat("cannot cast a `%s` to a `%s`", cell.type.label(), type.label()), "a float only converts to and from integers and floats");
 	if (cell.known) return known_convert(cell, type, word);
 	if (!out) return { type, 0, false, cell.token, "", 0 };
 	return { type, 0, false, cell.token, out.cast(cell, type), 0 };
@@ -414,7 +433,7 @@ fn long pointee_size(DataType pointer, int word) => pointer.is_typed_pointer() ?
 *>
 fn void apply(Stack* stack, Intrinsic op, Token* token, int bits, Lowerer* out = null, DataType target = NO_TYPE)
 {
-	if (stack.len() < op.pops) fail(token, NONE, "not enough arguments for the `%s` intrinsic: it takes %s but the stack has %d", op.word, plural(op.pops, "value"), stack.len());
+	if (stack.len() < op.pops) missing_values(token, "not enough arguments for the `%s` intrinsic: it takes %s but the stack has %d", op.word, plural(op.pops, "value"), stack.len());
 	Cell[7] c;
 	for (int i = 0; i < op.pops; i++) c[i] = stack.pop()!!;
 	switch (op)
@@ -430,7 +449,7 @@ fn void apply(Stack* stack, Intrinsic op, Token* token, int bits, Lowerer* out =
 		case NOT: case INV: case EQ: case NE: case GT: case LT: case GE: case LE: case MAX: case MIN:
 			if (op.pops == 2 && op != SHL && op != SHR) unify(&c[0], &c[1], bits);
 			DataType? type = result_type(op, c[0].type, c[1].type, bits);
-			if (catch type) fail(token, NONE, "invalid argument types for the `%s` intrinsic: got `%s`", op.word, describe(c[:op.pops]));
+			if (catch type) fail(token, OPERAND_TYPES, "invalid argument types for the `%s` intrinsic: got `%s`", op.word, describe(c[:op.pops]));
 			stack.push(operate(out, op, c[:op.pops], type, bits, token));
 		default:
 			if (!out) fail(token, NONE, "the `%s` intrinsic cannot be used in a compile time expression", op.word);

@@ -1,4 +1,5 @@
-[ERROR] test/errors/fn_arithmetic.thrt:3:35 => invalid argument types for the `+` intrinsic: got `fn int -> int end int`
+[ERROR E0402] test/errors/fn_arithmetic.thrt:3:35 => invalid argument types for the `+` intrinsic: got `fn int -> int end` and `int`
     3 | fn main -> int as addrof double 1 + _ 0 end
       |                                   ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

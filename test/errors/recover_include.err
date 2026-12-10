@@ -2,8 +2,9 @@
     1 | fn helper -> int as nope end
       |                     ^~~~
 [NOTE] test/errors/recover_include.thrt:1:7 => expanded from `recover_bad`
-[ERROR] test/errors/recover_include.thrt:2:31 => invalid argument types for the `+` intrinsic: got `int bool`
+[ERROR E0402] test/errors/recover_include.thrt:2:31 => invalid argument types for the `+` intrinsic: got `int` and `bool`
     2 | fn main -> int as helper true + end
       |                               ^
 aborting due to 2 previous errors
-For more information about this error, try `thrust --explain E0301`.
+Some of these have detailed explanations: E0301, E0402.
+For more information about one of them, try `thrust --explain E0301`.

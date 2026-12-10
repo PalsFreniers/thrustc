@@ -1,4 +1,6 @@
-[ERROR] test/errors/float_cast_bool.thrt:1:19 => cannot cast a `float64` to a `bool`
+[ERROR E0407] test/errors/float_cast_bool.thrt:1:19 => cannot cast a `float64` to a `bool`
     1 | fn main -> int as 1.5 @bool _ 0 end
       |                   ^~~
+[HELP] a float only converts to and from integers and floats
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0407`.

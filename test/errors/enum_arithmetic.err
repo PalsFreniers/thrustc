@@ -1,4 +1,5 @@
-[ERROR] test/errors/enum_arithmetic.thrt:3:32 => invalid argument types for the `+` intrinsic: got `Color int`
+[ERROR E0402] test/errors/enum_arithmetic.thrt:3:32 => invalid argument types for the `+` intrinsic: got `Color` and `int`
     3 | fn main -> int as Color::RED 1 + _ 0 end
       |                                ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

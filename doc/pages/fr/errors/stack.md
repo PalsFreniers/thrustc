@@ -1,0 +1,135 @@
+# Pile et types
+
+Les erreurs des valeurs de la pile et de leurs types, voir [La pile](stack), [Contrôle de flux](control-flow) et [Types](types).
+
+## E0401: pas assez de valeurs
+
+Un mot prend ses arguments au sommet de la pile : intrinsèques, fonctions, `let` et `peek`, membres et `funcall`. La pile a moins de valeurs que le mot n'en prend. Chaque fonction commence avec une pile vide, ses paramètres sont liés à des noms.
+
+```thrust
+fn main -> int as 1 + end
+```
+
+Empilez les valeurs manquantes avant le mot :
+
+```thrust
+fn main -> int as 1 2 + end
+```
+
+## E0402: types d'opérandes invalides
+
+L'opérateur n'accepte pas ces types. L'arithmétique prend des nombres, les comparaisons des valeurs de types compatibles, `&` et `|` des entiers ou des bools.
+
+```thrust
+fn main -> int as 1 true + end
+```
+
+Utilisez des valeurs des types que l'opérateur prend :
+
+```thrust
+fn main -> int as 1 2 + end
+```
+
+## E0403: boucle qui modifie la pile
+
+Le corps de `during` s'exécute un nombre quelconque de fois : la pile doit donc avoir les mêmes types au début de chaque itération. Les notes montrent la pile au début de la boucle et après une itération.
+
+```thrust
+fn main -> int as during true go 1 end 0 end
+```
+
+Retirez ou stockez les valeurs qu'une itération empile, et gardez les compteurs de la boucle à la même place :
+
+```thrust
+fn main -> int as 0 during dup 10 < go 1 + end end
+```
+
+## E0404: branches qui laissent des piles différentes
+
+Après un `if`, le code continue avec la pile de la branche exécutée : chaque branche doit donc laisser les mêmes types. Un `if` sans `else` doit laisser la pile comme il l'a trouvée. Les notes montrent la pile sur les deux chemins.
+
+```thrust
+fn pick bool c -> int as if c go 1 end end
+fn main -> int as 0 end
+```
+
+Donnez le même résultat à chaque branche :
+
+```thrust
+fn pick bool c -> int as if c go 1 else 2 end end
+fn main -> int as 0 end
+```
+
+## E0405: argument du mauvais type
+
+La valeur de la pile ne peut pas devenir le type du paramètre. Un entier s'élargit vers un entier plus grand, et une valeur connue se convertit quand elle tient ; les autres conversions demandent un cast.
+
+```thrust
+fn half int x -> int as x 2 / end
+fn main -> int as true half end
+```
+
+Passez une valeur du bon type, ou castez-la si la conversion est voulue :
+
+```thrust
+fn half int x -> int as x 2 / end
+fn main -> int as 10 half end
+```
+
+## E0406: mauvais résultats à la fin d'une fonction
+
+À `end` et à `ret`, la pile doit contenir exactement les résultats de la signature. Les notes montrent d'où viennent les valeurs de la pile.
+
+```thrust
+fn main -> int as 1 2 end
+```
+
+Retirez les valeurs qui ne sont pas des résultats, avec `_` :
+
+```thrust
+fn main -> int as 1 2 _ end
+```
+
+## E0407: cast invalide
+
+Un cast convertit une valeur entre entiers, bools, pointeurs et flottants. Une chaîne et une struct sont plusieurs valeurs, et un flottant ne se convertit que depuis et vers des nombres.
+
+```thrust
+fn main -> int as true @float64 _ 0 end
+```
+
+Passez par un type que le cast accepte :
+
+```thrust
+fn main -> int as 1 @float64 _ 0 end
+```
+
+## E0408: valeur qui ne convient pas à un binding
+
+Un binding typé accepte les valeurs qui se convertissent vers son type sans cast. La note montre d'où vient la valeur.
+
+```thrust
+fn main -> int as true let int flag in end 0 end
+```
+
+Liez la valeur avec son type, ou avec `any` pour garder le type de la pile :
+
+```thrust
+fn main -> int as true let bool flag in end 0 end
+```
+
+## E0409: flottant utilisé comme entier
+
+Les mots mémoire `.8` à `.64` et les autres mots qui travaillent sur des entiers bruts n'acceptent pas les flottants.
+
+```thrust
+alloc any cell 8 end
+fn main -> int as 1.5 cell .64 0 end
+```
+
+Convertissez le flottant avec un cast :
+
+```thrust
+alloc any cell 8 end
+fn main -> int as 1.5 @int cell .64 0 end
+```

@@ -1,4 +1,5 @@
-[ERROR] test/errors/pp_condition_string.thrt:1:12 => invalid argument types for the `=` intrinsic: got `str int`
+[ERROR E0402] test/errors/pp_condition_string.thrt:1:12 => invalid argument types for the `=` intrinsic: got `str` and `int`
     1 | #if ARCH 1 =
       |            ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

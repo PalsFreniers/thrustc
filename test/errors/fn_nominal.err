@@ -1,4 +1,7 @@
-[ERROR] test/errors/fn_nominal.thrt:5:33 => cannot bind a `fn int -> int end` as a `Callback`
+[ERROR E0408] test/errors/fn_nominal.thrt:5:33 => cannot bind a `fn int -> int end` as a `Callback`
     5 | fn main -> int as addrof double let Callback c in end 0 end
       |                                 ^~~
+[NOTE] test/errors/fn_nominal.thrt:5:26 => the `fn int -> int end` comes from here
+[HELP] cast the value first, or bind it as `any` to keep its type
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0408`.

@@ -1,5 +1,7 @@
-[ERROR] test/errors/nominal_implicit.thrt:5:19 => argument 1 of `take` must be a `Meters` but got `int`
+[ERROR E0405] test/errors/nominal_implicit.thrt:5:19 => argument 1 of `take` must be a `Meters` but got `int`
     5 | fn main -> int as 1 take 0 end
       |                   ^
 [NOTE] test/errors/nominal_implicit.thrt:5:21 => `take` is called here
+[HELP] cast the value with `@Meters` if the conversion is wanted
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0405`.

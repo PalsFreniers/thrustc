@@ -1,4 +1,6 @@
-[ERROR] test/errors/pp_string_cast.thrt:2:22 => a string cannot be cast
+[ERROR E0407] test/errors/pp_string_cast.thrt:2:22 => a string cannot be cast
     2 | static_assert "cast" NAME @int 0 = end
       |                      ^~~~
+[HELP] a string is several values, cast them one by one
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0407`.

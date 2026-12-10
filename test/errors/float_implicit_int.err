@@ -1,5 +1,7 @@
-[ERROR] test/errors/float_implicit_int.thrt:3:19 => argument 1 of `take` must be a `float64` but got `int`
+[ERROR E0405] test/errors/float_implicit_int.thrt:3:19 => argument 1 of `take` must be a `float64` but got `int`
     3 | fn main -> int as 1 take 0 end
       |                   ^
 [NOTE] test/errors/float_implicit_int.thrt:3:21 => `take` is called here
+[HELP] cast the value with `@float64` if the conversion is wanted
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0405`.

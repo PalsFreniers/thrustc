@@ -56,6 +56,16 @@ enum Code : ushort (String id)
 	INCLUDE_NOT_FOUND      { "E0308" },
 	BINDING_SYNTAX         { "E0309" },
 	ADDROF_TARGET          { "E0310" },
+	// Stack and types: doc/pages/*/errors/stack.md
+	NOT_ENOUGH_VALUES      { "E0401" },
+	OPERAND_TYPES          { "E0402" },
+	LOOP_STACK             { "E0403" },
+	BRANCH_STACK           { "E0404" },
+	ARGUMENT_TYPE          { "E0405" },
+	FUNCTION_RESULT        { "E0406" },
+	INVALID_CAST           { "E0407" },
+	BINDING_TYPE           { "E0408" },
+	FLOAT_AS_INTEGER       { "E0409" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -70,11 +80,12 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
 	(String)$embed("../doc/pages/en/errors/names.md"),
+	(String)$embed("../doc/pages/en/errors/stack.md"),
 };
 
 <*
