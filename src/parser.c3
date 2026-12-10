@@ -145,7 +145,9 @@ struct Parser
 	List{Use}               uses;
 	bool                    privacy;  // The declaration being read is `private`.
 	Token*                  last;     // The last word read, where an error of a name is reported.
-	List{Names}             outer;    // Those of the code that instantiates a generic, see `enter_generic`.
+	List{Names}             outer;
+	List{Deferred}          deferred; // Of the blocks open in the function.
+	Token*                  returning; // The `ret` read again after the deferred code.    // Those of the code that instantiates a generic, see `enter_generic`.
 }
 
 fn Program parse_file(String path, Options* options, Target* target)
@@ -239,6 +241,8 @@ fn void Parser.recover(&self)
 	if (self.outer.len()) self.restore_names(self.outer[0]);
 	self.outer.clear();
 	self.privacy = false;
+	self.deferred.clear();
+	self.returning = null;
 	// The rest of a macro or of a condition belongs to what failed.
 	while (self.streams.len() > 0 && !self.streams[self.streams.len() - 1].lexer) self.streams.pop()!!;
 	bool outside;
@@ -513,6 +517,12 @@ fn void Parser.keyword(&self, Token* token)
 		case END:      self.end(token);
 		case RET:
 			if (!self.current) self.function_only(token);
+			if (self.returning != token && self.run_deferred(0, token, true))
+			{
+				self.returning = token;
+				return;
+			}
+			self.returning = null;
 			self.emit(RETURN, token);
 		case SIZEOF:   self.emit_push(token, INT, self.type_expr(self.expect_type(token)).size);
 		case ALIGNOF:  self.emit_push(token, INT, self.type_expr(self.expect_type(token)).align);
@@ -540,6 +550,7 @@ fn void Parser.keyword(&self, Token* token)
 		case NAMESPACE: self.open_namespace(token);
 		case USE:      self.use_namespace(token);
 		case PRIVATE:  self.private_declaration(token);
+		case DEFER:    self.deferral(token);
 		case IN:
 			self.misplaced(token, "keyword `in` is only supported in `let` and `peek` bindings", "`in` ends the names of a binding, for example `let int a int b in ... end`");
 		case OFFSET: case RESET:
@@ -599,6 +610,7 @@ fn void Parser.go(&self, Token* token)
 *>
 fn void Parser.branch(&self, Token* token, OpKind kind)
 {
+	if (self.run_deferred(self.blocks.len(), token, false)) return;
 	sz? go_ip = self.blocks.pop();
 	if (catch go_ip) self.stray_branch(token, "`%s` is not preceded by a `go` block", token.text);
 	Op* go = &self.program.ops[go_ip];
@@ -640,6 +652,7 @@ fn void Parser.close_scope(&self)
 
 fn void Parser.end(&self, Token* token)
 {
+	if (self.run_deferred(self.blocks.len(), token, false)) return;
 	sz? block = self.blocks.pop();
 	if (catch block)
 	{
@@ -654,6 +667,8 @@ fn void Parser.end(&self, Token* token)
 	{
 		case BIND: case PACK:
 			self.close_scope();
+		case DEFER:
+			self.emit(DEFER_END, token);
 		case AT_OPEN:
 			self.emit(INDEX, token);
 		case FRAME:

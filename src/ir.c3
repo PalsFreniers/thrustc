@@ -42,6 +42,7 @@ struct Lowerer
 {
 	Unit*                 unit;
 	Function*               function;
+	List{Stack}             hidden;  // The stacks below the deferred code being lowered.
 	DString                 body;
 	int                     bits;
 	String                  word_type;

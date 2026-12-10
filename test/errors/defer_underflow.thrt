@@ -1,0 +1,3 @@
+fn main -> int as
+  5 defer _ end
+end

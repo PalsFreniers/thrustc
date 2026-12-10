@@ -41,6 +41,8 @@ enum OpKind : char (String label)
 	FRAME         { "stack frame" },
 	RETURN        { "return" },
 	CALL          { "call" },
+	DEFER         { "defer" },
+	DEFER_END     { "end of defer" },
 }
 
 struct Variable

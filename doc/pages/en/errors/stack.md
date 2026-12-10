@@ -133,3 +133,23 @@ Convert the float with a cast:
 alloc any cell 8 end
 fn main -> int as 1.5 @int cell .64 0 end
 ```
+
+## E0410: deferred code changes the stack
+
+The code of a `defer` starts from an empty stack, whatever its block holds, and must leave it empty.
+
+```thrust
+fn main -> int as
+  defer 1 end
+  0
+end
+```
+
+Drop or store what it pushes:
+
+```thrust
+fn main -> int as
+  defer 1 _ end
+  0
+end
+```

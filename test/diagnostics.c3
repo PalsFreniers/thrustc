@@ -217,3 +217,6 @@ fn void private_names_stay_in_their_namespace() @test => expect_diagnostic("name
 fn void names_of_two_used_namespaces_are_ambiguous() @test => expect_diagnostic("namespace_ambiguous");
 fn void namespaces_are_closed_in_their_file() @test => expect_diagnostic("namespace_unclosed");
 fn void recovery_closes_the_namespace() @test => expect_diagnostic("namespace_recovery");
+fn void deferred_code_leaves_the_stack_empty() @test => expect_diagnostic("defer_stack");
+fn void deferred_code_starts_from_an_empty_stack() @test => expect_diagnostic("defer_underflow");
+fn void deferred_code_cannot_return() @test => expect_diagnostic("defer_ret");

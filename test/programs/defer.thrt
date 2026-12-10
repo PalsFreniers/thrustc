@@ -1,0 +1,31 @@
+addin "std"
+
+fn work int n -> int as
+  defer 100 dump end
+  defer 101 dump end
+  if n 0 = go
+    defer 200 dump end
+    0 ret
+  end
+  0 during dup 3 < go
+    defer 300 dump end
+    let int i in
+      defer i 400 + dump end
+      i 1 +
+    end
+  end _
+  n
+end
+
+fn branches bool b as
+  if b go defer 1 dump end 2 dump else defer 3 dump end 4 dump end
+  5 dump
+end
+
+fn main -> int as
+  1 work dump
+  0 work dump
+  true branches
+  false branches
+  0
+end

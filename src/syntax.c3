@@ -304,6 +304,7 @@ enum Keyword : char (String word)
 	NAMESPACE { "namespace" },
 	USE      { "use" },
 	PRIVATE  { "private" },
+	DEFER    { "defer" },
 }
 
 enum TokenKind : char (String label)
@@ -337,6 +338,7 @@ struct Token
 	int       depth;
 	bool      first;
 	bool      instance;  // The use of a generic function that its words were instantiated from.
+	bool      replay;    // A `defer` whose words are compiled where its block ends.
 }
 
 fn Token* Token.like(&self, TokenKind kind, String text, Keyword keyword = END)

@@ -1,0 +1,6 @@
+[ERROR E0205] test/errors/defer_ret.thrt:2:13 => `ret` is not allowed in deferred code
+    2 |   defer 1 _ ret end
+      |             ^~~
+[HELP] the deferred code runs while its block is left: let it end with its `end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0205`.

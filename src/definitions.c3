@@ -520,7 +520,7 @@ fn bool opens_block(Keyword keyword)
 {
 	switch (keyword)
 	{
-		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: return true;
+		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: return true;
 		default: return false;
 	}
 }

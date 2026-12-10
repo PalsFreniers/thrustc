@@ -133,3 +133,23 @@ Convertissez le flottant avec un cast :
 alloc any cell 8 end
 fn main -> int as 1.5 @int cell .64 0 end
 ```
+
+## E0410: code différé qui change la pile
+
+Le code d'un `defer` part d'une pile vide, quoi que contienne son bloc, et doit la laisser vide.
+
+```thrust
+fn main -> int as
+  defer 1 end
+  0
+end
+```
+
+Jetez ou rangez ce qu'il empile :
+
+```thrust
+fn main -> int as
+  defer 1 _ end
+  0
+end
+```

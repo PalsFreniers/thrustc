@@ -1,0 +1,7 @@
+[ERROR E0410] test/errors/defer_stack.thrt:2:11 => deferred code must leave the stack as it found it
+    2 |   defer 1 end
+      |           ^~~
+[NOTE] test/errors/defer_stack.thrt:2:11 => it leaves: int
+[HELP] drop or store the values that it pushes, it runs while its block is left
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0410`.

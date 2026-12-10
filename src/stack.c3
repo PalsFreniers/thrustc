@@ -233,12 +233,16 @@ fn Cell known_convert(Cell cell, DataType type, int word)
 	return known_cell(type, cell.value, cell.token, word);
 }
 
+// The number of deferred codes being lowered around the current op.
+sz deferring;
+
 <*
  A word found fewer values on the stack than it takes.
 *>
 fn void missing_values(Token* token, String fmt, args...) @noreturn
 {
 	report(token, NOT_ENOUGH_VALUES, fmt, ...args);
+	if (deferring) note(token.loc, "deferred code starts from an empty stack: the values of its block are not its own");
 	help("a word takes its arguments from the top of the stack, push them before it");
 	abort_compilation();
 }

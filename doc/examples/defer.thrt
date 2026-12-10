@@ -1,0 +1,22 @@
+addin "io"
+
+fn step int n as
+  defer n 10 * print end
+  n print
+end
+
+fn search int target -> bool as
+  defer 0 print end
+  0 during dup 5 < go
+    defer 1 print end
+    if dup target = go _ true ret end
+    1 +
+  end _
+  false
+end
+
+fn main -> int as
+  1 step
+  2 search _
+  0
+end

@@ -1,0 +1,4 @@
+fn main -> int as
+  defer 1 _ ret end
+  0
+end

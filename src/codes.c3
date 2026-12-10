@@ -70,6 +70,7 @@ enum Code : ushort (String id)
 	INVALID_CAST           { "E0407" },
 	BINDING_TYPE           { "E0408" },
 	FLOAT_AS_INTEGER       { "E0409" },
+	DEFER_STACK            { "E0410" },
 	// Memory and aggregates: doc/pages/*/errors/memory.md
 	ALLOC_SIZE             { "E0501" },
 	RECURSIVE_TYPE         { "E0502" },

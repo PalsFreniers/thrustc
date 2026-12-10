@@ -139,6 +139,7 @@ fn void Lowerer.enter_label(&self, sz ip, Op* op)
 fn void Lowerer.run(&self)
 {
 	Program* program = self.unit.program;
+	deferring = 0;
 	HashMap{sz, bool} targets;
 	targets.init(tmem);
 	for (sz ip = self.function.addr + 1; ip <= self.function.last; ip++)
@@ -205,6 +206,12 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case END:
 			if (op.operand != ip + 1) self.jump(ip, op);
 		case RETURN:        self.return_values(op);
+		case DEFER:
+			// The deferred code starts from an empty stack, the values below it are not its own.
+			self.hidden.push(clone(stack));
+			stack.clear();
+			deferring++;
+		case DEFER_END:     self.end_defer(op);
 		default:            break;
 	}
 }
@@ -573,4 +580,17 @@ fn String Lowerer.assemble(&self)
 	out.append(self.body.str_view());
 	out.append("}\n\n");
 	return out.str_view();
+}
+
+fn void Lowerer.end_defer(&self, Op* op)
+{
+	if (self.stack.len())
+	{
+		report(op.token, DEFER_STACK, "deferred code must leave the stack as it found it");
+		note(op.token.loc, "it leaves: %s", describe_stack(&self.stack));
+		help("drop or store the values that it pushes, it runs while its block is left");
+		abort_compilation();
+	}
+	self.stack = self.hidden.pop()!!;
+	deferring--;
 }

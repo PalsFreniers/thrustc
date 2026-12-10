@@ -107,3 +107,12 @@ Puis : --lsp.
 - Visibilité : mot-clé `private` (visible seulement dans son espace).
 - Portée de `use` : jusqu'au `end` du bloc namespace où il est écrit, sinon fin du fichier (ne fuit pas par addin).
 - `extern` dans un namespace : nom thrust qualifié (`libc::puts`), nom C inchangé.
+
+## Chantier mémoire dynamique + defer (décisions 2026-12-10)
+- Allocateur en thrust dans la lib standard (`namespace mem`, fichier lib/mem.thrt), sur mmap (call6) ; le compilateur n'ajoute que `defer`.
+- Tas général (liste de blocs libres) + arènes.
+- API typée (génériques `mem::new[T] -> ptr T`, `mem::array[T] n -> array(T)`, `mem::free[T]`) au-dessus de la brute (`mem::alloc size -> ptr`, `mem::resize`, `mem::release`) ; arènes mêmes formes.
+- Échec d'allocation : rend `null`.
+- `defer <mots> end` : à la sortie du bloc où il est écrit (if/during/let/fonction, aussi par `ret`), ordre inverse ; pile neutre (erreur sinon).
+- Lib standard : sources dans `lib/` (racine), copiée vers `build/lib/` ; recherche : -I, puis `<dossier du binaire>/lib`, puis /usr/lib/thrust/, puis ~/.local/lib/thrust/.
+- Étapes : D1 defer, D2 emplacement lib, D3 mem.
