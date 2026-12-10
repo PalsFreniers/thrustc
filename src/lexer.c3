@@ -3,6 +3,7 @@ import std::collections, std::io::file, std::core::ascii;
 
 fn String read_source(String path)
 {
+	if (try text = open_document(path)) return text;
 	char[]? data = file::load_temp(path);
 	if (catch data) die("cannot read file `%s`", path);
 	return ((String)data).treplace("\r\n", "\n");

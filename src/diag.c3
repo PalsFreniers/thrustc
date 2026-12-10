@@ -66,6 +66,8 @@ fn void emit(Severity severity, Loc loc, String code, String fmt, args...)
 {
 	if (severity == ERROR && error_limit && count(ERROR) == error_limit)
 	{
+		// The editor keeps the errors found so far.
+		if (bailout) libc::longjmp(bailout, 1);
 		print_sorted();
 		io::eprintfn("%s too many errors, stopping now (use --error-limit to raise the limit of %d)", paint("[NOTE]", Severity.NOTE.color), error_limit);
 		print_summary();
@@ -283,6 +285,7 @@ fn void print_explain_hint()
 fn void abort_compilation() @noreturn
 {
 	if (recovery) libc::longjmp(recovery, 1);
+	if (bailout) libc::longjmp(bailout, 1);
 	print_diagnostics();
 	os::exit(1);
 }
@@ -336,6 +339,11 @@ fn void fail_at(Loc loc, Code code, String fmt, args...) @noreturn
 
 fn void die(String fmt, args...) @noreturn
 {
+	if (bailout)
+	{
+		diagnostics.push({ ERROR, {}, "", string::tformat(fmt, ...args) });
+		libc::longjmp(bailout, 1);
+	}
 	print_sorted();
 	io::eprintf("%s ", paint("[ERROR]", Severity.ERROR.color));
 	io::eprintfn(fmt, ...args);

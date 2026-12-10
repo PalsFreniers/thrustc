@@ -1,0 +1,9 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///virtual/T%C3%A9st/main.thrt","languageId":"thrust","version":1,"text":"const A 1 end\nconst A 2 end\nfn main -> int as\n  \"é\" _ _ lenght\nend\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///virtual/T%C3%A9st/main.thrt","version":2},"contentChanges":[{"text":"fn main -> int as 0 end\n"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///virtual/T%C3%A9st/main.thrt","version":3},"contentChanges":[{"text":"fn helper -> int as 0 end\n"}]}}
+{"jsonrpc":"2.0","id":"next","method":"textDocument/unknown","params":{}}
+{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":1}}
+{"jsonrpc":"2.0","id":2,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

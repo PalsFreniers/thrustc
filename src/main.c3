@@ -12,6 +12,7 @@ struct Options
 	bool         library;
 	bool         shared;
 	bool         unsafe_arrays;
+	bool         lsp;
 	int          expansion_limit;
 	int          error_limit;
 	String       output;
@@ -52,6 +53,8 @@ fn void usage()
 		"    --error-limit <n>     Stop after n errors, 0 for no limit. (Default 20)\n"
 		"    --explain <code>      Explain an error or a warning, for example E0101, and exit.\n"
 		"    --target-list         Print the available targets and exit.\n"
+		"    --lsp [OPTIONS]       Run a language server on stdin and stdout. It takes the options\n"
+		"                          above, and -e, --target and --unsafe-arrays of -c.\n"
 		"  SUBCOMMAND:\n"
 		"    -c [OPTIONS] <file>  Compile the program\n"
 		"      OPTIONS:\n"
@@ -212,6 +215,24 @@ fn int main(String[] args)
 			print_explanation(section);
 			return 0;
 		}
+		else if (flag == "--lsp")
+		{
+			options.lsp = true;
+		}
+		// The server takes the options of the compilations that it runs.
+		else if (options.lsp && flag == "-e")
+		{
+			options.entry = cli.value(flag, "entry function");
+			options.entry_set = true;
+		}
+		else if (options.lsp && flag == "--target")
+		{
+			options.target = cli.value(flag, "target");
+		}
+		else if (options.lsp && flag == "--unsafe-arrays")
+		{
+			options.unsafe_arrays = true;
+		}
 		else if (flag == "--target-list")
 		{
 			print_targets();
@@ -239,6 +260,12 @@ fn int main(String[] args)
 			cli.pos--;
 			break;
 		}
+	}
+	if (options.lsp)
+	{
+		if (cli.more()) usage_error(string::tformat("unknown option `%s` for `--lsp`", cli.next()));
+		if (options.target.len && !find_target(options.target)) usage_error(string::tformat("unknown target `%s`, see --target-list", options.target));
+		return serve(&options, io::stdin(), io::stdout());
 	}
 	if (options.debug) io::printn("[INFO] Debug mode is enabled");
 	if (!cli.more()) usage_error("no subcommand is provided");

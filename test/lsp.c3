@@ -1,0 +1,56 @@
+module thrust;
+import std::io, std::io::file, std::io::path, std::os, std::os::env, std::collections;
+
+const String LSP = "test/lsp";
+const String LSP_VARIABLE = "THRUST_LSP";
+
+<*
+ The test binary relaunches itself as a language server that reads the messages from
+ the file named by LSP_VARIABLE, so that the parent compares what it answered.
+*>
+fn void lsp_child() @init
+{
+	String? input = env::tget_var(LSP_VARIABLE);
+	if (catch input) return;
+	Options options = default_options();
+	File messages = file::open(input, "rb")!!;
+	int code = serve(&options, &messages, io::stdout());
+	(void)messages.close();
+	os::exit(code);
+}
+
+<*
+ Runs the session `test/lsp/<name>.in`, one message per line, where `$URI` is the uri of the
+ directory of the project, and compares the bodies of the answers with `test/lsp/<name>.out`.
+ There, `$URI` and `$ROOT` stand for the uri and the path of the project.
+*>
+fn void expect_session(String name, int code)
+{
+	String root = (String)path::tcwd()!!;
+	String uri = file_uri(root);
+	DString framed;
+	framed.tinit();
+	foreach (line : read_text(string::tformat("%s/%s.in", LSP, name)).tsplit("\n"))
+	{
+		if (!line.len) continue;
+		String body = line.treplace("$URI", uri);
+		framed.appendf("Content-Length: %d\r\n\r\n%s", body.len, body);
+	}
+	String input = string::tformat("%s/%s.lsp", build_dir(), name);
+	file::save(input, (char[])framed.str_view())!!;
+	Run run = execute({ SELF }, { string::tformat("%s=%s", LSP_VARIABLE, input) });
+	test::eq(run.code, code);
+	DString bodies;
+	bodies.tinit();
+	foreach (i, part : run.out.tsplit("Content-Length: "))
+	{
+		if (!i) continue;
+		String[] split = part.tsplit("\r\n\r\n", 2);
+		test::eq(split.len, 2);
+		bodies.appendf("%s\n", split[1].treplace(uri, "$URI").treplace(root, "$ROOT"));
+	}
+	expect_err({ .err = bodies.str_view() }, string::tformat("%s/%s.out", LSP, name));
+}
+
+fn void lsp_publishes_the_diagnostics_of_each_change() @test => expect_session("session", 0);
+fn void lsp_reads_open_files_and_reports_includes() @test => expect_session("include", 1);

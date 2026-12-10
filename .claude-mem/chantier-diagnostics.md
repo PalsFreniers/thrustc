@@ -81,3 +81,14 @@ Puis : --lsp.
 - Vocabulaire fr des pages d'erreurs : suivre la doc fr existante (binding, struct, enum, alloc, warning).
 - Les 4 « … is not available here » (lower.c3) passent par internal_error() : « internal error: … » sans code + help « bug du compilateur ».
 - Codes : E01 préprocesseur, E02 syntaxe, E03 noms, E04 pile/types, E05 mémoire, E06 enums, E07 opérateurs/pointeurs de fonction, E08 compilation, E09 programme/cibles ; W + catégorie. Nouvelle erreur = code dans la bonne catégorie + section en+fr (test/explain.c3 l'exige).
+
+## Chantier --lsp (décisions du 2026-12-10)
+- Fonctionnalités v1 : diagnostics + survol (hover) + aller à la définition + complétion.
+- Recompiler à chaque modification (texte non enregistré, sync complète), sans génération de code machine.
+- Options de compilation : arguments de `thrust --lsp` (-I, -D, --target, -e…), rien d'autre.
+- Éditeurs : config documentée pour VS Code (petite extension client), Neovim, Helix, + serveur conforme pour les autres.
+- L'utilisateur utilise surtout **Vim** : veut un plugin Vim (syntaxe, détection de type/indent, …) SANS client LSP automatique.
+- JSON : std::encoding::json de la stdlib C3 (~/.local/lib/std/encoding/json.c3).
+- Rappel : diag.c3 a un `shortcut:` (diagnostics/sources globaux en tmem, une compilation à la fois) à revoir pour le serveur.
+- Ordre : L1 serveur + diagnostics, L2 définition, L3 survol, L4 complétion, L5 éditeurs (editors/vim, editors/vscode, configs Neovim/Helix dans la doc) + doc.
+- Plugin Vim (editors/vim/) : syntaxe + ftdetect, indentation, réglages filetype (commentaires //, matchit). PAS de :make/quickfix, PAS de client LSP auto.
