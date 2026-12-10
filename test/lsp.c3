@@ -39,6 +39,7 @@ fn void expect_session(String name, int code)
 	String input = string::tformat("%s/%s.lsp", build_dir(), name);
 	file::save(input, (char[])framed.str_view())!!;
 	Run run = execute({ SELF }, { string::tformat("%s=%s", LSP_VARIABLE, input) });
+	// A crash also gives 1, so the sessions end with `shutdown` and must give 0.
 	test::eq(run.code, code);
 	DString bodies;
 	bodies.tinit();
@@ -53,4 +54,5 @@ fn void expect_session(String name, int code)
 }
 
 fn void lsp_publishes_the_diagnostics_of_each_change() @test => expect_session("session", 0);
-fn void lsp_reads_open_files_and_reports_includes() @test => expect_session("include", 1);
+fn void lsp_reads_open_files_and_reports_includes() @test => expect_session("include", 0);
+fn void lsp_finds_definitions() @test => expect_session("definition", 0);

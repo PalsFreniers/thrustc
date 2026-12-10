@@ -29,6 +29,7 @@ fn int serve(Options* options, InStream input, OutStream output)
 {
 	open_documents.init(mem);
 	document_uris.init(mem);
+	published_uris.init(mem);
 	defer
 	{
 		open_documents.free();
@@ -50,7 +51,7 @@ fn int serve(Options* options, InStream input, OutStream output)
 			switch (method)
 			{
 				case "initialize":
-					respond(output, id, `{"capabilities":{"textDocumentSync":1},"serverInfo":{"name":"thrust"}}`);
+					respond(output, id, `{"capabilities":{"textDocumentSync":1,"definitionProvider":true},"serverInfo":{"name":"thrust"}}`);
 				case "shutdown":
 					shutdown = true;
 					respond(output, id, "null");
@@ -68,6 +69,8 @@ fn int serve(Options* options, InStream input, OutStream output)
 					// The server asks for the whole text at every change: the last one is the text now.
 					update_document(uri, changes.get_at(changes.get_len() - 1).get_string("text") ?? "");
 					check_document(options, output, uri);
+				case "textDocument/definition":
+					respond(output, id, definition(options, params));
 				case "textDocument/didClose":
 					close_document((params.get("textDocument") ?? object::new_obj(tmem)).get_string("uri") ?? "");
 				default:
@@ -249,6 +252,74 @@ fn void check_document(Options* options, OutStream output, String uri)
 	publish(output, uri);
 }
 
+<*
+ The place in the file of `params` where the editor points: the canonical path, the line from 1 and the
+ byte column from 1, after a compilation that recorded the references.
+*>
+struct Cursor
+{
+	String path;
+	int    line;
+	int    col;
+}
+
+fn Cursor locate_cursor(Options* options, Object* params)
+{
+	String uri = (params.get("textDocument") ?? object::new_obj(tmem)).get_string("uri") ?? "";
+	Object* position = params.get("position") ?? object::new_obj(tmem);
+	String path = uri_to_path(uri);
+	Options compiling = *options;
+	compiling.silent = true;
+	recording = true;
+	compile_for_editor(&compiling, path);
+	recording = false;
+	int line = (position.get_int("line") ?? 0) + 1;
+	String[] lines = (sources.get(path) ?? read_source(path)).tsplit("\n");
+	String text = line <= lines.len ? lines[line - 1] : "";
+	return { canonical_path(path), line, (int)byte_column(text, position.get_long("character") ?? 0) + 1 };
+}
+
+<*
+ The byte of `line` at `character` UTF-16 code units from its start.
+*>
+fn sz byte_column(String line, long character)
+{
+	long units;
+	foreach (i, c : line)
+	{
+		if ((c & 0xC0) == 0x80) continue;
+		if (units >= character) return i;
+		units += (c & 0xF8) == 0xF0 ? 2 : 1;
+	}
+	return line.len;
+}
+
+<*
+ The narrowest reference under the cursor, also when the cursor is right after the word.
+*>
+fn Reference*? reference_at(Cursor cursor)
+{
+	Reference* best;
+	foreach (&reference : references)
+	{
+		Loc use = reference.use;
+		if (use.line != cursor.line || cursor.col < use.col || cursor.col > use.col + use.len) continue;
+		if (canonical_path(use.file) != cursor.path) continue;
+		if (!best || use.len < best.use.len) best = reference;
+	}
+	if (!best) return NOT_FOUND~;
+	return best;
+}
+
+fn String location_json(Loc loc) => string::tformat(`{"uri":%s,"range":%s}`, json_string(path_to_uri(loc.file)), range_json(loc));
+
+fn String definition(Options* options, Object* params)
+{
+	Reference*? found = reference_at(locate_cursor(options, params));
+	if (catch found) return "null";
+	return location_json(found.definition.loc);
+}
+
 struct EditorDiagnostic
 {
 	String  uri;
@@ -286,7 +357,7 @@ fn void publish(OutStream output, String uri)
 		if (diagnostic.severity == NOTE && diagnostic.loc.file.len)
 		{
 			if (owner.related.len()) owner.related.append_char(',');
-			owner.related.appendf(`{"location":{"uri":%s,"range":%s},"message":%s}`, json_string(path_to_uri(diagnostic.loc.file)), range_json(diagnostic.loc), json_string(diagnostic.message));
+			owner.related.appendf(`{"location":%s,"message":%s}`, location_json(diagnostic.loc), json_string(diagnostic.message));
 			continue;
 		}
 		owner.message.appendf("\n%s: %s", diagnostic.severity == NOTE ? "note" : "help", diagnostic.message);

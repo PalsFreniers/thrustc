@@ -130,6 +130,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 		if (catch enumerator) self.unknown_word(token, "compile time word");
 		return self.put(stack, enumerator);
 	}
+	refer(token, symbol.token);
 	switch (symbol.kind)
 	{
 		case MACRO:    self.expand(token, symbol);
@@ -267,6 +268,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 	if (@ok(find_intrinsic(name.text))) no_type(name, string::tformat("`%s` is an intrinsic and has no type", name.text));
 	if (try local = self.locals.get_ref(name.text))
 	{
+		refer(name, local.token);
 		if (local.kind == BINDING) return { local.declared, local.value };
 		return { local.declared ?: self.builtin(PTR), NO_ADDR };
 	}
@@ -277,6 +279,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 		if (catch enumerator) self.unknown_word(name);
 		return { self.symbol_of(enumerator.type), NO_ADDR };
 	}
+	refer(name, symbol.token);
 	switch (symbol.kind)
 	{
 		case CONST:
@@ -373,6 +376,8 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 			suggest(part, members.array_view());
 			abort_compilation();
 		}
+		// The path ends the text of the token: each part is found from the end.
+		refer(token, found.token, (sz)token.text.len - path.len + walked.len - part.len, part.len);
 		access.offset = offset + found.offset;
 		access.type = found.type;
 		if (walked.len == path.len) break;
@@ -448,6 +453,7 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 	String path = text[dot + 1..];
 	Symbol* place = self.place(base);
 	if (!place) return false;
+	refer(token, place.token, 0, base.len);
 	Symbol* declared = place.declared;
 	if (place.kind == MEMORY)
 	{
@@ -570,7 +576,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 		foreach (existing : type.fields) if (existing.name == member.text) duplicate_member(member, "struct");
 		long alignment = pending.pack ? math::min(source.align, (long)pending.pack) : source.align;
 		long offset = align_up(size, alignment);
-		type.fields.push({ member.text, source.type, offset });
+		type.fields.push({ member.text, source.type, offset, member });
 		foreach (field : source.members) type.members.push({ source.is_struct ? string::tformat("%s.%s", member.text, field.name) : member.text, field.type, offset + field.offset });
 		size = offset + source.size;
 		type.align = math::max(type.align, alignment);
@@ -589,8 +595,8 @@ fn void Parser.define_str(&self, long word)
 	members.push({ "len", UINT, 0 });
 	members.push({ "data", data, word });
 	List{Field} fields;
-	fields.push({ "len", UINT, 0 });
-	fields.push({ "data", data, word });
+	fields.push({ "len", UINT, 0, null });
+	fields.push({ "data", data, word, null });
 	self.symbols.set("str", { .kind = TYPE, .name = "str", .members = members, .fields = fields, .type = STR_TYPE, .size = 2 * word, .align = word, .is_struct = true });
 	STR_TYPE.info().symbol = self.symbols.get_ref("str")!!;
 }
@@ -619,7 +625,7 @@ fn void Parser.define_type(&self, Token* keyword)
 	copy.members = {};
 	copy.members.push({ "", copy.type, 0 });
 	copy.fields = {};
-	foreach (field : source.fields) copy.fields.push({ field.name, copy.type, field.offset });
+	foreach (field : source.fields) copy.fields.push({ field.name, copy.type, field.offset, field.token });
 	self.symbols.set(name.text, copy);
 }
 
@@ -754,6 +760,7 @@ fn DataType Parser.cast_type(&self, Token* token)
 	if (pointer) name = name[4..name.len - 2];
 	Symbol*? symbol = self.symbols.get_ref(name);
 	if (catch symbol) self.unknown_type(token, name, " in the cast");
+	refer(token, symbol.token, pointer ? 5 : 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
 	if (pointer) return pointer_to(symbol.type);
 	if (symbol.is_struct) bad_cast(token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
@@ -892,11 +899,13 @@ fn void Parser.addrof(&self, Token* keyword)
 		Symbol*? function = self.symbols.get_ref(name.text);
 		if (catch function) bad_addrof(name);
 		if (function.kind != FUNCTION) bad_addrof(name);
+		refer(name, function.token);
 		self.deprecation(name, function);
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function.function, .type = function_type_of(&function.function.signature) });
 		return;
 	}
 	if (binding.kind != BINDING) bad_addrof(name);
+	refer(name, binding.token);
 	if (binding.declared)
 	{
 		self.emit_memory(PUSH_LOCAL, name, self.spill_slot(binding), pointer_to(binding.declared.type));

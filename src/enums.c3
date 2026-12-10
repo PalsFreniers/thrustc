@@ -134,7 +134,7 @@ fn void Parser.enumeration(&self, Token* keyword)
 		if (!state.taken(raw)) state.used.push(raw);
 		state.previous = raw;
 		state.has_previous = true;
-		symbol.fields.push({ member.text, type, normalize(base, (long)raw, self.bits) });
+		symbol.fields.push({ member.text, type, normalize(base, (long)raw, self.bits), member });
 	}
 	if (symbol.fields.len() == 0)
 	{
@@ -197,6 +197,8 @@ fn Cell? Parser.enumerator_cell(&self, Token* token)
 	Symbol* owner;
 	Field* field = self.find_enumerator(token.text, &owner);
 	if (!owner) return NO_ENUM_VALUE~;
+	refer(token, owner.token, 0, owner.name.len);
+	if (field) refer(token, field.token, owner.name.len + 2, field.name.len);
 	if (!field)
 	{
 		String wanted = token.text[owner.name.len + 2..];

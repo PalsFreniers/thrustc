@@ -25,6 +25,32 @@ struct Field
 	String   name;
 	DataType type;
 	long     offset;
+	Token*   token;  // Where the member or the enumerator is declared, null for the built-in ones.
+}
+
+<*
+ A word of the program and the declaration that it names, for the editor.
+*>
+struct Reference
+{
+	Loc    use;
+	Token* definition;
+}
+
+// Filled only when `recording`, by the compilations of the language server; in temporary memory.
+List{Reference} references;
+bool recording;
+
+<*
+ Records that `use`, or its part of `len` bytes from `start`, names `definition`.
+*>
+fn void refer(Token* use, Token* definition, sz start = 0, sz len = -1)
+{
+	if (!recording || !definition || start < 0) return;
+	Loc loc = use.loc;
+	loc.col += (int)start;
+	if (len >= 0) loc.len = (int)len;
+	references.push({ loc, definition });
 }
 
 struct Symbol
@@ -109,6 +135,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.multiple.init(tmem);
 	reset_types();
 	reset_diagnostics(options.error_limit);
+	references.tinit();
 	parser.define_str(target.bits / 8);
 	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64 };
 	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64" };
@@ -281,6 +308,7 @@ fn Symbol* Parser.type_named(&self, Token* name)
 	Symbol*? symbol = self.symbols.get_ref(name.text);
 	if (catch symbol) self.unknown_type(name, name.text);
 	if (symbol.kind != TYPE) not_a_type(name, name.text, symbol);
+	refer(name, symbol.token);
 	return symbol;
 }
 
@@ -351,6 +379,7 @@ fn void Parser.word(&self, Token* token)
 	}
 	if (try local = self.locals.get_ref(token.text))
 	{
+		refer(token, local.token);
 		if (local.kind == BINDING) return self.push_binding(token, local, 0, local.cells(), local.declared ? group_of(local.declared) : 0);
 		return self.push_memory(token, local, PUSH_LOCAL);
 	}
@@ -368,6 +397,7 @@ fn void Parser.word(&self, Token* token)
 		if (self.accessor_sugar(token)) return;
 		self.unknown_word(token);
 	}
+	refer(token, symbol.token);
 	switch (symbol.kind)
 	{
 		case MACRO:    self.expand(token, symbol);

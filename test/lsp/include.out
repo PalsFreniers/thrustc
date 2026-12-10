@@ -1,7 +1,9 @@
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true},"serverInfo":{"name":"thrust"}}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/main.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/part.thrt","diagnostics":[{"range":{"start":{"line":0,"character":20},"end":{"line":0,"character":24}},"severity":1,"source":"thrust","message":"unknown word `nope`","code":"E0301","relatedInformation":[{"location":{"uri":"$URI/test/lsp/main.thrt","range":{"start":{"line":0,"character":6},"end":{"line":0,"character":14}}},"message":"expanded from `./part`"}]}]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/part.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/main.thrt","diagnostics":[{"range":{"start":{"line":1,"character":6},"end":{"line":1,"character":17}},"severity":1,"source":"thrust","message":"file `./missing.thrt` not found\nnote: searched in: $ROOT/test/lsp\nhelp: a path that starts with `.` is relative to the file that includes it, the others are searched in the directories given with `-I`","code":"E0308"}]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/main.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/part.thrt","diagnostics":[{"range":{"start":{"line":0,"character":20},"end":{"line":0,"character":24}},"severity":1,"source":"thrust","message":"unknown word `nope`","code":"E0301","relatedInformation":[{"location":{"uri":"$URI/test/lsp/main.thrt","range":{"start":{"line":0,"character":6},"end":{"line":0,"character":14}}},"message":"expanded from `./part`"}]}]}}
+{"jsonrpc":"2.0","id":5,"result":{"uri":"$URI/test/lsp/part.thrt","range":{"start":{"line":0,"character":3},"end":{"line":0,"character":9}}}}
+{"jsonrpc":"2.0","id":2,"result":null}

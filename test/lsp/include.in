@@ -4,4 +4,6 @@
 {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"$URI/test/lsp/main.thrt","version":2},"contentChanges":[{"text":"addin \"./part\"\naddin \"./missing\"\nfn main -> int as helper end\n"}]}}
 {"jsonrpc":"2.0","method":"textDocument/didClose","params":{"textDocument":{"uri":"$URI/test/lsp/part.thrt"}}}
 {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"$URI/test/lsp/main.thrt","version":3},"contentChanges":[{"text":"addin \"./part\"\nfn main -> int as helper end\n"}]}}
+{"jsonrpc":"2.0","id":5,"method":"textDocument/definition","params":{"textDocument":{"uri":"$URI/test/lsp/main.thrt"},"position":{"line":1,"character":20}}}
+{"jsonrpc":"2.0","id":2,"method":"shutdown"}
 {"jsonrpc":"2.0","method":"exit"}

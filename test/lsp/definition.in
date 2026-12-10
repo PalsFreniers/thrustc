@@ -1,0 +1,20 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/def.thrt", "languageId": "thrust", "version": 1, "text": "struct Point int x int y end\nstruct Line Point a Point b end\nenum uint8 Color RED GREEN end\nconst LIMIT 10 end\ndefine twice dup + end\nfn add int a int b -> int as a b + end\nfn main -> int as\n  1 2 add twice LIMIT + _\n  Color::GREEN _\n  3 4 let Point p in p.y end _\n  1 2 3 4 let Line l in l.b.x end _\n  0 @ptr(Point) _ addrof add _\n  0\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 7, "character": 6}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 7, "character": 10}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 7, "character": 16}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 8, "character": 2}}}
+{"jsonrpc": "2.0", "id": 14, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 8, "character": 10}}}
+{"jsonrpc": "2.0", "id": 15, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 9, "character": 13}}}
+{"jsonrpc": "2.0", "id": 16, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 9, "character": 21}}}
+{"jsonrpc": "2.0", "id": 17, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 9, "character": 23}}}
+{"jsonrpc": "2.0", "id": 18, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 5, "character": 30}}}
+{"jsonrpc": "2.0", "id": 19, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 7, "character": 9}}}
+{"jsonrpc": "2.0", "id": 20, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 10, "character": 24}}}
+{"jsonrpc": "2.0", "id": 21, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 10, "character": 26}}}
+{"jsonrpc": "2.0", "id": 22, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 10, "character": 28}}}
+{"jsonrpc": "2.0", "id": 23, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 11, "character": 10}}}
+{"jsonrpc": "2.0", "id": 24, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 11, "character": 25}}}
+{"jsonrpc": "2.0", "id": 25, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/def.thrt"}, "position": {"line": 12, "character": 2}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

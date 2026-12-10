@@ -16,8 +16,8 @@ fn Symbol* Parser.slice_symbol(&self, Symbol* element)
 	Symbol* symbol = mem::tnew(Symbol, { .kind = TYPE, .name = string::tformat("array %s", element.type.label()), .is_struct = true, .size = 2 * self.bytes, .align = self.bytes });
 	symbol.members.push({ "len", UINT, 0 });
 	symbol.members.push({ "data", data, self.bytes });
-	symbol.fields.push({ "len", UINT, 0 });
-	symbol.fields.push({ "data", data, self.bytes });
+	symbol.fields.push({ "len", UINT, 0, null });
+	symbol.fields.push({ "data", data, self.bytes, null });
 	symbol.type = structure_of(symbol);
 	symbol.type.info().pointee = element.type;
 	symbol.type.info().slice = true;
@@ -34,7 +34,7 @@ fn Symbol* Parser.array_symbol(&self, Symbol* element, long count)
 	for (long i = 0; i < count; i++)
 	{
 		long offset = i * element.size;
-		symbol.fields.push({ string::tformat("%d", i), element.type, offset });
+		symbol.fields.push({ string::tformat("%d", i), element.type, offset, null });
 		foreach (member : element.members) symbol.members.push({ member.name.len ? string::tformat("%d.%s", i, member.name) : string::tformat("%d", i), member.type, offset + member.offset });
 	}
 	symbol.type = structure_of(symbol);
@@ -134,7 +134,7 @@ fn void Parser.union_type(&self, Token* keyword)
 		Token* member;
 		Symbol* source = self.member_decl(popped, &member, "union");
 		foreach (existing : type.fields) if (existing.name == member.text) duplicate_member(member, "union");
-		type.fields.push({ member.text, source.type, 0 });
+		type.fields.push({ member.text, source.type, 0, member });
 		size = math::max(size, source.size);
 		type.align = math::max(type.align, pending.pack ? math::min(source.align, (long)pending.pack) : source.align);
 	}
