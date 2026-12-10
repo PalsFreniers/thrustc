@@ -24,7 +24,7 @@ struct Diagnostic
 {
 	Severity severity;
 	Loc      loc;
-	Code     code;
+	String   code;    // The id of its code, empty for notes, helps and internal errors.
 	String   message;
 }
 
@@ -62,7 +62,7 @@ fn bool colored() => colors_on(io::stderr());
 
 fn String paint(String text, String color) => colored() ? string::tformat("%s%s%s", color, text, RESET) : text;
 
-fn void emit(Severity severity, Loc loc, Code code, String fmt, args...)
+fn void emit(Severity severity, Loc loc, String code, String fmt, args...)
 {
 	if (severity == ERROR && error_limit && count(ERROR) == error_limit)
 	{
@@ -77,7 +77,7 @@ fn void emit(Severity severity, Loc loc, Code code, String fmt, args...)
 fn void print_diagnostic(Diagnostic* diagnostic)
 {
 	Loc loc = diagnostic.loc;
-	String label = diagnostic.code == NONE ? diagnostic.severity.label : string::tformat("%s %s", diagnostic.severity.label, diagnostic.code.id);
+	String label = diagnostic.code.len ? string::tformat("%s %s", diagnostic.severity.label, diagnostic.code) : diagnostic.severity.label;
 	String tag = paint(string::tformat("[%s]", label), diagnostic.severity.color);
 	if (!loc.file.len)
 	{
@@ -261,8 +261,8 @@ fn void print_explain_hint()
 	Severity severity;
 	foreach (diagnostic : diagnostics)
 	{
-		if (diagnostic.code == NONE || ids.contains(diagnostic.code.id)) continue;
-		ids.push(diagnostic.code.id);
+		if (!diagnostic.code.len || ids.contains(diagnostic.code)) continue;
+		ids.push(diagnostic.code);
 		severity = diagnostic.severity;
 	}
 	if (!ids.len()) return;
@@ -287,13 +287,23 @@ fn void abort_compilation() @noreturn
 	os::exit(1);
 }
 
-fn void note(Loc loc, String fmt, args...) => emit(NOTE, loc, NONE, fmt, ...args);
+fn void note(Loc loc, String fmt, args...) => emit(NOTE, loc, "", fmt, ...args);
 
-fn void help(String fmt, args...) => emit(HELP, {}, NONE, fmt, ...args);
+fn void help(String fmt, args...) => emit(HELP, {}, "", fmt, ...args);
 
-fn void warn(Token* token, Code code, String fmt, args...) => emit(WARNING, token.loc, code, fmt, ...args);
+fn void warn(Token* token, Code code, String fmt, args...) => emit(WARNING, token.loc, code.id, fmt, ...args);
 
-fn void report_at(Loc loc, Code code, String fmt, args...) => emit(ERROR, loc, code, fmt, ...args);
+fn void report_at(Loc loc, Code code, String fmt, args...) => emit(ERROR, loc, code.id, fmt, ...args);
+
+<*
+ A check of the compiler itself failed: no program should get there, so it has no code.
+*>
+fn void internal_error(Token* token, String fmt, args...) @noreturn
+{
+	emit(ERROR, token.loc, "", "internal error: %s", string::tformat(fmt, ...args));
+	help("this is a bug of the compiler, please report it with the program that causes it");
+	abort_compilation();
+}
 
 fn void report(Token* token, Code code, String fmt, args...)
 {

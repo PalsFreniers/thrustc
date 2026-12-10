@@ -67,7 +67,7 @@ Puis : --lsp.
   trier par position (2026-12-10). Une note sans fichier est une ligne brute (« too many expansions »).
 
 ## Codes et explications (lot 3b)
-- src/codes.c3 : `enum Code (String id)` (NONE = pas encore de code, à faire disparaître au dernier lot),
+- src/codes.c3 : `enum Code (String id)` (plus de NONE : tout fail/report/warn exige un Code ; Diagnostic.code = id texte, vide pour note/help/internal_error),
   `CATEGORY_PAGES` (une page par catégorie, dans l'ordre E01, E02…) et `EXPLANATIONS` ($embed des pages ANGLAISES,
   chemin relatif à src/ : "../doc/pages/en/errors/<page>.md"). Ajouter une catégorie = ajouter aux DEUX listes.
 - Appels : `fail(token, CODE, fmt…)`, `report`, `warn`, `fail_at`, `report_at` ont le code en 2e argument ;
@@ -79,4 +79,5 @@ Puis : --lsp.
 - Méthode : écrire la page en, vérifier les exemples avec la CLI, puis générer la page fr par un script qui recopie
   les blocs de code et traduit la prose (dict code → titre, intro, phrase de correction).
 - Vocabulaire fr des pages d'erreurs : suivre la doc fr existante (binding, struct, enum, alloc, warning).
-- Les 4 « binding/parameter `%s` is not available here » (lower.c3) restent NONE : internes, à décider au dernier lot.
+- Les 4 « … is not available here » (lower.c3) passent par internal_error() : « internal error: … » sans code + help « bug du compilateur ».
+- Codes : E01 préprocesseur, E02 syntaxe, E03 noms, E04 pile/types, E05 mémoire, E06 enums, E07 opérateurs/pointeurs de fonction, E08 compilation, E09 programme/cibles ; W + catégorie. Nouvelle erreur = code dans la bonne catégorie + section en+fr (test/explain.c3 l'exige).

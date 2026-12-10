@@ -15,3 +15,4 @@
 - Lot E07 (opérateurs et pointeurs de fonction) : E0701–E0709, page operators.md en/fr ; recover() reprend maintenant à la déclaration suivante une fois les blocs fermés (avant : avalait seulement les end orphelins → cascade E0205 après un type de fonction invalide). Commité.
 - Lot E08 (compilation) : E0801–E0809 + W0801, page compile-time.md en/fr ; "must leave exactly one value" → E0801 ; message offset reformulé « the step of `offset` must be an `int` but it is … ». Commité.
 - Lot E09 (programme et cibles) : E0901–E0904, page program.md en/fr ; 1re ligne « // thrust <options> » des exemples accepte --unsafe-arrays et --target <cible> ; liens [Definitions](definitions) renommés d'après le vrai titre de la page. Commité.
+- Nettoyage final des codes : NONE supprimé, internal_error() pour les 4 vérifications internes de lower.c3. 357/357. Reste du chantier : doc du format dans cli.md en+fr, puis --lsp.

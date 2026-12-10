@@ -7,7 +7,6 @@ import std::io;
 *>
 enum Code : ushort (String id)
 {
-	NONE                   { "" },
 	// Preprocessor and literals: doc/pages/*/errors/preprocessor.md
 	UNCLOSED_STRING        { "E0101" },
 	UNCLOSED_CHARACTER     { "E0102" },
@@ -130,7 +129,7 @@ enum Code : ushort (String id)
 
 fn Code? find_code(String id)
 {
-	foreach (code : Code::values) if (code != NONE && code.id == id) return code;
+	foreach (code : Code::values) if (code.id == id) return code;
 	return NOT_FOUND~;
 }
 

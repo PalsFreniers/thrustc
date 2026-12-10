@@ -57,7 +57,6 @@ fn void every_code_is_explained_in_both_languages() @test
 {
 	foreach (code : Code::values)
 	{
-		if (code == NONE) continue;
 		String heading = string::tformat("\n## %s:", code.id);
 		foreach (String lang : { "en", "fr" }) test::@check(error_page(lang, page_of(code)).contains(heading), "%s is explained in %s", code.id, lang);
 		test::@check(@ok(explanation(code)), "the compiler knows the explanation of %s", code.id);

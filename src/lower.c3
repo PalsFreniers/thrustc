@@ -299,7 +299,7 @@ fn void Lowerer.spill_parameter(&self, Op* op)
 		self.frame += op.symbol.size;
 	}
 	Stack*? cells = self.bindings.get_ref(op.count);
-	if (catch cells) fail(op.token, NONE, "parameter `%s` is not available here", op.token.text);
+	if (catch cells) internal_error(op.token, "parameter `%s` is not available here", op.token.text);
 	self.write(cells.array_view(), { pointer, 0, false, op.token, self.address("%frame", offset), 0 }, op.token, inside);
 	if (op.operand != NO_ADDR) self.spills.set(op.count, op);
 }
@@ -325,7 +325,7 @@ fn void Lowerer.spill_any(&self, Op* op)
 fn void Lowerer.spill_address(&self, Op* op)
 {
 	Op*? spill = self.spills.get(op.operand);
-	if (catch spill) fail(op.token, NONE, "binding `%s` is not available here", op.token.text);
+	if (catch spill) internal_error(op.token, "binding `%s` is not available here", op.token.text);
 	self.stack.push({ pointer_to(spill.symbol.type), 0, false, op.token, self.address("%frame", spill.operand), 0 });
 }
 
@@ -372,7 +372,7 @@ fn void Lowerer.push_binding(&self, Op* op)
 		return;
 	}
 	Stack*? cells = self.bindings.get_ref(op.operand);
-	if (catch cells) fail(op.token, NONE, "binding `%s` is not available here", op.token.text);
+	if (catch cells) internal_error(op.token, "binding `%s` is not available here", op.token.text);
 	for (long i = 0; i < op.count; i++)
 	{
 		self.stack.push((*cells)[op.depth + i]);
@@ -392,7 +392,7 @@ fn bool Lowerer.has_type(&self, Symbol* subject, long binding, Symbol* query, To
 	else
 	{
 		Stack*? cells = self.bindings.get_ref(binding);
-		if (catch cells) fail(token, NONE, "binding `%s` is not available here", token.text);
+		if (catch cells) internal_error(token, "binding `%s` is not available here", token.text);
 		foreach (cell : *cells) types.push(cell.type);
 		name = types[0].label();
 	}
