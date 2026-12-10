@@ -172,6 +172,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	recovery = &point;
 	if (libc::setjmp(&point)) parser.recover();
 	while (try token = parser.next()) parser.parse(token);
+	if (completion_point) parser.notice_end();
 	parser.discard_pragmas();
 	if (try block = parser.blocks.pop())
 	{

@@ -1,0 +1,11 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt", "languageId": "thrust", "version": 1, "text": "struct Point int x\n  // The ordinate.\n  int y\nend\nstruct Line Point a ptr Point b end\nenum uint8 Color RED GREEN end\nfn main -> int as\n  1 2 3 4 let Line l in l.b. _ end\n  0\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt"}, "position": {"line": 7, "character": 28}}}
+{"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt", "version": 2}, "contentChanges": [{"text": "struct Point int x\n  // The ordinate.\n  int y\nend\nstruct Line Point a ptr Point b end\nenum uint8 Color RED GREEN end\nfn main -> int as\n  1 2 3 4 let Line l in ,l.a.x _ end\n  0\nend\n"}]}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt"}, "position": {"line": 7, "character": 29}}}
+{"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt", "version": 3}, "contentChanges": [{"text": "struct Point int x\n  // The ordinate.\n  int y\nend\nstruct Line Point a ptr Point b end\nenum uint8 Color RED GREEN end\nfn main -> int as\n  Color::G _ 0\nend\n"}]}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt"}, "position": {"line": 7, "character": 10}}}
+{"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt", "version": 4}, "contentChanges": [{"text": "struct Point int x\n  // The ordinate.\n  int y\nend\nstruct Line Point a ptr Point b end\nenum uint8 Color RED GREEN end\nfn main -> int as\n  \"l.\" _ _ 0\nend\n"}]}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt"}, "position": {"line": 7, "character": 5}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

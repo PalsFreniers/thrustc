@@ -51,7 +51,7 @@ fn int serve(Options* options, InStream input, OutStream output)
 			switch (method)
 			{
 				case "initialize":
-					respond(output, id, `{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true},"serverInfo":{"name":"thrust"}}`);
+					respond(output, id, `{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}`);
 				case "shutdown":
 					shutdown = true;
 					respond(output, id, "null");
@@ -73,6 +73,8 @@ fn int serve(Options* options, InStream input, OutStream output)
 					respond(output, id, definition(options, params));
 				case "textDocument/hover":
 					respond(output, id, hover(options, params));
+				case "textDocument/completion":
+					respond(output, id, completion(options, params));
 				case "textDocument/didClose":
 					close_document((params.get("textDocument") ?? object::new_obj(tmem)).get_string("uri") ?? "");
 				default:
@@ -260,25 +262,39 @@ fn void check_document(Options* options, OutStream output, String uri)
 *>
 struct Cursor
 {
+	String file;  // As the compilation names it.
 	String path;
 	int    line;
 	int    col;
 }
 
-fn Cursor locate_cursor(Options* options, Object* params)
+fn Cursor cursor_of(Object* params)
 {
 	String uri = (params.get("textDocument") ?? object::new_obj(tmem)).get_string("uri") ?? "";
 	Object* position = params.get("position") ?? object::new_obj(tmem);
 	String path = uri_to_path(uri);
+	int line = (position.get_int("line") ?? 0) + 1;
+	// Not read_source, which stops the server when the file is missing.
+	String source = open_document(path) ?? (String)(file::load_temp(path) ?? "");
+	String[] lines = source.tsplit("\n");
+	String text = line <= lines.len ? lines[line - 1] : "";
+	return { path, canonical_path(path), line, (int)byte_column(text, position.get_long("character") ?? 0) + 1 };
+}
+
+fn void compile_quietly(Options* options, String path)
+{
 	Options compiling = *options;
 	compiling.silent = true;
-	recording = true;
 	compile_for_editor(&compiling, path);
+}
+
+fn Cursor locate_cursor(Options* options, Object* params)
+{
+	Cursor cursor = cursor_of(params);
+	recording = true;
+	compile_quietly(options, cursor.file);
 	recording = false;
-	int line = (position.get_int("line") ?? 0) + 1;
-	String[] lines = (sources.get(path) ?? read_source(path)).tsplit("\n");
-	String text = line <= lines.len ? lines[line - 1] : "";
-	return { canonical_path(path), line, (int)byte_column(text, position.get_long("character") ?? 0) + 1 };
+	return cursor;
 }
 
 <*
@@ -422,7 +438,7 @@ fn sz utf16_length(String text)
 *>
 fn String Parser.about(&self, Symbol* symbol)
 {
-	String name = symbol.token.text;
+	String name = symbol.token ? symbol.token.text : symbol.name;
 	switch (symbol.kind)
 	{
 		case FUNCTION:
@@ -433,7 +449,7 @@ fn String Parser.about(&self, Symbol* symbol)
 			foreach (i, token : symbol.body)
 			{
 				if (i == 12) { body.append(" …"); break; }
-				body.appendf(" %s", token.text);
+				body.appendf(token.kind == STR ? ` "%s"` : " %s", token.text);
 			}
 			return code_block(string::tformat("define %s%s end", name, body.str_view()));
 		case CONST:
@@ -447,6 +463,7 @@ fn String Parser.about(&self, Symbol* symbol)
 		case TYPE:
 			TypeInfo* info = symbol.type.info();
 			String size = string::tformat("size %d, alignment %d", symbol.size, symbol.align);
+			if (!symbol.token) return code_block(name, string::tformat("built-in type, %s", size));
 			if (info.enumeration) return code_block(string::tformat("enum %s %s", symbol.type.base().label(), name), size);
 			switch (info.kind)
 			{
@@ -561,4 +578,148 @@ fn String hover(Options* options, Object* params)
 		if (doc.len) text = string::tformat("%s\n\n---\n\n%s", text, doc);
 	}
 	return string::tformat(`{"contents":{"kind":"markdown","value":%s},"range":%s}`, json_string(text), range_json(found.use));
+}
+
+// Set by the server during the compilation that looks for the completions at this place.
+Cursor* completion_point;
+List{String} completions;
+bool completed;
+
+fn String completion(Options* options, Object* params)
+{
+	Cursor cursor = cursor_of(params);
+	completion_point = &cursor;
+	completions.tinit();
+	completed = false;
+	compile_quietly(options, cursor.file);
+	completion_point = null;
+	return string::tformat("[%s]", string::join(tmem, completions.array_view(), ","));
+}
+
+<*
+ Called for each word that the parser reads from a file. The word under the cursor, or else the first one
+ after it, is where the completions are taken: the names visible there are those of the parser then.
+*>
+fn void Parser.notice(&self, Token* token)
+{
+	Cursor* at = completion_point;
+	if (completed || token.loc.file != at.file) return;
+	Loc loc = token.loc;
+	bool under = loc.line == at.line && loc.col <= at.col && at.col <= loc.col + loc.len;
+	if (!under && (loc.line < at.line || (loc.line == at.line && loc.col < at.col))) return;
+	completed = true;
+	if (token.kind == STR) return;
+	self.complete(under ? token.text[:at.col - loc.col] : "", { at.file, at.line, under ? loc.col : at.col, 0 });
+}
+
+<*
+ At the end of the file, when the cursor is after the last word.
+*>
+fn void Parser.notice_end(&self)
+{
+	if (completed) return;
+	completed = true;
+	Cursor* at = completion_point;
+	self.complete("", { at.file, at.line, at.col, 0 });
+}
+
+<*
+ The completions of the start `typed` of a word at `place`: the enumerators after `Enum::`, the members
+ after `name.path.`, otherwise all the names, keywords and intrinsics.
+*>
+fn void Parser.complete(&self, String typed, Loc place)
+{
+	sz lead;
+	while (lead < typed.len && !typed[lead].is_alnum() && typed[lead] != '_') lead++;
+	if (try colons = typed.rindex_of("::"))
+	{
+		Symbol*? owner = self.symbols.get_ref(typed[lead:colons - lead]);
+		if (catch owner) return;
+		if (owner.kind != TYPE || !owner.type.info().enumeration) return;
+		place = edited(place, colons + 2, typed.len);
+		foreach (&field : owner.fields) offer(field.name, 20, about_field(owner, field), field.token, place);
+		return;
+	}
+	if (try dot = typed.rindex_of("."))
+	{
+		if (dot < lead) return;
+		Symbol*? owner = self.path_type(typed[lead:dot - lead]);
+		if (catch owner) return;
+		place = edited(place, dot + 1, typed.len);
+		foreach (&field : owner.fields) offer(field.name, 5, about_field(owner, field), field.token, place);
+		return;
+	}
+	place = edited(place, 0, typed.len);
+	foreach (name : self.locals.tkeys()) offer(name, 6, self.about(self.locals.get_ref(name)!!), null, place);
+	foreach (name : self.symbols.tkeys())
+	{
+		if (self.locals.has_key(name)) continue;
+		Symbol* symbol = self.symbols.get_ref(name)!!;
+		int kind;
+		switch (symbol.kind)
+		{
+			case FUNCTION: kind = 3;
+			case MACRO:    kind = 15;
+			case CONST:    kind = 21;
+			case MEMORY:   kind = 6;
+			case BINDING:  kind = 6;
+			case TYPE:     kind = symbol.type.info().enumeration ? 13 : 22;
+		}
+		offer(name, kind, self.about(symbol), symbol.token, place);
+	}
+	foreach (keyword : Keyword::values) offer(keyword.word, 14, code_block(keyword.word, "keyword"), null, place);
+	foreach (intrinsic : Intrinsic::values) offer(intrinsic.word, 24, code_block(intrinsic.word, "intrinsic"), null, place);
+}
+
+<*
+ The part of the word from byte `start` to byte `end` of `place`, which a completion replaces.
+*>
+fn Loc edited(Loc place, sz start, sz end)
+{
+	place.col += (int)start;
+	place.len = (int)(end - start);
+	return place;
+}
+
+<*
+ The struct or union reached by `name.member…`, through pointers.
+*>
+fn Symbol*? Parser.path_type(&self, String path)
+{
+	String[] parts = path.tsplit(".");
+	Symbol*? start = self.locals.get_ref(parts[0]) ?? self.symbols.get_ref(parts[0]);
+	if (catch start) return NOT_FOUND~;
+	if (!start.declared) return NOT_FOUND~;
+	DataType type = start.declared.type;
+	foreach (part : parts[1..])
+	{
+		if (type.is_typed_pointer()) type = type.pointee();
+		if (!type.has_fields()) return NOT_FOUND~;
+		Field* found;
+		foreach (&field : type.info().symbol.fields) if (field.name == part) found = field;
+		if (!found) return NOT_FOUND~;
+		type = found.type;
+	}
+	if (type.is_typed_pointer()) type = type.pointee();
+	if (!type.has_fields() || !type.info().symbol) return NOT_FOUND~;
+	return type.info().symbol;
+}
+
+<*
+ Adds a completion. `definition` gives the comment that documents it.
+*>
+fn void offer(String label, int kind, String info, Token* definition, Loc place)
+{
+	// The code line of `info`, made by code_block.
+	String detail = info[10..];
+	if (try end = detail.index_of("\n```")) detail = detail[:end];
+	String doc = info;
+	// shortcut: the documentation of every name is read now, one file split per name; use completionItem/resolve if it gets slow.
+	if (definition)
+	{
+		String comment = doc_comment(definition.loc);
+		if (comment.len) doc = string::tformat("%s\n\n---\n\n%s", info, comment);
+	}
+	completions.push(string::tformat(`{"label":%s,"kind":%d,"detail":%s,"documentation":{"kind":"markdown","value":%s},"textEdit":{"range":%s,"newText":%s}}`,
+		json_string(label), kind, json_string(detail), json_string(doc), range_json(place), json_string(label)));
 }

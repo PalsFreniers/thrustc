@@ -72,6 +72,7 @@ fn Token*? Parser.next(&self)
 		if (stream.lexer)
 		{
 			Token* token = self.read(stream.lexer);
+			if (token && completion_point) self.notice(token);
 			if (token) return self.track(token);
 			self.finish_file(stream.lexer);
 		}

@@ -1,0 +1,5 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt", "languageId": "thrust", "version": 1, "text": "enum uint8 Color RED GREEN end\nfn add int a int b -> int as a b + end\nfn main -> int as\n  1 2 let int value int other in\n    va\n  end\n  3 let int inner in inner end\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/completion.thrt"}, "position": {"line": 4, "character": 6}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

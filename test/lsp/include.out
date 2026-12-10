@@ -1,4 +1,4 @@
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/main.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/part.thrt","diagnostics":[{"range":{"start":{"line":0,"character":20},"end":{"line":0,"character":24}},"severity":1,"source":"thrust","message":"unknown word `nope`","code":"E0301","relatedInformation":[{"location":{"uri":"$URI/test/lsp/main.thrt","range":{"start":{"line":0,"character":6},"end":{"line":0,"character":14}}},"message":"expanded from `./part`"}]}]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/lsp/part.thrt","diagnostics":[]}}

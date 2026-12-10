@@ -1,4 +1,4 @@
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/def.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","id":10,"result":{"uri":"file:///virtual/def.thrt","range":{"start":{"line":5,"character":3},"end":{"line":5,"character":6}}}}
 {"jsonrpc":"2.0","id":11,"result":{"uri":"file:///virtual/def.thrt","range":{"start":{"line":4,"character":7},"end":{"line":4,"character":12}}}}
