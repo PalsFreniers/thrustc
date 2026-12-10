@@ -1,0 +1,4 @@
+// The root file of an executable, whose `main` is not the entry of the tests.
+addin "main"
+
+test "main returns 0" assert "main returns 0" main 0 = end end

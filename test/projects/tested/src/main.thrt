@@ -1,0 +1,4 @@
+addin "std"
+addin "./numbers"
+
+fn main -> int as 3 numbers::double dump 0 end

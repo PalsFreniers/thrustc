@@ -84,6 +84,7 @@ The commands look for `project.thrt` in the current directory, then in the direc
 | `thrust build [target]` | Builds every target, in the order of the file, or only one. |
 | `thrust run [target] [-- <args>]` | Builds the executable and runs it with the arguments after `--`. Without a name, the project must have only one executable. |
 | `thrust clean` | Removes the `build` directory of the project. |
+| `thrust test [filter]` | Builds the files of `tests/` and runs their tests, see [Tests](tests). |
 | `thrust update [dependency]` | Checks out the git dependencies again, or one of them, and writes their commits to `project.lock`. |
 
 `-s` makes them silent. By default, the targets are built in the debug profile, into `build/debug`: without optimisation, with the debug information of `-debug`. `--release` builds them into `build/release`, at the level of `optimize`, `-O3` by default, without the debug information. The global options, such as `-I` and `-D`, apply too: `thrust -D TRACE build`.

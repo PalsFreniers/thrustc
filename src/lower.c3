@@ -217,6 +217,8 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case TRY_RETURN:    self.try_return(op);
 		case TRY_VALUE:     self.try_value(op);
 		case UNWRAP:        self.unwrap(op);
+		case ASSERT_OPEN:   self.asserts.push(stack.len());
+		case ASSERT_CHECK:  self.assertion(op);
 		default:            break;
 	}
 }

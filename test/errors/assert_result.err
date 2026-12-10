@@ -1,0 +1,17 @@
+[ERROR E0810] test/errors/assert_result.thrt:1:15 => the block of `assert` must leave one `bool`, but it leaves an `int`
+    1 | test "an int" assert "not a bool" 1 2 + end end
+      |               ^~~~~~
+[NOTE] test/errors/assert_result.thrt:1:41 => the block ends here
+[HELP] compare the values to get a `bool`, for example `a b =`
+[ERROR E0810] test/errors/assert_result.thrt:2:19 => the block of `assert` must leave one `bool`, but it leaves 2 values
+    2 | test "two values" assert "two" true true end end
+      |                   ^~~~~~
+[NOTE] test/errors/assert_result.thrt:2:42 => the block ends here
+[HELP] compare the values to get a `bool`, for example `a b =`
+[ERROR E0810] test/errors/assert_result.thrt:3:18 => the block of `assert` must leave one `bool`, but it takes 1 value from below it
+    3 | test "nothing" 1 assert "nothing left" _ end _ end
+      |                  ^~~~~~
+[NOTE] test/errors/assert_result.thrt:3:42 => the block ends here
+[HELP] compare the values to get a `bool`, for example `a b =`
+aborting due to 3 previous errors
+For more information about this error, try `thrust --explain E0810`.

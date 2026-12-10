@@ -47,6 +47,7 @@ fn Run diagnose(String name, String source)
 		foreach (i, word : words)
 		{
 			if (word == "--unsafe-arrays") environment.push(string::tformat("%s=1", UNSAFE_VARIABLE));
+			if (word == "--tests") environment.push(string::tformat("%s=1", TESTS_VARIABLE));
 			if (word == "--target" && i + 1 < words.len) environment.push(string::tformat("%s=%s", TARGET_VARIABLE, words[i + 1]));
 		}
 	}

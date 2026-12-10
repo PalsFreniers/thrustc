@@ -1,0 +1,4 @@
+test "an int" assert "not a bool" 1 2 + end end
+test "two values" assert "two" true true end end
+test "nothing" 1 assert "nothing left" _ end _ end
+test "fine" assert "fine" 1 1 = end end

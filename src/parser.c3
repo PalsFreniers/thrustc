@@ -122,6 +122,7 @@ struct Parser
 	HashMap{String, bool}   defines;
 	HashMap{String, bool}   multiple;
 	HashMap{String, Package*} packages; // The dependency that each file comes from, by its path.
+	bool                      tested;   // The runner of `thrust test` was added.
 	Pending                 pending;
 	Evaluation*             evaluation;
 	List{sz}                blocks;
@@ -220,6 +221,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 			help("close it with `end`, every block ends with one");
 			abort_compilation();
 		}
+		if (!instancing && options.tests.len && !parser.tested) parser.test_runner();
 		instancing = true;
 	}
 	while (parser.next_instance());
@@ -232,7 +234,7 @@ fn bool only_top_level(Keyword keyword)
 	switch (keyword)
 	{
 		case MACRO: case CONST: case STRUCT: case UNION: case ENUM: case TYPE: case ALIAS: case FUNCTION: case EXTERN: case OPERATOR:
-		case NAMESPACE: case USE: case PRIVATE: return true;
+		case NAMESPACE: case USE: case PRIVATE: case TEST: return true;
 		default: return false;
 	}
 }
@@ -568,6 +570,8 @@ fn void Parser.keyword(&self, Token* token)
 		case PRIVATE:  self.private_declaration(token);
 		case DEFER:    self.deferral(token);
 		case TRY:      self.try_word(token);
+		case TEST:     self.test_block(token);
+		case ASSERTION: self.assertion(token);
 		case UNWRAP:
 			if (!self.current) self.function_only(token);
 			self.program.ops.push({ .kind = UNWRAP, .token = token });
@@ -699,6 +703,9 @@ fn void Parser.end(&self, Token* token)
 			self.locals.clear();
 			self.emit(RETURN, token);
 			function.last = self.here() - 1;
+		case ASSERT_OPEN:
+			self.emit(ASSERT_CHECK, token, block);
+			self.program.ops[self.here() - 1].text = open.text;
 		case ELSE:
 			self.patch_chain(block, target);
 			self.emit(END, token, target);

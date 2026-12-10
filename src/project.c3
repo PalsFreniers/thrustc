@@ -1,5 +1,5 @@
 module thrust;
-import std::io, std::io::file, std::io::path, std::os::env, std::os::process, std::collections;
+import std::io, std::io::file, std::io::path, std::os::env, std::os::process, std::collections, std::sort;
 
 const String PROJECT_FILE = "project.thrt";
 
@@ -326,7 +326,8 @@ fn int Project.compile(&self, Build* build, Options* global, String[] library, b
 
 <*
  `thrust build [--release] [-s] [target]`, `thrust run [--release] [-s] [target] [-- args]`,
- `thrust clean [-s]` and `thrust update [-s] [dependency]`, for the project of the current directory.
+ `thrust clean [-s]`, `thrust update [-s] [dependency]` and `thrust test [--release] [-s] [filter]`, for the
+ project of the current directory.
 *>
 fn int project_command(String command, Options* options, String[] library, String[] args)
 {
@@ -363,6 +364,8 @@ fn int project_command(String command, Options* options, String[] library, Strin
 		case "update":
 			project.package(options, library, name.len ? name : "*");
 			return 0;
+		case "test":
+			return project.test(options, library, release, name);
 		case "build":
 			if (name.len) return project.compile(project.named(name), options, library, release, {});
 			foreach (&build : project.builds) project.compile(build, options, library, release, {});
@@ -373,6 +376,78 @@ fn int project_command(String command, Options* options, String[] library, Strin
 			options.run = true;
 			return project.compile(build, options, library, release, program_args);
 	}
+}
+
+<*
+ `thrust test`: builds each file of `tests/` with the directories of the targets, then runs each of its
+ tests whose name contains `filter` in a process of its own.
+*>
+fn int Project.test(&self, Options* global, String[] library, bool release, String filter)
+{
+	String directory = self.path("tests");
+	if (!file::is_dir(directory)) die("the project has no `tests` directory: `thrust test` runs the `test` blocks of its files");
+	List{String} files;
+	files.tinit();
+	foreach (entry : path::ls(tmem, path::tnew(directory)!!)!!)
+	{
+		String name = entry.basename();
+		if (name.ends_with(".thrt") && file::is_file(string::tformat("%s/%s", directory, name))) files.push(name);
+	}
+	quicksort(files.array_view(), fn int(String a, String b) => a.compare_to(b));
+	// The files of `tests/` reach those of every target.
+	Build build = { .kind = "executable" };
+	foreach (&target : self.builds)
+	{
+		build.includes.push_all(target.includes.array_view());
+		build.includes.push(self.main(target).path_tdirname()!!);
+	}
+	int passed;
+	int failed;
+	foreach (file : files)
+	{
+		String stem = file[:file.len - 5];
+		build.name = mem::tnew(Token, { .text = stem });
+		build.main = string::tformat("tests/%s", file);
+		build.output = string::tformat("tests/%s", stem);
+		Options options = self.options(&build, global, library, release);
+		(void)path::mkdir(options.output.path_tdirname()!!, true);
+		options.entry = "__tests";
+		options.entry_set = true;
+		options.tests = canonical_path(directory);
+		options.silent = true;
+		List{String} names;
+		names.tinit();
+		options.test_names = &names;
+		compile(&options, self.main(&build), {});
+		foreach (i, name : names)
+		{
+			if (!name.contains(filter)) continue;
+			Process process = process::spawn({ options.output, string::tformat("%d", i) }, SpawnOptions.INHERIT_ENV | SpawnOptions.STDERR_TO_STDOUT, out: process::CAPTURE)!!;
+			DString output;
+			output.tinit();
+			char[4096] buffer;
+			while (true)
+			{
+				sz read = process.read_stdout(&buffer, buffer.len) ?? 0;
+				if (!read) break;
+				output.append((String)buffer[:read]);
+			}
+			int code = process.join() ?? -1;
+			(void)process.destroy();
+			if (code == 0)
+			{
+				passed++;
+				if (!global.silent) io::printfn("test tests/%s: %s ... ok", file, name);
+				continue;
+			}
+			failed++;
+			io::printfn("test tests/%s: %s ... FAILED", file, name);
+			io::print(output.str_view());
+			if (code != 102) io::printfn("exit code %d", code);
+		}
+	}
+	io::printfn("%d passed, %d failed", passed, failed);
+	return failed ? 1 : 0;
 }
 
 fn Build* Project.named(&self, String name)

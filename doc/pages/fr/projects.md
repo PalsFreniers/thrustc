@@ -84,6 +84,7 @@ Les commandes cherchent `project.thrt` dans le dossier courant, puis dans les do
 | `thrust build [cible]` | Construit toutes les cibles, dans l'ordre du fichier, ou une seule. |
 | `thrust run [cible] [-- <args>]` | Construit l'exécutable et le lance avec les arguments après `--`. Sans nom, le projet ne doit avoir qu'un exécutable. |
 | `thrust clean` | Supprime le dossier `build` du projet. |
+| `thrust test [filtre]` | Construit les fichiers de `tests/` et lance leurs tests, voir [Tests](tests). |
 | `thrust update [dépendance]` | Reprend les dépendances git, ou l'une d'elles, et écrit leurs commits dans `project.lock`. |
 
 `-s` les rend silencieuses. Par défaut, les cibles sont construites dans le profil debug, dans `build/debug` : sans optimisation, avec les informations de débogage de `-debug`. `--release` les construit dans `build/release`, au niveau de `optimize`, `-O3` par défaut, sans les informations de débogage. Les options globales, comme `-I` et `-D`, s'appliquent aussi : `thrust -D TRACE build`.

@@ -1,0 +1,13 @@
+addin "std"
+addin "numbers"
+
+test "double" assert "2 doubled is 4" 2 numbers::double 4 = end end
+
+test "several asserts"
+  assert "zero" 0 numbers::double 0 = end
+  "printed by a test that fails\n" puts
+  assert "wrong on purpose" 1 numbers::double 3 = end
+end
+
+// exit_group of x64, the host of the tests of the compiler.
+test "exit code" 7 231 call1 _ end

@@ -1,0 +1,4 @@
+// `test` belongs to the files of `tests/`, which `thrust test` builds.
+test "outside" end
+
+fn main -> int as 0 end

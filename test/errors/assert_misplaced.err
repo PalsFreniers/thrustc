@@ -1,0 +1,6 @@
+[ERROR E0205] test/errors/assert_misplaced.thrt:2:3 => `assert` is only allowed in a `test` block
+    2 |   assert "not in a test" 1 1 = end
+      |   ^~~~~~
+[HELP] check the value in a `test` block of a file of `tests/`, or with `static_assert` at compile time
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0205`.

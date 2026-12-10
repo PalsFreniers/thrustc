@@ -307,6 +307,8 @@ enum Keyword : char (String word)
 	DEFER    { "defer" },
 	TRY      { "try" },
 	UNWRAP   { "unwrap" },
+	TEST     { "test" },
+	ASSERTION { "assert" },
 }
 
 enum TokenKind : char (String label)

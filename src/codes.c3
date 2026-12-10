@@ -124,6 +124,7 @@ enum Code : ushort (String id)
 	NO_TYPE                { "E0807" },
 	LATE_TYPE              { "E0808" },
 	DIVISION_BY_ZERO       { "E0809" },
+	ASSERT_RESULT          { "E0810" },
 	// Program and targets: doc/pages/*/errors/program.md
 	NO_ENTRY               { "E0901" },
 	ENTRY_SIGNATURE        { "E0902" },

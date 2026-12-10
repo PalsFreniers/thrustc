@@ -1,0 +1,6 @@
+[ERROR E0205] test/errors/test_misplaced.thrt:2:1 => `test` is only allowed in the files of the `tests` directory of a project
+    2 | test "outside" end
+      | ^~~~
+[HELP] move the test to a file of `tests/`, which `thrust test` builds and runs
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0205`.

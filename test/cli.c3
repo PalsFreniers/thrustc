@@ -220,3 +220,28 @@ fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
 	test::eq(thrust({ "run", "-s" }, app).out, "3\n");
 	test::@check(file::is_dir(string::tformat("%s/build/deps/math", app)), "cloned in the project");
 }
+
+fn void projects_run_their_tests() @test
+{
+	standard_library();
+	String root = string::tformat("%s/tested", PROJECTS);
+	String absolute = (String)path::tnew(root)!!.absolute(tmem)!!;
+	Run run = thrust({ "test" }, root);
+	test::eq(run.code, 1);
+	test::eq(run.out.treplace(absolute, "$ROOT"),
+		"test tests/main.thrt: main returns 0 ... ok\n"
+		"test tests/numbers.thrt: double ... ok\n"
+		"test tests/numbers.thrt: several asserts ... FAILED\n"
+		"printed by a test that fails\n"
+		"$ROOT/tests/numbers.thrt:9:3: assertion failed: wrong on purpose\n"
+		"test tests/numbers.thrt: exit code ... FAILED\n"
+		"exit code 7\n"
+		"2 passed, 2 failed\n");
+	// `-s` shows the failures only; a filter keeps the tests whose name contains it.
+	test::eq(thrust({ "test", "-s", "exit" }, root).out, "test tests/numbers.thrt: exit code ... FAILED\nexit code 7\n0 passed, 1 failed\n");
+	Run passing = thrust({ "test", "-s", "double" }, root);
+	test::eq(passing.code, 0);
+	test::eq(passing.out, "1 passed, 0 failed\n");
+	test::eq(thrust({ "clean", "-s" }, root).code, 0);
+	test::@check(thrust({ "test" }, string::tformat("%s/uses", PROJECTS)).err.contains("the project has no `tests` directory"), "no tests");
+}

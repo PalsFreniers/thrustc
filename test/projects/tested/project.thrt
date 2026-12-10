@@ -1,0 +1,4 @@
+// A project with an executable only, whose functions the files of `tests/` reach.
+project "tested" include "../../programs/lib" end
+
+executable tested main "src/main.thrt" end

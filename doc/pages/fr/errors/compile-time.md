@@ -160,6 +160,22 @@ const SIZE 64 PARTS / end
 fn main -> int as 0 end
 ```
 
+## E0810: assert sans bool
+
+Le bloc d'un `assert` laisse un `bool` au-dessus des valeurs dont il part, la condition du test. Il laisse un autre type, plusieurs valeurs ou aucune, ou prend des valeurs en dessous.
+
+```thrust
+// thrust --tests
+test "sum" assert "1 plus 2" 1 2 + end end
+```
+
+Comparez la valeur pour obtenir un `bool` :
+
+```thrust
+// thrust --tests
+test "sum" assert "1 plus 2 is 3" 1 2 + 3 = end end
+```
+
 ## W0801: noms différents d'un même type
 
 `istype` compare les types eux-mêmes : un `alias` est un autre nom du même type, donc `istype` donne `true` pour les deux noms. Utilisez `type` pour créer un type distinct.

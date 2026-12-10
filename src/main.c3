@@ -24,6 +24,8 @@ struct Options
 	List{String} include_paths;
 	List{String} link_args;
 	Package*     package;   // The dependencies of a project, for `addin "<dependency>/<file>"`.
+	String       tests;     // The `tests` directory of the project, whose files `thrust test` builds.
+	List{String}* test_names; // Filled with the names of the tests of the file.
 }
 
 struct Cli
@@ -79,6 +81,7 @@ fn void usage()
 		"    clean [-s]                       Remove the build directory of the project\n"
 		"    update [-s] [dependency]         Check out the git dependencies again, or one of them,\n"
 		"                                     and write their commits to project.lock\n"
+		"    test [--release] [-s] [filter]   Build the files of tests/ and run their tests\n"
 		"    new [lib|exe] [--no-git] [-s] <name>\n"
 		"                                     Create a project in the new directory <name>\n"
 		"    init [lib|exe] [--no-git] [-s]   Create a project in the current directory\n"
@@ -277,7 +280,7 @@ fn int command_line(String[] args)
 	String[] library = library_paths(executable_path(args[0]) ?? "", home);
 	String[] rest = cli.args[cli.pos..];
 	if (rest.len && (rest[0] == "new" || rest[0] == "init")) return create_project(rest[0], &options, rest[1..]);
-	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || rest[0] == "update" || (rest[0] == "run" && !names_a_file(rest[1..]))))
+	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || rest[0] == "update" || rest[0] == "test" || (rest[0] == "run" && !names_a_file(rest[1..]))))
 	{
 		return project_command(rest[0], &options, library, rest[1..]);
 	}

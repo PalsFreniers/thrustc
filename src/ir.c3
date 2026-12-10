@@ -60,6 +60,7 @@ struct Lowerer
 	long                    frame;
 	long                    checks;
 	List{Cell[]}            saved;
+	List{sz}                asserts; // The height of the stack at each open `assert`.
 }
 
 fn String Lowerer.tmp(&self) => string::tformat("%%t%d", self.temps++);

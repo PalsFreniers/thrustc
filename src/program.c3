@@ -48,6 +48,8 @@ enum OpKind : char (String label)
 	TRY_RETURN    { "return of try" },
 	TRY_VALUE     { "value of try" },
 	UNWRAP        { "unwrap" },
+	ASSERT_OPEN   { "assert" },
+	ASSERT_CHECK  { "end of assert" },
 }
 
 struct Variable
@@ -80,6 +82,7 @@ struct Function
 	InlineMode     inline_mode;
 	List{Variable} locals;
 	bool           failed;
+	bool           test;    // A `test` block of a file of `tests/`.
 }
 
 enum StepKind : char
@@ -137,6 +140,7 @@ struct Program
 	String          entry;
 	String          path;
 	List{String}    link_args;
+	List{Function*} tests;
 }
 
 fn Function* Program.find(&self, String name)

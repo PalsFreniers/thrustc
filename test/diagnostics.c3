@@ -1,5 +1,5 @@
 module thrust;
-import std::os, std::os::env;
+import std::os, std::os::env, std::collections;
 
 const String ERRORS = "test/errors";
 const String SELF = "/proc/self/exe";
@@ -7,6 +7,8 @@ const String SOURCE_VARIABLE = "THRUST_DIAGNOSE";
 const String TARGET_VARIABLE = "THRUST_TARGET";
 const String DEFINE_VARIABLE = "THRUST_DEFINES";
 const String UNSAFE_VARIABLE = "THRUST_UNSAFE";
+// Compiles the source as a file of `tests/`, as `thrust test` does.
+const String TESTS_VARIABLE = "THRUST_TESTS";
 
 <*
  Compiler errors terminate the process, so the test binary relaunches itself on the
@@ -23,6 +25,11 @@ fn void diagnose_child() @init
 	options.unsafe_arrays = @ok(env::tget_var(UNSAFE_VARIABLE));
 	String defines = env::tget_var(DEFINE_VARIABLE) ?? "";
 	foreach (define : defines.tsplit(",")) if (define.len) options.defines.push(define);
+	if (@ok(env::tget_var(TESTS_VARIABLE)))
+	{
+		options.tests = canonical_path(source.path_tdirname()!!);
+		options.entry = "__tests";
+	}
 	Program program = parse_file(source, &options, target);
 	check_entry(&program, program.entry);
 	(void)generate(&program, &options, target);
@@ -30,17 +37,26 @@ fn void diagnose_child() @init
 	os::exit(0);
 }
 
-fn void expect_diagnostic(String name, int code = 1, String target = "linux-x64", bool unsafe = false)
+fn void expect_diagnostic(String name, int code = 1, String target = "linux-x64", bool unsafe = false, bool tests = false)
 {
 	String source = string::tformat("%s/%s.thrt", ERRORS, name);
-	String[] environment = { string::tformat("%s=%s", SOURCE_VARIABLE, source), string::tformat("%s=%s", TARGET_VARIABLE, target), string::tformat("%s=1", UNSAFE_VARIABLE) };
-	Run run = execute({ SELF }, unsafe ? environment : environment[:2]);
+	List{String} environment;
+	environment.tinit();
+	environment.push(string::tformat("%s=%s", SOURCE_VARIABLE, source));
+	environment.push(string::tformat("%s=%s", TARGET_VARIABLE, target));
+	if (unsafe) environment.push(string::tformat("%s=1", UNSAFE_VARIABLE));
+	if (tests) environment.push(string::tformat("%s=1", TESTS_VARIABLE));
+	Run run = execute({ SELF }, environment.array_view());
 	test::eq(run.code, code);
 	expect_err(run, string::tformat("%s/%s.err", ERRORS, name));
 }
 
 fn void unknown_word() @test => expect_diagnostic("unknown_word");
 fn void macro_expansion_trace() @test => expect_diagnostic("macro_trace");
+fn void tests_only_in_the_tests_directory() @test => expect_diagnostic("test_misplaced");
+fn void asserts_only_in_tests() @test => expect_diagnostic("assert_misplaced");
+fn void asserts_leave_one_bool() @test => expect_diagnostic("assert_result", tests: true);
+fn void tests_have_their_own_names() @test => expect_diagnostic("test_twice", tests: true);
 fn void expansion_limit() @test => expect_diagnostic("expansion_limit");
 fn void intrinsic_argument_types() @test => expect_diagnostic("intrinsic_types");
 fn void missing_arguments() @test => expect_diagnostic("missing_arguments");

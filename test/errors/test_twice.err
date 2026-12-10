@@ -1,0 +1,7 @@
+[ERROR E0307] test/errors/test_twice.thrt:2:6 => the test "same" is declared twice
+    2 | test "same" end
+      |      ^~~~~~
+[NOTE] test/errors/test_twice.thrt:1:6 => first declared here
+[HELP] give each test its own name
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0307`.
