@@ -1,0 +1,7 @@
+[ERROR E1101] $ROOT/project.phrt:1:12 => the `executable` block needs `as` after `demo`
+    1 | executable demo main "m.thrt" end
+      |            ^~~~
+[NOTE] $ROOT/project.phrt:1:17 => found a word here
+[HELP] write it as `executable demo as … end`, like a function
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1101`.

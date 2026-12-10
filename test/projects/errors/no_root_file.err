@@ -1,5 +1,5 @@
-[ERROR E1103] $ROOT/project.thrt:1:12 => the target `demo` has no root file
-    1 | executable demo end
+[ERROR E1103] $ROOT/project.phrt:1:12 => the target `demo` has no root file
+    1 | executable demo as end
       |            ^~~~
 [HELP] name it with `main`, for example `main "src/main.thrt"`
 aborting due to 1 previous error

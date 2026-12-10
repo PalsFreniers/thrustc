@@ -1,6 +1,0 @@
-dependency math path "../math" end
-
-static_library shapes
-  main "src/shapes.thrt"
-  include "vendor"
-end

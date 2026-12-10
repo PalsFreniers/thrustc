@@ -1,5 +1,5 @@
-[ERROR E0201] $ROOT/project.thrt:1:1 => the `executable` block is never closed
-    1 | executable demo main "m.thrt"
+[ERROR E0201] $ROOT/project.phrt:1:1 => the `executable` block is never closed
+    1 | executable demo as main "m.thrt"
       | ^~~~~~~~~~
 [HELP] close it with `end`, every block ends with one
 aborting due to 1 previous error

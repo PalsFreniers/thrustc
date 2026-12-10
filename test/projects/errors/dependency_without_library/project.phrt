@@ -1,0 +1,2 @@
+dependency demo as path "../../uses" end
+executable app as main "src/main.thrt" end

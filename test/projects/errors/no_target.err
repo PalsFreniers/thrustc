@@ -1,4 +1,4 @@
-[ERROR E1103] $ROOT/project.thrt:1:1 => the project has no target
-[HELP] add one, for example `executable demo main "src/main.thrt" end`
+[ERROR E1103] $ROOT/project.phrt:1:1 => the project has no target
+[HELP] add one, for example `executable demo as main "src/main.thrt" end`
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1103`.

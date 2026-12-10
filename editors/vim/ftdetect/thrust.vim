@@ -1,1 +1,1 @@
-autocmd BufRead,BufNewFile *.thrt setfiletype thrust
+autocmd BufRead,BufNewFile *.thrt,*.phrt setfiletype thrust

@@ -1,8 +1,9 @@
 addin "std"
 
 fn main -> int as
+// SHOUT is a macro of the project.
 #ifdef SHOUT
-  99 dump
+  SHOUT
 #end
   0
 end

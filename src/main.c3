@@ -23,6 +23,7 @@ struct Options
 	List{String} defines;
 	List{String} include_paths;
 	List{String} link_args;
+	List{Token*} prelude;   // The macros of a project, `define <name> … end`, read before the root file.
 	Package*     package;   // The dependencies of a project, for `addin "<dependency>/<file>"`.
 	String       tests;     // The `tests` directory of the project, whose files `thrust test` builds.
 	List{String}* test_names; // Filled with the names of the tests of the file.
@@ -80,8 +81,8 @@ fn void usage()
 		"                                     Build the executable of the project and run it\n"
 		"    clean [-s]                       Remove the build directory of the project\n"
 		"    update [-s] [dependency]         Check out the git dependencies again, or one of them,\n"
-		"                                     and write their commits to project.lock\n"
-		"    fetch [-s]                       Clone the git dependencies at the commits of project.lock\n"
+		"                                     and write their commits to lock.phrt\n"
+		"    fetch [-s]                       Clone the git dependencies at the commits of lock.phrt\n"
 		"    test [--release] [-s] [filter]   Build the files of tests/ and run their tests\n"
 		"    new [lib|exe] [--no-git] [-s] <name>\n"
 		"                                     Create a project in the new directory <name>\n"

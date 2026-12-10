@@ -1,6 +1,0 @@
-// A project that uses the library of another one, which has its own dependency.
-project "uses" include "../../programs/lib" end
-
-dependency shapes path "../shapes" end
-
-executable uses main "src/main.thrt" end

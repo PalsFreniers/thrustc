@@ -1,5 +1,5 @@
-[ERROR E1101] $ROOT/project.thrt:1:1 => `executabel` is not a block of a project
-    1 | executabel demo main "m.thrt" end
+[ERROR E1101] $ROOT/project.phrt:1:1 => `executabel` is not a block of a project
+    1 | executabel demo as main "m.thrt" end
       | ^~~~~~~~~~
 [HELP] did you mean `executable`?
 [HELP] a project has a `project` block, targets (`executable`, `static_library` and `shared_library`) and `dependency` blocks

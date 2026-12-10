@@ -1,0 +1,2 @@
+dependency gone as path "nowhere" end
+executable app as main "src/main.thrt" end

@@ -1,10 +1,10 @@
 module thrust;
 import std::io, std::io::file, std::io::path, std::os::env, std::os::process, std::collections, std::sort;
 
-const String PROJECT_FILE = "project.thrt";
+const String PROJECT_FILE = "project.phrt";
 
 <*
- A target of `project.thrt`: what one root file builds, and how. The `project` block has the same
+ A target of `project.phrt`: what one root file builds, and how. The `project` block has the same
  settings, which every target starts from.
 *>
 struct Build
@@ -17,7 +17,7 @@ struct Build
 	String       platform;
 	String       output;
 	bool         unsafe_arrays;
-	List{String} defines;
+	List{Token*} macros;   // `define <name> … end`, given to the program, words and all.
 	List{String} includes;
 	List{String} links;
 }
@@ -48,7 +48,7 @@ struct Package
 {
 	bool             is_dependency;
 	String           root;          // The root file of the library of a dependency.
-	String[]         search_paths;  // Its `include`, the directory of its root file, the standard library.
+	String[]         search_paths;  // Its `addin` directories, the directory of its root file, the standard library.
 	List{Dependency} dependencies;  // Its own only: those of a dependency are not seen by the project.
 }
 
@@ -64,10 +64,10 @@ struct Project
 }
 
 const String[] PROJECT_BLOCKS = { "project", "executable", "static_library", "shared_library", "dependency" };
-const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "define", "include", "link", "platform", "output" };
+const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "define", "addin", "link_arg", "platform", "output" };
 
 <*
- The `project.thrt` of `directory`, the current one by default, or of the closest directory above it.
+ The `project.phrt` of `directory`, the current one by default, or of the closest directory above it.
 *>
 fn String? find_project(String directory = "")
 {
@@ -87,7 +87,7 @@ fn String? find_project(String directory = "")
 }
 
 <*
- Reads `project.thrt` with the lexer and the preprocessor of the language, for the host.
+ Reads `project.phrt` with the lexer and the preprocessor of the language, for the host.
 *>
 fn Project read_project(String file, Options* options)
 {
@@ -97,7 +97,7 @@ fn Project read_project(String file, Options* options)
 	if (!project.builds.len())
 	{
 		report_at({ file, 1, 1, 0 }, PROJECT_TARGET, "the project has no target");
-		help("add one, for example `executable demo main \"src/main.thrt\" end`");
+		help("add one, for example `executable demo as main \"src/main.thrt\" end`");
 		abort_compilation();
 	}
 	return project;
@@ -135,13 +135,28 @@ fn Token* block_word(Parser* parser, Token* opener)
 	return next.kind == KEYWORD && next.keyword == END ? null : next;
 }
 
+<*
+ The `as` that starts the settings of a block, after its header `opener … name`.
+*>
+fn void expect_as(Parser* parser, Token* opener, Token* name)
+{
+	Token*? next = parser.next();
+	if (try next && next.kind == KEYWORD && next.keyword == AS) return;
+	report(name, PROJECT_BLOCK, "the `%s` block needs `as` after `%s`", opener.text, name.text);
+	if (try next) note(next.loc, "found %s here", next.kind.label);
+	help("write it as `%s %s as … end`, like a function", opener.text, name.text);
+	abort_compilation();
+}
+
 fn void Project.block(&self, Parser* parser, Token* token)
 {
 	switch (token.text)
 	{
 		case "project":
 			if (self.name.len) project_error(token, PROJECT_TARGET, "the project already has a `project` block", "write the name and the common settings of the project in one block");
-			self.name = project_value(parser, token, STR, "a string, the name of the project").str;
+			Token* name = project_value(parser, token, STR, "a string, the name of the project");
+			self.name = name.str;
+			expect_as(parser, token, name);
 			self.settings(parser, token, &self.common, true);
 		case "executable":
 		case "static_library":
@@ -156,6 +171,7 @@ fn void Project.block(&self, Parser* parser, Token* token)
 				abort_compilation();
 			}
 			Build build = { .name = name, .kind = token.text };
+			expect_as(parser, token, name);
 			self.settings(parser, token, &build, false);
 			if (!build.main.len && !self.common.main.len) project_error(name, PROJECT_TARGET, string::tformat("the target `%s` has no root file", name.text), "name it with `main`, for example `main \"src/main.thrt\"`");
 			self.builds.push(build);
@@ -181,6 +197,7 @@ fn void Project.dependency(&self, Parser* parser, Token* keyword)
 		abort_compilation();
 	}
 	DependencyBlock block = { .name = name };
+	expect_as(parser, keyword, name);
 	while (Token* word = block_word(parser, keyword))
 	{
 		switch (word.text)
@@ -232,17 +249,33 @@ fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, boo
 		switch (word.text)
 		{
 			case "version":
-				if (!common) project_error(word, PROJECT_SETTING, "`version` belongs to the `project` block", "move it to `project \"<name>\" … end`");
+				if (!common) project_error(word, PROJECT_SETTING, "`version` belongs to the `project` block", "move it to `project \"<name>\" as … end`");
 				self.version = project_value(parser, word, STR, "a string, such as \"0.1.0\"").str;
 			case "main":     build.main = project_value(parser, word, STR, "a string, the path of the root file").str;
 			case "entry":    build.entry = project_value(parser, word, WORD, "a name, the entry function").text;
-			case "include":  build.includes.push(project_value(parser, word, STR, "a string, a directory for `addin`").str);
-			case "link":     build.links.push(project_value(parser, word, STR, "a string, an argument of the linker").str);
+			case "addin":    build.includes.push(project_value(parser, word, STR, "a string, a directory where the `addin` of the program look").str);
+			case "link_arg": build.links.push(project_value(parser, word, STR, "a string, an argument of the linker").str);
 			case "output":   build.output = project_value(parser, word, STR, "a string, the name of the output").str;
 			case "unsafe_arrays": build.unsafe_arrays = true;
 			case "define":
-				Token* name = project_value(parser, word, WORD, "a name, for `#ifdef`");
-				build.defines.push(name.text);
+				// A macro of the program: its words are read now and given to the parser of each file.
+				build.macros.push(word);
+				build.macros.push(project_value(parser, word, WORD, "a name, the name of the macro"));
+				int depth = 1;
+				while (depth)
+				{
+					Token*? next = parser.next();
+					if (catch next)
+					{
+						report(word, UNCLOSED_BLOCK, "the `define` block is never closed");
+						help("close it with `end`, every block ends with one");
+						abort_compilation();
+					}
+					build.macros.push(next);
+					if (next.kind != KEYWORD) continue;
+					if (next.keyword == END) depth--;
+					if (opens_block(next.keyword)) depth++;
+				}
 			case "platform":
 				Token* platform = project_value(parser, word, STR, "a string, a target of `--target-list`");
 				if (!find_target(platform.str)) project_error(platform, PROJECT_SETTING, string::tformat("unknown platform `%s`", platform.str), "see `thrust --target-list`");
@@ -260,7 +293,7 @@ fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, boo
 			default:
 				report(word, PROJECT_SETTING, "`%s` is not a setting of %s", word.text, common ? "the project" : "a target");
 				suggest(word.text, PROJECT_SETTINGS);
-				help("the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `include`, `link`, `platform` and `output`%s", common ? ", and `version` for the project" : "");
+				help("the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `addin`, `link_arg`, `platform` and `output`%s", common ? ", and `version` for the project" : "");
 				abort_compilation();
 		}
 	}
@@ -282,9 +315,11 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 	Options options = *global;
 	options.include_paths = {};
 	options.defines = {};
+	options.prelude = {};
 	options.link_args = {};
 	options.include_paths.tinit();
 	options.defines.tinit();
+	options.prelude.tinit();
 	options.link_args.tinit();
 	options.include_paths.push_all(global.include_paths.array_view());
 	options.defines.push_all(global.defines.array_view());
@@ -305,7 +340,7 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 		if (part.platform.len) options.target = part.platform;
 		if (part.unsafe_arrays) options.unsafe_arrays = true;
 		foreach (include : part.includes) options.include_paths.push(self.path(include));
-		options.defines.push_all(part.defines.array_view());
+		options.prelude.push_all(part.macros.array_view());
 		options.link_args.push_all(part.links.array_view());
 	}
 	// The directory of the root file, then the standard library.
@@ -553,7 +588,7 @@ fn int create_project(String command, Options* options, String[] args)
 	String source = library ? string::tformat("src/%s.thrt", name) : "src/main.thrt";
 	path::mkdir(string::tformat("%s/src", directory), true)!!;
 	String kind = library ? "static_library" : "executable";
-	file::save(string::tformat("%s/%s", directory, PROJECT_FILE), (char[])string::tformat("project \"%s\" version \"0.1.0\" end\n\n%s %s\n  main \"%s\"\nend\n", name, kind, name, source))!!;
+	file::save(string::tformat("%s/%s", directory, PROJECT_FILE), (char[])string::tformat("project \"%s\" as version \"0.1.0\" end\n\n%s %s as\n  main \"%s\"\nend\n", name, kind, name, source))!!;
 	String code = library
 		? string::tformat("// The library %s: its names are in its namespace, such as `%s::add`.\nnamespace %s\n  fn add int a int b -> int as a b + end\nend\n", name, name, name)
 		: string::tformat("// The program %s: `thrust run` builds it and runs `main`.\nfn main -> int as\n  0\nend\n", name);
@@ -571,10 +606,10 @@ fn int create_project(String command, Options* options, String[] args)
 	return 0;
 }
 
-const String LOCK_FILE = "project.lock";
+const String LOCK_FILE = "lock.phrt";
 
 <*
- A block of `project.lock`: the commit a git dependency was checked out at, and what it was asked for.
+ A block of `lock.phrt`: the commit a git dependency was checked out at, and what it was asked for.
 *>
 struct Locked
 {
@@ -594,7 +629,7 @@ fn bool Locked.matches(&self, DependencyBlock* block)
 
 <*
  The dependencies of a project and of its dependencies, each read once; the git ones are cloned in
- `build/deps` of the project, at the commits of its `project.lock`.
+ `build/deps` of the project, at the commits of its `lock.phrt`.
 *>
 struct Resolver
 {
@@ -634,7 +669,7 @@ fn Package* Project.package(&self, Options* options, String[] library, String up
 	// shortcut: urls are written without escapes, a `"` in one breaks the file; escape them if that happens.
 	foreach (&entry : resolver.lock)
 	{
-		text.appendf("\nlocked %s\n  git \"%s\"\n", entry.name, entry.url);
+		text.appendf("\nlocked %s as\n  git \"%s\"\n", entry.name, entry.url);
 		if (entry.kind.len) text.appendf("  %s \"%s\"\n", entry.kind, entry.revision);
 		text.appendf("  commit \"%s\"\nend\n", entry.commit);
 	}
@@ -652,7 +687,9 @@ fn HashMap{String, Locked} read_lock(String file, Options* options)
 	while (try token = parser.next())
 	{
 		if (token.text != "locked") project_error(token, PROJECT_BLOCK, string::tformat("`%s` is not a block of `%s`", token.text, LOCK_FILE), string::tformat("thrust writes `%s`: remove it and build again", LOCK_FILE));
-		Locked entry = { .name = project_value(parser, token, WORD, "a name, the name of the dependency").text };
+		Token* name = project_value(parser, token, WORD, "a name, the name of the dependency");
+		expect_as(parser, token, name);
+		Locked entry = { .name = name.text };
 		while (Token* word = block_word(parser, token))
 		{
 			String value = project_value(parser, word, STR, "a string").str;
@@ -695,7 +732,7 @@ fn void Project.add_dependencies(&self, Package* package, Resolver* resolver)
 }
 
 <*
- The directory of the clone of a git dependency, checked out at the commit of `project.lock`, or at the
+ The directory of the clone of a git dependency, checked out at the commit of `lock.phrt`, or at the
  one its tag, branch or commit names when the lock has none for it.
 *>
 fn String Resolver.fetch(&self, DependencyBlock* block)

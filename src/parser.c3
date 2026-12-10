@@ -202,6 +202,8 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	method_parser = parser;
 	parser.included.push(canonical_path(path));
 	parser.push_file(path, source);
+	// Read before the file.
+	if (options.prelude.len()) parser.push_buffer(options.prelude.array_view());
 	JmpBuf point;
 	recovery = &point;
 	bool instancing;

@@ -12,7 +12,7 @@
     "languages": [{
       "id": "thrust",
       "aliases": ["thrust"],
-      "extensions": [".thrt"],
+      "extensions": [".thrt", ".phrt"],
       "configuration": "./language-configuration.json"
     }],
     "grammars": [{

@@ -1,7 +1,7 @@
-[ERROR E1104] $ROOT/project.thrt:2:12 => the dependency `shapes` is already declared
-    2 | dependency shapes path "../../math" end
+[ERROR E1104] $ROOT/project.phrt:2:12 => the dependency `shapes` is already declared
+    2 | dependency shapes as path "../../math" end
       |            ^~~~~~
-[NOTE] $ROOT/project.thrt:1:12 => first declared here
+[NOTE] $ROOT/project.phrt:1:12 => first declared here
 [HELP] declare every dependency once
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1104`.

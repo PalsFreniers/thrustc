@@ -1,5 +1,5 @@
-[ERROR E1104] $ROOT/project.thrt:1:12 => the dependency `shapes` has no `path` and no `git`
-    1 | dependency shapes end
+[ERROR E1104] $ROOT/project.phrt:1:12 => the dependency `shapes` has no `path` and no `git`
+    1 | dependency shapes as end
       |            ^~~~~~
 [HELP] give the directory of its project, for example `path "../shapes"`, or the url of its repository, `git "https://…"`
 aborting due to 1 previous error

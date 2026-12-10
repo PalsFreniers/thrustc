@@ -1,33 +1,33 @@
 # Project errors
 
-The errors of `project.thrt`, see [Projects](projects).
+The errors of `project.phrt`, see [Projects](projects).
 
 ## E1101: unknown block
 
-`project.thrt` is made of a `project` block and of targets: `executable`, `static_library` and `shared_library`.
+`project.phrt` is made of a `project` block, of targets: `executable`, `static_library` and `shared_library`, and of `dependency` blocks, each written `<block> <name> as … end`.
 
 ```thrust
-executabel demo main "main.thrt" end
+executabel demo as main "main.thrt" end
 ```
 
 Name a block that exists:
 
 ```thrust
-executable demo main "main.thrt" end
+executable demo as main "main.thrt" end
 ```
 
 ## E1102: wrong setting
 
-Each block takes the settings `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `include`, `link`, `platform` and `output`, and the `project` block also `version`. Each setting takes a value of its kind: a string for a path, a name for `entry` and `define`.
+Each block takes the settings `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `addin`, `link_arg`, `platform` and `output`, and the `project` block also `version`. Each setting takes a value of its kind: a string for a path, a name for `entry`, a name and words up to `end` for `define`.
 
 ```thrust
-executable demo main main.thrt end
+executable demo as main main.thrt end
 ```
 
 Write the path as a string:
 
 ```thrust
-executable demo main "main.thrt" end
+executable demo as main "main.thrt" end
 ```
 
 ## E1103: target without its root file, or twice
@@ -35,13 +35,13 @@ executable demo main "main.thrt" end
 Every target has a name of its own and a root file, `main`, which its compilation starts from; a project has at least one target.
 
 ```thrust
-executable demo end
+executable demo as end
 ```
 
 Name the root file:
 
 ```thrust
-executable demo main "main.thrt" end
+executable demo as main "main.thrt" end
 ```
 
 ## E1104: wrong dependency
@@ -49,12 +49,12 @@ executable demo main "main.thrt" end
 A dependency names the directory of another project with `path`, or its git repository with `git` and at most one `tag`, `branch` or `commit`, once, and that project has one library, `static_library` or `shared_library`: `addin "<dependency>/<file>"` looks in the directory of its root file. Two projects cannot depend on each other, and two git dependencies with one name come from one url, at one revision. The repository must be cloned, and have the revision.
 
 ```thrust
-dependency shapes end
-executable demo main "main.thrt" end
+dependency shapes as end
+executable demo as main "main.thrt" end
 ```
 
 Give the directory of its project, such as `path "../shapes"`, or remove it:
 
 ```thrust
-executable demo main "main.thrt" end
+executable demo as main "main.thrt" end
 ```

@@ -1,0 +1,1 @@
+executable demo as main "m.thrt" platform "mars" end

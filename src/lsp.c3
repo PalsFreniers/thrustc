@@ -267,7 +267,7 @@ fn void check_document(Options* options, OutStream output, String uri)
 	}
 	foreach (diagnostic : project_diagnostics)
 	{
-		// The compilation forgot the text of `project.thrt`, which places them.
+		// The compilation forgot the text of `project.phrt`, which places them.
 		if (diagnostic.loc.file.len && !sources.has_key(diagnostic.loc.file)) sources.set(diagnostic.loc.file, read_source(diagnostic.loc.file));
 		diagnostics.push(diagnostic);
 	}
@@ -872,7 +872,7 @@ fn void Parser.complete_include(&self, Token* name)
 const String[] DEPENDENCY_SETTINGS = { "path", "git", "tag", "branch", "commit" };
 
 <*
- The completions in `project.thrt`: the blocks outside of one, the settings inside.
+ The completions in `project.phrt`: the blocks outside of one, the settings inside.
 *>
 fn String project_completion(Cursor cursor)
 {
@@ -894,11 +894,21 @@ fn String project_completion(Cursor cursor)
 	String typed = before.len() > 1 && !before.str_view()[before.len() - 2].is_space() && words.len ? words[^1] : "";
 	if (typed.len) words = words[:^1];
 	String block;
+	// The blocks of the code of a `define`, whose `end` do not close the block of the project.
+	int nested;
 	foreach (word : words)
 	{
-		if (word == "end") block = "";
+		Keyword? keyword = find_keyword(word);
+		if (word == "end")
+		{
+			if (!nested) block = "";
+			if (nested) nested--;
+			continue;
+		}
+		if (block.len && @ok(keyword) && opens_block(keyword!!)) nested++;
 		if (!block.len && array::contains(PROJECT_BLOCKS, word)) block = word;
 	}
+	if (nested) return "[]";
 	completions.tinit();
 	String previous = words.len ? words[^1] : "";
 	// After a word that takes a value.

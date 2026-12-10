@@ -1,7 +1,7 @@
-[ERROR E1103] $ROOT/project.thrt:2:12 => the target `demo` is already defined
-    2 | executable demo main "n.thrt" end
+[ERROR E1103] $ROOT/project.phrt:2:12 => the target `demo` is already defined
+    2 | executable demo as main "n.thrt" end
       |            ^~~~
-[NOTE] $ROOT/project.thrt:1:12 => first defined here
+[NOTE] $ROOT/project.phrt:1:12 => first defined here
 [HELP] give every target its own name
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1103`.

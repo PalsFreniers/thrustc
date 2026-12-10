@@ -1,1 +1,0 @@
-executable demo main "m.thrt" optimise 2 end

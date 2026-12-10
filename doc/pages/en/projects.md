@@ -1,32 +1,33 @@
 # Projects
 
-A project is a directory with a `project.thrt` file. It names the targets that the project builds: each one is compiled from a root file, which reaches the others with `addin`.
+A project is a directory with a `project.phrt` file. It names the targets that the project builds: each one is compiled from a root file, which reaches the others with `addin`.
 
 `thrust new demo` creates one, in the new directory `demo`; `thrust init` creates one in the current directory, named after it. Both make an executable whose `main` does nothing yet; `thrust new lib geo` makes a static library instead, with its names in `namespace geo` (`exe` is the default). They also start a git repository with a `.gitignore` for `build/`, when git is installed and the directory is not already in a repository; `--no-git` prevents it.
 
 ```text
 demo/
-  project.thrt
+  project.phrt
   src/main.thrt
   src/helper.thrt
 ```
 
 ```thrust
-project "demo" version "0.1.0"
-  include "vendor"
+project "demo" as version "0.1.0"
+  addin "vendor"
 end
 
-executable demo
+executable demo as
   main "src/main.thrt"
   optimize 2
+  define LEVEL 2 end
 end
 
-static_library shapes
+static_library shapes as
   main "src/shapes.thrt"
 end
 ```
 
-`project.thrt` is read by the lexer and the preprocessor of the language: comments and `#if OS "linux" =` work in it, with the names of the host.
+`project.phrt` is written in the syntax of the language and read by its lexer and its preprocessor: each block is `<block> <name> as … end`, like a function, comments and `#if OS "linux" =` work in it, with the names of the host.
 
 ## Blocks
 
@@ -46,47 +47,47 @@ end
 | `entry <name>` | The entry function, as `-e`. |
 | `optimize <level>` | The level of the release profile: `0` to `5`, `size`, `tiny` or `fast`. |
 | `unsafe_arrays` | As `--unsafe-arrays`. |
-| `define <name>` | As `-D<name>`. |
-| `include "<path>"` | A directory for `addin`, as `-I`. |
-| `link "<arg>"` | An argument of the linker, as `-z`. |
+| `define <name> <words> end` | A macro, as `define` in the language: the files of the target have it, as if it came before the root file. Without words, it is only seen by `#ifdef`. |
+| `addin "<path>"` | A directory where the `addin` of the files look, as `-I`. |
+| `link_arg "<arg>"` | An argument of the linker, as `-z` and `#pragma link_arg`. |
 | `platform "<target>"` | Compiles for another target, as `--target`. |
 | `output "<name>"` | The name of the output, the name of the target by default. |
 | `version "<version>"` | The version of the project, in the `project` block only. |
 
-A target takes the settings of the `project` block, then its own: the lists (`define`, `include`, `link`) add up, the others replace them.
+A target takes the settings of the `project` block, then its own: the lists (`define`, `addin`, `link_arg`) add up, the others replace them.
 
 ## Dependencies
 
 ```thrust
-dependency shapes path "../shapes" end
+dependency shapes as path "../shapes" end
 ```
 
-makes the library of another project reachable: the project in `../shapes` has one `static_library` or `shared_library`, and `addin "shapes/circle"` reads `circle.thrt` in the directory of its root file. `addin "shapes"` alone reads its root file. The files of `shapes` are compiled with the program, with the `include` of its library; the other settings are those of the project that builds.
+makes the library of another project reachable: the project in `../shapes` has one `static_library` or `shared_library`, and `addin "shapes/circle"` reads `circle.thrt` in the directory of its root file. `addin "shapes"` alone reads its root file. The files of `shapes` are compiled with the program, with the `addin` directories of its library; the other settings are those of the project that builds.
 
 Each project sees its own dependencies only: when `shapes` depends on `math`, the files of `shapes` reach `math`, but the project must declare `math` too to use it.
 
 ### Git dependencies
 
 ```thrust
-dependency json git "https://example.com/json.git" tag "v1.0" end
+dependency json as git "https://example.com/json.git" tag "v1.0" end
 ```
 
-takes the project from a git repository, at a `tag`, a `branch` or a `commit`; without one, at its default branch. The first build clones it into `build/deps/json`, with the `git` command, and writes its commit to `project.lock`, next to `project.thrt`: keep this file with the project. The builds after it take that commit, without the network, even when the branch has moved on. `thrust update` takes the commits of the tags and branches again, and `thrust update json` only that of `json`. `thrust fetch` clones them without building, for the editor, which does not use the network.
+takes the project from a git repository, at a `tag`, a `branch` or a `commit`; without one, at its default branch. The first build clones it into `build/deps/json`, with the `git` command, and writes its commit to `lock.phrt`, next to `project.phrt`: keep this file with the project. The builds after it take that commit, without the network, even when the branch has moved on. `thrust update` takes the commits of the tags and branches again, and `thrust update json` only that of `json`. `thrust fetch` clones them without building, for the editor, which does not use the network.
 
-When `project.thrt` changes the url or the revision of a dependency, the next build takes it again, and only it. The git dependencies of the dependencies are cloned into `build/deps` of the project too, with their commits in its `project.lock`: two of them with one name must come from the same url, at the same revision. `thrust clean` removes the clones with the rest of `build`: the next build clones them again at the commits of `project.lock`.
+When `project.phrt` changes the url or the revision of a dependency, the next build takes it again, and only it. The git dependencies of the dependencies are cloned into `build/deps` of the project too, with their commits in its `lock.phrt`: two of them with one name must come from the same url, at the same revision. `thrust clean` removes the clones with the rest of `build`: the next build clones them again at the commits of `lock.phrt`.
 
 ## Commands
 
-The commands look for `project.thrt` in the current directory, then in the directories above it.
+The commands look for `project.phrt` in the current directory, then in the directories above it.
 
 | Command | Effect |
 | --- | --- |
 | `thrust build [target]` | Builds every target, in the order of the file, or only one. |
 | `thrust run [target] [-- <args>]` | Builds the executable and runs it with the arguments after `--`. Without a name, the project must have only one executable. |
 | `thrust clean` | Removes the `build` directory of the project. |
-| `thrust fetch` | Clones the git dependencies at the commits of `project.lock`, without building. |
+| `thrust fetch` | Clones the git dependencies at the commits of `lock.phrt`, without building. |
 | `thrust test [filter]` | Builds the files of `tests/` and runs their tests, see [Tests](tests). |
-| `thrust update [dependency]` | Checks out the git dependencies again, or one of them, and writes their commits to `project.lock`. |
+| `thrust update [dependency]` | Checks out the git dependencies again, or one of them, and writes their commits to `lock.phrt`. |
 
 `-s` makes them silent. By default, the targets are built in the debug profile, into `build/debug`: without optimisation, with the debug information of `-debug`. `--release` builds them into `build/release`, at the level of `optimize`, `-O3` by default, without the debug information. The global options, such as `-I` and `-D`, apply too: `thrust -D TRACE build`.
 

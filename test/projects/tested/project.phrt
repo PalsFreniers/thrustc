@@ -1,0 +1,4 @@
+// A project with an executable only, whose functions the files of `tests/` reach.
+project "tested" as addin "../../programs/lib" end
+
+executable tested as main "src/main.thrt" end

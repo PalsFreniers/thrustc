@@ -81,13 +81,13 @@ fn void explained_codes_exist_in_their_category() @test
 }
 
 <*
- The examples of the project errors are `project.thrt` files, next to a `main.thrt` that compiles.
+ The examples of the project errors are `project.phrt` files, next to a `main.thrt` that compiles.
 *>
 fn Run build_project(String name, String project)
 {
 	String directory = string::tformat("%s/%s", build_dir(), name);
 	(void)path::mkdir(directory, true);
-	file::save(string::tformat("%s/project.thrt", directory), (char[])project)!!;
+	file::save(string::tformat("%s/project.phrt", directory), (char[])project)!!;
 	file::save(string::tformat("%s/main.thrt", directory), (char[])"fn main -> int as 0 end\n")!!;
 	return thrust({ "build", "-s" }, directory);
 }

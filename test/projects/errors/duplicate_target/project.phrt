@@ -1,0 +1,2 @@
+executable demo as main "m.thrt" end
+executable demo as main "n.thrt" end

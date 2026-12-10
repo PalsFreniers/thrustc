@@ -1,4 +1,4 @@
-[ERROR E1102] $ROOT/project.thrt:6:3 => the dependency `math` already has a `tag`
+[ERROR E1102] $ROOT/project.phrt:6:3 => the dependency `math` already has a `tag`
     6 |   branch "main"
       |   ^~~~~~
 [HELP] give one of `tag`, `branch` and `commit`, or none for the default branch

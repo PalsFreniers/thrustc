@@ -1,6 +1,6 @@
-[ERROR E1102] $ROOT/project.thrt:1:40 => unknown platform `mars`
-    1 | executable demo main "m.thrt" platform "mars" end
-      |                                        ^~~~~~
+[ERROR E1102] $ROOT/project.phrt:1:43 => unknown platform `mars`
+    1 | executable demo as main "m.thrt" platform "mars" end
+      |                                           ^~~~~~
 [HELP] see `thrust --target-list`
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1102`.

@@ -1,6 +1,6 @@
-executable app main "src/main.thrt" end
+executable app as main "src/main.thrt" end
 
-dependency math
+dependency math as
   git "https://example.com/math.git"
   tag "v1.0"
   branch "main"

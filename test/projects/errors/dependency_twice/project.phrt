@@ -1,0 +1,3 @@
+dependency shapes as path "../../shapes" end
+dependency shapes as path "../../math" end
+executable app as main "src/main.thrt" end

@@ -1,2 +1,0 @@
-dependency shapes path "../../shapes" end
-executable app main "src/main.thrt" end

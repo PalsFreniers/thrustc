@@ -1,0 +1,4 @@
+// A git dependency that the editor does not clone.
+dependency json as git "https://example.com/json.git" end
+
+executable unfetched as main "src/main.thrt" end

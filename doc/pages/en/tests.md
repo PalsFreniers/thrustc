@@ -4,7 +4,7 @@
 
 ```text
 demo/
-  project.thrt
+  project.phrt
   src/main.thrt
   src/numbers.thrt
   tests/numbers.thrt

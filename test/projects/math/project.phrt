@@ -1,0 +1,1 @@
+static_library math as main "src/math.thrt" end
