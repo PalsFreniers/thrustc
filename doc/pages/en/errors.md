@@ -25,11 +25,4 @@ For more information about this error, try `thrust --explain E0101`.
 | E08xx, W08xx | [Compile time](errors/compile-time) |
 | E09xx | [Program and targets](errors/program) |
 
-## Reading a diagnostic
-
-- `[ERROR]` stops the build: no executable is produced. The compiler still reads the rest of the file to report the other errors, up to `--error-limit` errors (20 by default, 0 for no limit).
-- `[WARNING]` lets the build go on.
-- `[NOTE]` points at a place that explains the error, for example the first definition of a name.
-- `[HELP]` suggests a way to fix the error.
-
-The diagnostics are ordered by file and position. Colors are used when the output is a terminal, unless the variable `NO_COLOR` is set.
+The form of the diagnostics, their order, their colors and `--error-limit` are described in [Command line](cli#errors-and-warnings).

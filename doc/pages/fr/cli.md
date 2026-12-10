@@ -3,6 +3,7 @@
 ```text
 thrust [OPTIONS] -c [OPTIONS DE COMPILATION] <fichier> [ARGUMENTS DU PROGRAMME]
 thrust --target-list
+thrust --explain <code>
 thrust help
 ```
 
@@ -17,6 +18,8 @@ Les options de `-c` viennent **avant** le fichier : tout ce qui suit le fichier 
 | `-E <limite>` | Limite les expansions de macros et d'inclusions (1000 par défaut). |
 | `-debug` | Ajoute des informations de débogage, avec les valeurs des bindings. |
 | `--target-list` | Affiche les cibles disponibles. |
+| `--error-limit <n>` | S'arrête après `n` erreurs (20 par défaut), `0` pour aucune limite. |
+| `--explain <code>` | Affiche l'explication d'une erreur ou d'un warning, comme `E0101`, en anglais. |
 
 ## Options de compilation
 
@@ -34,6 +37,31 @@ Les options de `-c` viennent **avant** le fichier : tout ce qui suit le fichier 
 | `-z <arg>` | Donne un argument de plus à l'éditeur de liens. |
 | `-cf` | Écrit le graphe de flot de contrôle au format dot, et le convertit en SVG avec `dot` de Graphviz. |
 | `--unsafe-arrays` | Retire les vérifications de bornes des tableaux à l'exécution, voir [Structs, unions et tableaux](aggregates). |
+
+## Erreurs et warnings
+
+Le compilateur signale chaque problème trouvé, sous cette forme :
+
+```text
+[ERROR E0404] pick.thrt:1:40 => the stack differs between the branches that join here
+    1 | fn pick bool c -> int as if c go 1 end end
+      |                                        ^~~
+[NOTE] pick.thrt:1:40 => on the other path: nothing
+[NOTE] pick.thrt:1:40 => on this path: int
+[HELP] every branch must leave the same types on the stack, and an `if` without `else` must leave it unchanged
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0404`.
+```
+
+- L'étiquette donne la gravité et le code : `[ERROR E0404]`, `[WARNING W0102]`. Viennent ensuite le fichier, la ligne et la colonne, comptées à partir de 1, puis le message.
+- La ligne de code suit, avec le mot marqué par `^~~`.
+- `[NOTE]` désigne un endroit qui explique le problème, `[HELP]` propose une correction. Ils appartiennent à l'erreur au-dessus d'eux.
+- Une erreur arrête la construction : aucun exécutable n'est écrit et le code de sortie est 1. Un warning laisse la construction continuer.
+- Après une erreur, le compilateur passe à la fonction ou à la déclaration suivante et continue, pour signaler les autres erreurs. Il s'arrête après `--error-limit` erreurs, 20 par défaut.
+- Les diagnostics sont triés par fichier, dans l'ordre où les fichiers ont été lus, puis par position. La dernière ligne les compte, puis renvoie à `--explain` pour leurs codes.
+- Les couleurs sont utilisées quand la sortie est un terminal et que la variable `NO_COLOR` n'est pas définie : erreurs en rouge, warnings en jaune, notes en cyan et aides en vert.
+
+Les codes sont expliqués dans [Erreurs](errors), et par `thrust --explain <code>`. Les messages du compilateur sont en anglais.
 
 ## Cibles
 

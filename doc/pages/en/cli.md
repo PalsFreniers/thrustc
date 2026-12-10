@@ -3,6 +3,7 @@
 ```text
 thrust [OPTIONS] -c [COMPILE OPTIONS] <file> [PROGRAM ARGUMENTS]
 thrust --target-list
+thrust --explain <code>
 thrust help
 ```
 
@@ -17,6 +18,8 @@ The options of `-c` come **before** the file: everything after the file is given
 | `-E <limit>` | Limits the expansions of macros and includes (default 1000). |
 | `-debug` | Adds debug information, with the values of the bindings. |
 | `--target-list` | Prints the available targets. |
+| `--error-limit <n>` | Stops after `n` errors (default 20), `0` for no limit. |
+| `--explain <code>` | Prints the explanation of an error or a warning, such as `E0101`. |
 
 ## Compile options
 
@@ -34,6 +37,31 @@ The options of `-c` come **before** the file: everything after the file is given
 | `-z <arg>` | Gives an extra argument to the linker. |
 | `-cf` | Writes the control flow graph in the dot format, and converts it to SVG with Graphviz `dot`. |
 | `--unsafe-arrays` | Removes the bounds checks of arrays at run time, see [Structs, unions and arrays](aggregates). |
+
+## Errors and warnings
+
+The compiler reports every problem it finds, in this form:
+
+```text
+[ERROR E0404] pick.thrt:1:40 => the stack differs between the branches that join here
+    1 | fn pick bool c -> int as if c go 1 end end
+      |                                        ^~~
+[NOTE] pick.thrt:1:40 => on the other path: nothing
+[NOTE] pick.thrt:1:40 => on this path: int
+[HELP] every branch must leave the same types on the stack, and an `if` without `else` must leave it unchanged
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0404`.
+```
+
+- The label gives the severity and the code: `[ERROR E0404]`, `[WARNING W0102]`. Then come the file, the line and the column, from 1, and the message.
+- The line of the code follows, with the word marked by `^~~`.
+- `[NOTE]` points at a place that explains the problem, `[HELP]` suggests a fix. They belong to the error above them.
+- An error stops the build: no executable is written and the exit status is 1. A warning lets the build go on.
+- After an error, the compiler skips to the next function or declaration and goes on, to report the other errors. It stops after `--error-limit` errors, 20 by default.
+- The diagnostics are ordered by file, in the order the files were read, then by position. The last line counts them, then points to `--explain` for their codes.
+- Colors are used when the output is a terminal and the variable `NO_COLOR` is not set: red errors, yellow warnings, cyan notes and green helps.
+
+The codes are explained in [Errors](errors), and by `thrust --explain <code>`.
 
 ## Targets
 

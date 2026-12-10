@@ -25,11 +25,4 @@ For more information about this error, try `thrust --explain E0101`.
 | E08xx, W08xx | [Compilation](errors/compile-time) |
 | E09xx | [Programme et cibles](errors/program) |
 
-## Lire un diagnostic
-
-- `[ERROR]` arrête la construction : aucun exécutable n'est produit. Le compilateur lit quand même la suite du fichier pour signaler les autres erreurs, jusqu'à `--error-limit` erreurs (20 par défaut, 0 pour aucune limite).
-- `[WARNING]` laisse la construction continuer.
-- `[NOTE]` désigne un endroit qui explique l'erreur, par exemple la première définition d'un nom.
-- `[HELP]` propose une façon de corriger l'erreur.
-
-Les diagnostics sont triés par fichier et par position. Les couleurs sont utilisées quand la sortie est un terminal, sauf si la variable `NO_COLOR` est définie.
+La forme des diagnostics, leur ordre, leurs couleurs et `--error-limit` sont décrits dans [Ligne de commande](cli#erreurs-et-warnings).
