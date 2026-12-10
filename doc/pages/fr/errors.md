@@ -24,5 +24,6 @@ For more information about this error, try `thrust --explain E0101`.
 | E07xx | [Opérateurs et pointeurs de fonction](errors/operators) |
 | E08xx, W08xx | [Compilation](errors/compile-time) |
 | E09xx | [Programme et cibles](errors/program) |
+| E10xx | [Génériques](errors/generics) |
 
 La forme des diagnostics, leur ordre, leurs couleurs et `--error-limit` sont décrits dans [Ligne de commande](cli#erreurs-et-warnings).

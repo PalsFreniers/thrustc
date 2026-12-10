@@ -1,0 +1,62 @@
+addin "std"
+
+struct Point int x int y end
+
+alloc int numbers 4 end
+alloc uint8 bytes 3 end
+
+fn swap_if[T] ptr T a ptr T b as
+  if a , b , > go
+    a , b , a . b .
+  end
+end
+
+// A generic function that instantiates another one with its own parameter.
+fn sort[T] array T items as
+  items.len @int during dup 1 > go
+    let int last in
+      0 during dup last 1 - < go
+        let int i in at items i end at items i 1 + end swap_if[T] i 1 + end
+      end _
+      last 1 -
+    end
+  end _
+end
+
+// The same instance calls itself.
+fn factorial[T] T n -> T as
+  if n 1 @T > go n n 1 @T - factorial[T] * else 1 @T end
+end
+
+fn bigger[T] T a T b -> T as if a b > go a else b end end
+
+fn first[A,B] A a B b -> A as a end
+
+fn size[T] -> int as sizeof T end
+
+// istype is decided for each instance.
+fn describe[T] T value -> int as
+  if istype value int go 1 else 2 end
+end
+
+fn main -> int as
+  7 3 9 1 let int a int b int c int d in
+    a at numbers 0 end . b at numbers 1 end . c at numbers 2 end . d at numbers 3 end .
+  end
+  numbers sort[int]
+  numbers.range [ : : -1 ] dump dump dump dump
+  200 10 70 let int a int b int c in
+    a @uint8 at bytes 0 end . b @uint8 at bytes 1 end . c @uint8 at bytes 2 end .
+  end
+  bytes sort[uint8]
+  bytes.range [ : : -1 ] @int dump @int dump @int dump
+  5 factorial[int] dump
+  6 @uint factorial[uint] @int dump
+  2 8 addrof bigger[int] funcall dump
+  size[Point] dump
+  size[ptr(Point)] dump
+  4 true first[int,bool] dump
+  3 describe[int] dump
+  3 @uint8 describe[uint8] dump
+  0
+end

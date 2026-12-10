@@ -1,0 +1,2 @@
+fn pair[T,T] T a T b -> T T as a b end
+fn main -> int as 0 end

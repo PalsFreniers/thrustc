@@ -321,7 +321,7 @@ fn void report(Token* token, Code code, String fmt, args...)
 			note({}, "%d more expansions are not shown", hidden);
 			break;
 		}
-		note(from.loc, "expanded from `%s`", from.text);
+		note(from.loc, from.instance ? "instantiated from `%s`" : "expanded from `%s`", from.text);
 	}
 }
 

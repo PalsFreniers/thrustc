@@ -1,0 +1,11 @@
+struct Point int x int y end
+
+fn add[T] T a T b -> T as
+  a b +
+end
+
+fn main -> int as
+  1 2 add[int] _
+  1 2 3 4 add[Point] _ _
+  0
+end

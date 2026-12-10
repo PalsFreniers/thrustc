@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/generics.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","id":10,"result":{"contents":{"kind":"markdown","value":"```thrust\nfn max[int] int a int b -> int\n```\nstack: `int int -> int`"},"range":{"start":{"line":2,"character":6},"end":{"line":2,"character":9}}}}
+{"jsonrpc":"2.0","id":11,"result":null}
+{"jsonrpc":"2.0","id":12,"result":{"contents":{"kind":"markdown","value":"```thrust\nint a\n```\nbinding"},"range":{"start":{"line":0,"character":29},"end":{"line":0,"character":30}}}}
+{"jsonrpc":"2.0","id":13,"result":{"uri":"file:///virtual/generics.thrt","range":{"start":{"line":0,"character":3},"end":{"line":0,"character":6}}}}
+{"jsonrpc":"2.0","id":2,"result":null}

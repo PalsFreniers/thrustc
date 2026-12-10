@@ -293,7 +293,7 @@ fn bool Parser.accessor_sugar(&self, Token* token)
 		break;
 	}
 	String name = dot < 0 ? rest : rest[:dot];
-	Symbol*? type = self.symbols.get_ref(name);
+	Symbol*? type = self.lookup(name);
 	if (catch type) return false;
 	if (type.kind != TYPE) return false;
 	Intrinsic access = read ? LOAD_T : STORE_T;

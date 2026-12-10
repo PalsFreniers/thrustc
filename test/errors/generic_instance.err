@@ -1,0 +1,10 @@
+[ERROR E0406] test/errors/generic_instance.thrt:5:1 => function `add[Point]` must end with `int int` on the stack but ends with `int int int`
+    5 | end
+      | ^~~
+[NOTE] test/errors/generic_instance.thrt:9:11 => instantiated from `add[Point]`
+[NOTE] test/errors/generic_instance.thrt:3:4 => found `int` here
+[NOTE] test/errors/generic_instance.thrt:3:4 => found `int` here
+[NOTE] test/errors/generic_instance.thrt:4:7 => found `int` here
+[HELP] leave exactly the results on the stack before `end` or `ret`, drop the other values with `_`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0406`.

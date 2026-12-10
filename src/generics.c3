@@ -1,0 +1,361 @@
+module thrust;
+import std::collections;
+
+<*
+ `fn name[T,U] <signature> as <body> end`: the words of the function are kept, and each use with types,
+ `name[int,ptr(int)]`, compiles them again with the parameters bound to the types. Only the parameters
+ and the blocks are checked at the declaration, the rest at each instantiation.
+*>
+struct Generic
+{
+	Token*       keyword;
+	Token*       name;
+	List{Token*} parameters;
+	List{Token*} words;       // From the signature to the end of the body, without the last `end`.
+	sz           body;        // The index of the word after `as`.
+	Token*       end;
+	Pending      pending;
+	int          limit;       // The expansion limit of its file, for the instances compiled after it.
+}
+
+struct Instance
+{
+	Function*   function;
+	List{Param} params;
+	Generic*    generic;
+	Symbol*[]   arguments;
+	Token*      origin;
+}
+
+fn void Parser.generic_function(&self, Token* keyword, Token* name, Pending* pending)
+{
+	sz open = name.text.index_of_char('[')!!;
+	Token* base = self.renamed(name, name.text[:open]);
+	base.loc.len = (int)open;
+	self.check_new(base);
+	Generic* generic = mem::tnew(Generic, { .keyword = keyword, .name = base, .pending = *pending, .limit = self.expansion_limit });
+	String list = name.text[open + 1..];
+	if (!list.ends_with("]") || list.len == 1) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
+	sz start = open + 1;
+	foreach (parameter : list[:list.len - 1].tsplit(","))
+	{
+		Token* token = self.renamed(name, parameter);
+		token.loc.col += (int)start;
+		token.loc.len = (int)parameter.len;
+		start += parameter.len + 1;
+		if (!parameter.len)
+		{
+			// Point at the comma or the bracket where the name is missing.
+			token.loc.col--;
+			token.loc.len = 2;
+			bad_type_parameters(token, "a type parameter is missing in the list");
+		}
+		if (!is_identifier(parameter)) bad_type_parameters(token, string::tformat("`%s` is not a valid type parameter name", parameter));
+		foreach (other : generic.parameters)
+		{
+			if (other.text != parameter) continue;
+			report(token, DUPLICATE_TYPE_PARAMETER, "the type parameter `%s` is declared twice", parameter);
+			note(other.loc, "first declared here");
+			help("give each type parameter its own name");
+			abort_compilation();
+		}
+		Symbol* hidden = self.conflict(parameter, false, false);
+		if (hidden || @ok(find_intrinsic(parameter)) || @ok(find_keyword(parameter)))
+		{
+			report(token, TYPE_PARAMETER_CONFLICT, "the type parameter `%s` would hide %s", parameter, hidden ? string::tformat("the %s `%s`", hidden.kind.label, parameter) : "a word of the language");
+			if (hidden && hidden.token) note(hidden.token.loc, "`%s` is defined here", parameter);
+			help("choose another name for the type parameter");
+			abort_compilation();
+		}
+		generic.parameters.push(token);
+	}
+	int depth;
+	bool found;
+	while (true)
+	{
+		Token*? popped = self.next();
+		if (catch popped) unclosed_definition(base, "expected `end` at the end of the function");
+		Token* token = popped;
+		if (token.kind == KEYWORD)
+		{
+			if (token.keyword == END)
+			{
+				if (depth == 0)
+				{
+					generic.end = token;
+					break;
+				}
+				depth--;
+			}
+			else if (opens_block(token.keyword))
+			{
+				depth++;
+			}
+			else if (token.keyword == AS && depth == 0 && !found)
+			{
+				found = true;
+				generic.body = generic.words.len() + 1;
+			}
+		}
+		generic.words.push(token);
+	}
+	if (!found) fail(base, SIGNATURE_SYNTAX, "the generic function `%s` has no `as` between its signature and its body", base.text);
+	DString header;
+	header.tinit();
+	header.appendf("fn %s", name.text);
+	foreach (word : generic.words.array_view()[:generic.body - 1]) header.appendf(" %s", word.text);
+	self.symbols.set(base.text, { .kind = GENERIC, .token = base, .name = base.text, .text = header.str_view(), .deprecated = pending.deprecated });
+	self.generics.set(base.text, generic);
+}
+
+fn bool is_identifier(String text)
+{
+	if (!text.len || text[0].is_digit()) return false;
+	foreach (c : text) if (!c.is_alnum() && c != '_') return false;
+	return true;
+}
+
+fn void bad_type_parameters(Token* token, String message) @noreturn
+{
+	report(token, TYPE_PARAMETERS_SYNTAX, "%s", message);
+	help("write the parameters without spaces, for example `fn max[T] T a T b -> T as`");
+	abort_compilation();
+}
+
+<*
+ The function that a word such as `max[int]` names, instantiated the first time; not found when the word
+ is not of this form.
+*>
+fn Function*? Parser.generic_use(&self, Token* token)
+{
+	sz? open = token.text.index_of_char('[');
+	if (catch open) return NOT_FOUND~;
+	if (!open) return NOT_FOUND~;
+	String base = token.text[:open];
+	Symbol*? symbol = self.lookup(base);
+	if (catch symbol) return NOT_FOUND~;
+	if (symbol.kind != GENERIC)
+	{
+		report(token, NOT_GENERIC, "`%s` is %s %s, it takes no types", base, article(symbol.kind.label), symbol.kind.label);
+		if (symbol.token) note(symbol.token.loc, "`%s` is defined here", base);
+		help("remove `%s`", token.text[open..]);
+		abort_compilation();
+	}
+	self.deprecation(token, symbol);
+	Generic* generic = self.generics.get(base)!!;
+	String list = token.text[open + 1..];
+	if (!list.ends_with("]") || list.len == 1) bad_type_arguments(token, "the types must be between `[` and `]`, separated by commas");
+	Symbol*[] arguments = self.type_arguments(token, open + 1, list[:list.len - 1]);
+	if (arguments.len != generic.parameters.len())
+	{
+		report(token, TYPE_ARGUMENT_COUNT, "`%s` takes %d type%s but %d %s given", base, generic.parameters.len(), generic.parameters.len() == 1 ? "" : "s", arguments.len, arguments.len == 1 ? "is" : "are");
+		note(generic.name.loc, "`%s` is declared here", base);
+		help("give one type for each parameter, in order");
+		abort_compilation();
+	}
+	DString name;
+	name.tinit();
+	name.appendf("%s[", base);
+	foreach (i, argument : arguments) name.appendf(i ? ",%s" : "%s", spelled(argument.type));
+	name.append_char(']');
+	if (catch self.symbols.get_ref(name.str_view())) self.instantiate(token, generic, name.str_view(), arguments);
+	Symbol* instance = self.symbols.get_ref(name.str_view())!!;
+	// The hover shows the instance, with its types; its definition is the generic function.
+	self.refer(token, instance, 0, base.len);
+	return instance.function;
+}
+
+fn void bad_type_arguments(Token* token, String message) @noreturn
+{
+	report(token, TYPE_ARGUMENTS_SYNTAX, "%s", message);
+	help("write the types without spaces, a pointer as `ptr(T)` and an array as `array(T)`: `max[ptr(int)]`");
+	abort_compilation();
+}
+
+<*
+ The types of a list such as `int,ptr(Point)`, which starts at byte `start` of the word.
+*>
+fn Symbol*[] Parser.type_arguments(&self, Token* token, sz start, String list)
+{
+	List{Symbol*} types;
+	types.tinit();
+	sz first;
+	int depth;
+	foreach (i, c : list)
+	{
+		if (c == '(' || c == '[') depth++;
+		if (c == ')' || c == ']') depth--;
+		if (c != ',' || depth) continue;
+		types.push(self.type_argument(token, start + first, list[first:i - first]));
+		first = i + 1;
+	}
+	types.push(self.type_argument(token, start + first, list[first..]));
+	return types.array_view();
+}
+
+fn Symbol* Parser.type_argument(&self, Token* token, sz start, String text)
+{
+	if (!text.len) bad_type_arguments(token, "a type is missing in the list");
+	foreach (String constructor : { "ptr", "array" })
+	{
+		if (!text.starts_with(constructor) || text.len < constructor.len + 2 || text[constructor.len] != '(' || !text.ends_with(")")) continue;
+		Symbol* inner = self.type_argument(token, start + constructor.len + 1, text[constructor.len + 1:text.len - constructor.len - 2]);
+		return constructor == "ptr" ? self.symbol_of(pointer_to(inner.type)) : self.slice_symbol(inner);
+	}
+	if (!is_identifier(text)) bad_type_arguments(token, string::tformat("`%s` is not a type", text));
+	Symbol*? symbol = self.lookup(text);
+	if (catch symbol) self.unknown_type(token, text, " in the types");
+	self.refer(token, symbol, start, text.len);
+	if (symbol.kind != TYPE) not_a_type(token, text, symbol);
+	return symbol;
+}
+
+<*
+ A type as it is written between brackets.
+*>
+fn String spelled(DataType type)
+{
+	DString text;
+	text.tinit();
+	int open;
+	while (true)
+	{
+		if (type.is_typed_pointer())
+		{
+			text.append("ptr(");
+			type = type.pointee();
+		}
+		else if (type.info().slice)
+		{
+			text.append("array(");
+			type = type.info().pointee;
+		}
+		else
+		{
+			break;
+		}
+		open++;
+	}
+	text.append(type.label());
+	for (int i = 0; i < open; i++) text.append_char(')');
+	return text.str_view();
+}
+
+<*
+ The signature is read now, for the calls; the body after the file, see `next_instance`.
+*>
+fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Symbol*[] arguments)
+{
+	if (use.depth >= generic.limit)
+	{
+		report(use, INSTANTIATION_LIMIT, "the generic function `%s` exceeded the instantiation limit (it is nested %d times)", generic.name.text, use.depth);
+		help("a generic function that instantiates itself with new types never ends; if the depth is wanted, raise the limit with `#pragma expansion_limit` or `-E`");
+		abort_compilation();
+	}
+	Token* origin = mem::tnew(Token, *use);
+	origin.instance = true;
+	Function* function = mem::tnew(Function, {
+		.token = generic.name.expanded_from(origin), .name = name,
+		.internal = generic.pending.internal, .inline_mode = generic.pending.inline_mode,
+	});
+	Instance instance = { .function = function, .generic = generic, .arguments = arguments, .origin = origin };
+	DString header;
+	header.tinit();
+	header.appendf("fn %s", name);
+	// Inside the body of another instance: only the bindings made here are undone.
+	sz mark = self.bind(generic, arguments);
+	self.push_buffer(expanded(generic.words.array_view()[:generic.body], origin));
+	function.signature = self.signature(AS, &instance.params, function.token, &header);
+	self.unbind(mark);
+	self.symbols.set(name, { .kind = FUNCTION, .token = generic.name, .name = name, .function = function, .text = header.str_view(), .deprecated = generic.pending.deprecated });
+	self.instances.push(instance);
+}
+
+fn Token*[] expanded(Token*[] words, Token* origin)
+{
+	Token*[] copies = mem::talloc_array(Token*, words.len);
+	foreach (i, word : words) copies[i] = word.expanded_from(origin);
+	return copies;
+}
+
+<*
+ The symbol of a name. A type parameter gives the type that it is bound to: its own symbol changes with
+ each instance, so the compiler must not keep it.
+*>
+fn Symbol*? Parser.lookup(&self, String name)
+{
+	Symbol* symbol = self.symbols.get_ref(name)!;
+	return symbol.parameter ? self.symbol_of(symbol.type) : symbol;
+}
+
+<*
+ The type parameters of `generic` name the types `arguments`, until `unbind` with the returned mark.
+*>
+fn sz Parser.bind(&self, Generic* generic, Symbol*[] arguments)
+{
+	sz mark = self.bound.len();
+	foreach (i, parameter : generic.parameters)
+	{
+		Shadow shadow = { .name = parameter.text };
+		if (try previous = self.symbols.get_ref(parameter.text))
+		{
+			shadow.previous = *previous;
+			shadow.existed = true;
+		}
+		self.bound.push(shadow);
+		Symbol bound = *arguments[i];
+		bound.parameter = true;
+		self.symbols.set(parameter.text, bound);
+	}
+	return mark;
+}
+
+fn void Parser.unbind(&self, sz mark = 0)
+{
+	while (self.bound.len() > mark)
+	{
+		Shadow shadow = self.bound.pop()!!;
+		if (shadow.existed)
+		{
+			self.symbols.set(shadow.name, shadow.previous);
+		}
+		else
+		{
+			self.symbols.remove(shadow.name);
+		}
+	}
+}
+
+<*
+ Starts the body of the next instance, after the file: all the names of the program are known then.
+ Returns false when there is none left.
+*>
+fn bool Parser.next_instance(&self)
+{
+	self.unbind();
+	if (self.instanced == self.instances.len()) return false;
+	Instance* instance = &self.instances[self.instanced++];
+	Generic* generic = instance.generic;
+	self.bind(generic, instance.arguments);
+	self.start_function(generic.keyword.expanded_from(instance.origin), instance.function);
+	self.program.functions.push(instance.function);
+	self.bind_parameters(instance.function, &instance.params);
+	Token*[] body = expanded(generic.words.array_view()[generic.body..], instance.origin);
+	Token*[] words = mem::talloc_array(Token*, body.len + 1);
+	words[:body.len] = body[..];
+	words[body.len] = generic.end.expanded_from(instance.origin);
+	self.push_buffer(words);
+	return true;
+}
+
+fn void Parser.generic_without_types(&self, Token* token, Symbol* symbol) @noreturn
+{
+	Generic* generic = self.generics.get(symbol.name)!!;
+	report(token, GENERIC_WITHOUT_TYPES, "the generic function `%s` needs its types", token.text);
+	note(generic.name.loc, "`%s` is declared here", token.text);
+	DString example;
+	example.tinit();
+	foreach (i, parameter : generic.parameters) example.append(i ? ",int" : "int");
+	help("give them between brackets, for example `%s[%s]`", token.text, example.str_view());
+	abort_compilation();
+}

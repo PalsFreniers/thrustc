@@ -118,6 +118,15 @@ enum Code : ushort (String id)
 	ENTRY_SIGNATURE        { "E0902" },
 	INIT_SIGNATURE         { "E0903" },
 	LINUX_ONLY             { "E0904" },
+	// Generics: doc/pages/*/errors/generics.md
+	GENERIC_WITHOUT_TYPES  { "E1001" },
+	TYPE_ARGUMENT_COUNT    { "E1002" },
+	NOT_GENERIC            { "E1003" },
+	TYPE_ARGUMENTS_SYNTAX  { "E1004" },
+	TYPE_PARAMETERS_SYNTAX { "E1005" },
+	DUPLICATE_TYPE_PARAMETER { "E1006" },
+	TYPE_PARAMETER_CONFLICT { "E1007" },
+	INSTANTIATION_LIMIT    { "E1008" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -135,7 +144,7 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time", "program" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time", "program", "generics" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
@@ -146,6 +155,7 @@ const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/operators.md"),
 	(String)$embed("../doc/pages/en/errors/compile-time.md"),
 	(String)$embed("../doc/pages/en/errors/program.md"),
+	(String)$embed("../doc/pages/en/errors/generics.md"),
 };
 
 <*

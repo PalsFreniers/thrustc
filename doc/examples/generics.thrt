@@ -1,0 +1,25 @@
+addin "io"
+
+struct Point int x int y end
+
+fn max[T] T a T b -> T as
+  if a b > go a else b end
+end
+
+fn swap[A,B] A a B b -> B A as b a end
+
+fn reset[T] ptr T place as
+  0 @T place .T
+end
+
+fn main -> int as
+  3 7 max[int] print
+  -2 @int8 -9 @int8 max[int8] @int print
+  1 2 swap[int,int] print print
+  alloc int counter end
+  42 counter .int
+  counter reset[int]
+  counter ,int print
+  sizeof Point 0 max[uint] @int print
+  0
+end

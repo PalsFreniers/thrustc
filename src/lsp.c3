@@ -441,6 +441,8 @@ fn String Parser.about(&self, Symbol* symbol)
 	String name = symbol.token ? symbol.token.text : symbol.name;
 	switch (symbol.kind)
 	{
+		case GENERIC:
+			return code_block(symbol.text, "generic function, compiled for each list of types");
 		case FUNCTION:
 			return code_block(symbol.text.len ? symbol.text : string::tformat("fn %s", name), string::tformat("stack: `%s`", stack_effect(&symbol.function.signature)));
 		case MACRO:
@@ -633,7 +635,7 @@ fn void Parser.complete(&self, String typed, Loc place)
 	while (lead < typed.len && !typed[lead].is_alnum() && typed[lead] != '_') lead++;
 	if (try colons = typed.rindex_of("::"))
 	{
-		Symbol*? owner = self.symbols.get_ref(typed[lead:colons - lead]);
+		Symbol*? owner = self.lookup(typed[lead:colons - lead]);
 		if (catch owner) return;
 		if (owner.kind != TYPE || !owner.type.info().enumeration) return;
 		place = edited(place, colons + 2, typed.len);
@@ -654,11 +656,12 @@ fn void Parser.complete(&self, String typed, Loc place)
 	foreach (name : self.symbols.tkeys())
 	{
 		if (self.locals.has_key(name)) continue;
-		Symbol* symbol = self.symbols.get_ref(name)!!;
+		Symbol* symbol = self.lookup(name)!!;
 		int kind;
 		switch (symbol.kind)
 		{
 			case FUNCTION: kind = 3;
+			case GENERIC:  kind = 3;
 			case MACRO:    kind = 15;
 			case CONST:    kind = 21;
 			case MEMORY:   kind = 6;
@@ -687,7 +690,7 @@ fn Loc edited(Loc place, sz start, sz end)
 fn Symbol*? Parser.path_type(&self, String path)
 {
 	String[] parts = path.tsplit(".");
-	Symbol*? start = self.locals.get_ref(parts[0]) ?? self.symbols.get_ref(parts[0]);
+	Symbol*? start = self.locals.get_ref(parts[0]) ?? self.lookup(parts[0]);
 	if (catch start) return NOT_FOUND~;
 	if (!start.declared) return NOT_FOUND~;
 	DataType type = start.declared.type;

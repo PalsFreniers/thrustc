@@ -207,3 +207,7 @@ fn void the_closest_name_is_suggested() @test
 	test::@check(!@ok(closest("x", { "y", "zz" })), "a one letter word gets no suggestion");
 	test::@check(!@ok(closest("count", { "count" })), "the word itself is not a suggestion");
 }
+fn void generic_functions_need_their_types() @test => expect_diagnostic("generic_without_types");
+fn void errors_in_an_instance_show_where_it_comes_from() @test => expect_diagnostic("generic_instance");
+fn void instantiation_is_limited() @test => expect_diagnostic("generic_limit");
+fn void type_parameters_are_distinct() @test => expect_diagnostic("generic_parameters");

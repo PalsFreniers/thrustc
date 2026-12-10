@@ -92,3 +92,10 @@ Puis : --lsp.
 - Rappel : diag.c3 a un `shortcut:` (diagnostics/sources globaux en tmem, une compilation à la fois) à revoir pour le serveur.
 - Ordre : L1 serveur + diagnostics, L2 définition, L3 survol, L4 complétion, L5 éditeurs (editors/vim, editors/vscode, configs Neovim/Helix dans la doc) + doc.
 - Plugin Vim (editors/vim/) : syntaxe + ftdetect, indentation, réglages filetype (commentaires //, matchit). PAS de :make/quickfix, PAS de client LSP auto.
+
+## Chantier génériques (décidé le 2026-12-10)
+- Génériques pour fonctions + structs/unions (pas opérateurs ni alias). Monomorphisation.
+- Syntaxe crochets collés : `fn max[T] T a T b -> T as … end`, `struct Pair[A,B] A first B second end`, usage `Pair[int,float64]`, appel `1 2 max[int]` : TOUJOURS explicite (pas de déduction).
+- Arguments composés en notation des casts : `List[ptr(int)]`, `List[array(int)]`, sinon alias.
+- Vérification à chaque instanciation (pas de contraintes) ; erreurs avec note d'instanciation. Garder la place pour des traits futurs (`[T: Ordered]`) quand viendra la POO.
+- Ensuite, étapes séparées dans cet ordre : espaces de noms, mémoire dynamique + defer, méthodes, Option/Result.

@@ -1,0 +1,10 @@
+[ERROR E1008] test/errors/generic_limit.thrt:2:34 => the generic function `deep` exceeded the instantiation limit (it is nested 4 times)
+    2 | fn deep[T] T a -> T as 0 @ptr(T) deep[ptr(T)] _ a end
+      |                                  ^~~~~~~~~~~~
+[NOTE] test/errors/generic_limit.thrt:2:34 => instantiated from `deep[ptr(T)]`
+[NOTE] test/errors/generic_limit.thrt:2:34 => instantiated from `deep[ptr(T)]`
+[NOTE] test/errors/generic_limit.thrt:2:34 => instantiated from `deep[ptr(T)]`
+[NOTE] test/errors/generic_limit.thrt:3:21 => instantiated from `deep[int]`
+[HELP] a generic function that instantiates itself with new types never ends; if the depth is wanted, raise the limit with `#pragma expansion_limit` or `-E`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1008`.

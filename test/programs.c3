@@ -24,6 +24,7 @@ fn void includes_are_resolved_once() @test => expect_output("include");
 fn void istype_and_struct_bindings() @test => expect_output("istype");
 fn void typed_pointers_parameters_and_members() @test => expect_output("typed_pointers");
 fn void fixed_width_integers() @test => expect_output("integers");
+fn void generic_functions() @test => expect_output("generics");
 fn void str_and_nominal_types() @test => expect_output("strings_types");
 fn void user_defined_operators() @test => expect_output("operators");
 fn void accessor_sugar_reads_and_writes() @test => expect_output("accessors");

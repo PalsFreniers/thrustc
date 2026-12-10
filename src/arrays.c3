@@ -122,7 +122,7 @@ fn void Parser.union_type(&self, Token* keyword)
 	Token* name = self.expect(keyword, WORD, "union name");
 	self.check_new(name);
 	self.symbols.set(name.text, { .kind = TYPE, .token = name, .name = name.text, .align = 1 });
-	Symbol* type = self.symbols.get_ref(name.text)!!;
+	Symbol* type = self.lookup(name.text)!!;
 	type.type = structure_of(type, UNION);
 	type.members.push({ "", type.type, 0 });
 	long size;
@@ -475,7 +475,7 @@ fn long Parser.static_length(&self, Token* token, String text)
 fn Symbol* Parser.place(&self, String name)
 {
 	if (try local = self.locals.get_ref(name)) return local.kind == BINDING || local.kind == MEMORY ? local : null;
-	if (try global = self.symbols.get_ref(name)) return global.kind == MEMORY ? global : null;
+	if (try global = self.lookup(name)) return global.kind == MEMORY ? global : null;
 	return null;
 }
 

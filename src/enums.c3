@@ -184,7 +184,7 @@ fn Field* Parser.find_enumerator(&self, String text, Symbol** owner)
 		}
 	}
 	if (separator < 0) return null;
-	Symbol*? type = self.symbols.get_ref(text[:separator]);
+	Symbol*? type = self.lookup(text[:separator]);
 	if (catch type) return null;
 	if (type.kind != TYPE || !type.type.is_enum()) return null;
 	*owner = type;

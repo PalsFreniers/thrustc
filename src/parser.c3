@@ -11,6 +11,7 @@ enum SymbolKind : char (String label)
 	FUNCTION { "function" },
 	CONST    { "constant" },
 	TYPE     { "type" },
+	GENERIC  { "generic function" },
 }
 
 struct Member
@@ -90,6 +91,7 @@ struct Symbol
 	String         text;
 	String         deprecated;
 	bool           predefined;
+	bool           parameter;  // A type parameter of a generic, bound to a type for an instance.
 }
 
 struct Shadow
@@ -131,6 +133,10 @@ struct Parser
 	long                    frame;
 	long                    iota;
 	long                    depth;
+	HashMap{String, Generic*} generics;
+	List{Instance}          instances;
+	sz                      instanced;
+	List{Shadow}            bound;
 }
 
 fn Program parse_file(String path, Options* options, Target* target)
@@ -151,6 +157,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.locals.init(tmem);
 	parser.defines.init(tmem);
 	parser.multiple.init(tmem);
+	parser.generics.init(tmem);
 	reset_types();
 	reset_diagnostics(options.error_limit);
 	references.tinit();
@@ -170,18 +177,26 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.push_file(path, source);
 	JmpBuf point;
 	recovery = &point;
+	bool instancing;
 	if (libc::setjmp(&point)) parser.recover();
-	while (try token = parser.next()) parser.parse(token);
-	if (completion_point) parser.notice_end();
-	parser.discard_pragmas();
-	if (try block = parser.blocks.pop())
+	// The bodies of the generic functions are compiled after the file, once per instance.
+	do
 	{
-		Token* opener = parser.program.ops[block].token;
-		String what = opener.kind == KEYWORD ? string::tformat("the `%s` block", opener.text) : string::tformat("the function `%s`", opener.text);
-		report(opener, UNCLOSED_BLOCK, "%s is never closed", what);
-		help("close it with `end`, every block ends with one");
-		abort_compilation();
+		while (try token = parser.next()) parser.parse(token);
+		if (instancing) continue;
+		if (completion_point) parser.notice_end();
+		parser.discard_pragmas();
+		if (try block = parser.blocks.pop())
+		{
+			Token* opener = parser.program.ops[block].token;
+			String what = opener.kind == KEYWORD ? string::tformat("the `%s` block", opener.text) : string::tformat("the function `%s`", opener.text);
+			report(opener, UNCLOSED_BLOCK, "%s is never closed", what);
+			help("close it with `end`, every block ends with one");
+			abort_compilation();
+		}
+		instancing = true;
 	}
+	while (parser.next_instance());
 	recovery = null;
 	return parser.program;
 }
@@ -202,6 +217,7 @@ fn bool only_top_level(Keyword keyword)
 fn void Parser.recover(&self)
 {
 	if (self.current) self.current.failed = true;
+	self.unbind();
 	self.blocks.clear();
 	self.scopes.clear();
 	self.shadows.clear();
@@ -263,7 +279,7 @@ fn void Parser.top_level(&self, Token* keyword)
 fn Symbol* Parser.conflict(&self, String name, bool local, bool shadow)
 {
 	if (local && !shadow) if (try symbol = self.locals.get_ref(name)) return symbol;
-	if (try symbol = self.symbols.get_ref(name)) if (!local || symbol.kind != MEMORY) return symbol;
+	if (try symbol = self.lookup(name)) if (!local || symbol.kind != MEMORY) return symbol;
 	return null;
 }
 
@@ -324,7 +340,7 @@ fn void Parser.unknown_type(&self, Token* token, String name, String where = "")
 
 fn Symbol* Parser.type_named(&self, Token* name)
 {
-	Symbol*? symbol = self.symbols.get_ref(name.text);
+	Symbol*? symbol = self.lookup(name.text);
 	if (catch symbol) self.unknown_type(name, name.text);
 	if (symbol.kind != TYPE) not_a_type(name, name.text, symbol);
 	self.refer(name, symbol);
@@ -396,6 +412,11 @@ fn void Parser.word(&self, Token* token)
 		}
 		return;
 	}
+	if (try function = self.generic_use(token))
+	{
+		self.emit(CALL, token, function: function);
+		return;
+	}
 	if (try local = self.locals.get_ref(token.text))
 	{
 		self.refer(token, local);
@@ -404,7 +425,7 @@ fn void Parser.word(&self, Token* token)
 	}
 	if (self.array_suffix(token)) return;
 	if (self.member(token, token.text, false)) return;
-	Symbol*? symbol = self.symbols.get_ref(token.text);
+	Symbol*? symbol = self.lookup(token.text);
 	if (catch symbol)
 	{
 		Cell? enumerator = self.enumerator_cell(token);
@@ -436,6 +457,7 @@ fn void Parser.word(&self, Token* token)
 				self.emit_push(token, symbol.type, symbol.value);
 			}
 		case TYPE:     self.unknown_word(token);
+		case GENERIC:  self.generic_without_types(token, symbol);
 	}
 }
 

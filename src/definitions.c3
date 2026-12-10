@@ -123,7 +123,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 {
 	if (token.text.starts_with("@")) return self.run(stack, CAST, token, self.cast_type(token));
 	if (try intrinsic = find_intrinsic(token.text)) return self.run(stack, intrinsic, token);
-	Symbol*? symbol = self.symbols.get_ref(token.text);
+	Symbol*? symbol = self.lookup(token.text);
 	if (catch symbol)
 	{
 		Cell? enumerator = self.enumerator_cell(token);
@@ -272,7 +272,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 		if (local.kind == BINDING) return { local.declared, local.value };
 		return { local.declared ?: self.builtin(PTR), NO_ADDR };
 	}
-	Symbol*? symbol = self.symbols.get_ref(name.text);
+	Symbol*? symbol = self.lookup(name.text);
 	if (catch symbol)
 	{
 		Cell? enumerator = self.enumerator_cell(name);
@@ -562,7 +562,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 	Token* name = self.expect(keyword, WORD, "struct name");
 	self.check_new(name);
 	self.symbols.set(name.text, { .kind = TYPE, .token = name, .name = name.text, .is_struct = true, .align = 1 });
-	Symbol* type = self.symbols.get_ref(name.text)!!;
+	Symbol* type = self.lookup(name.text)!!;
 	type.type = structure_of(type);
 	// The size stays 0 until `end`: a member of size 0 is the struct itself.
 	long size;
@@ -598,7 +598,7 @@ fn void Parser.define_str(&self, long word)
 	fields.push({ "len", UINT, 0, null });
 	fields.push({ "data", data, word, null });
 	self.symbols.set("str", { .kind = TYPE, .name = "str", .members = members, .fields = fields, .type = STR_TYPE, .size = 2 * word, .align = word, .is_struct = true });
-	STR_TYPE.info().symbol = self.symbols.get_ref("str")!!;
+	STR_TYPE.info().symbol = self.lookup("str")!!;
 }
 
 <*
@@ -617,7 +617,7 @@ fn void Parser.define_type(&self, Token* keyword)
 	if (source.is_struct)
 	{
 		self.symbols.set(name.text, copy);
-		Symbol* stored = self.symbols.get_ref(name.text)!!;
+		Symbol* stored = self.lookup(name.text)!!;
 		stored.type = structure_of(stored);
 		return;
 	}
@@ -718,7 +718,7 @@ fn Symbol* Parser.type_expr(&self, Token* first)
 	Token*? next = self.next();
 	if (catch next) return symbol;
 	if (next.kind == KEYWORD && next.keyword == FUNCTION) return self.symbol_of(pointer_to(self.type_expr(next).type));
-	Symbol*? pointee = next.kind == WORD ? self.symbols.get_ref(next.text) : MISSING~;
+	Symbol*? pointee = next.kind == WORD ? self.lookup(next.text) : MISSING~;
 	if (catch pointee) return self.unread_type(next, symbol);
 	if (pointee.kind != TYPE) return self.unread_type(next, symbol);
 	return self.symbol_of(pointer_to(self.type_expr(next).type));
@@ -758,7 +758,7 @@ fn DataType Parser.cast_type(&self, Token* token)
 	String name = token.text[1..];
 	bool pointer = name.starts_with("ptr(") && name.ends_with(")");
 	if (pointer) name = name[4..name.len - 2];
-	Symbol*? symbol = self.symbols.get_ref(name);
+	Symbol*? symbol = self.lookup(name);
 	if (catch symbol) self.unknown_type(token, name, " in the cast");
 	self.refer(token, symbol, pointer ? 5 : 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
@@ -814,10 +814,12 @@ fn void Parser.bad_signature(&self, Token* token, Keyword last, String fmt, args
 	abort_compilation();
 }
 
-fn Token* Parser.function_name(&self, Token* keyword)
+fn Token* Parser.function_name(&self, Token* keyword, bool generic = false)
 {
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, WORD, "function name");
+	// The type parameters of a generic function are checked by `generic_function`.
+	if (generic && name.text.contains("[")) return name;
 	foreach (c : name.text)
 	{
 		if (c.is_alnum() || c == '_') continue;
@@ -838,8 +840,14 @@ fn Token* Parser.function_name(&self, Token* keyword)
 fn void Parser.function(&self, Token* keyword)
 {
 	Pending pending = self.take_pending();
+	Token* name = self.function_name(keyword, true);
+	if (name.text.contains("["))
+	{
+		// An instance has no name of its own to export.
+		self.reject_pragmas(&pending, keyword, false, true);
+		return self.generic_function(keyword, name, &pending);
+	}
 	self.reject_pragmas(&pending, keyword, true, true);
-	Token* name = self.function_name(keyword);
 	Function* function = self.open_function(keyword, name, &pending);
 	List{Param} params;
 	DString header;
@@ -854,13 +862,19 @@ fn void Parser.function(&self, Token* keyword)
 fn Function* Parser.open_function(&self, Token* keyword, Token* name, Pending* pending)
 {
 	Function* function = mem::tnew(Function, {
-		.token = name, .name = name.text, .addr = self.here() + 1,
+		.token = name, .name = name.text,
 		.internal = pending.internal, .export_name = pending.export_name, .inline_mode = pending.inline_mode,
 	});
+	self.start_function(keyword, function);
+	return function;
+}
+
+fn void Parser.start_function(&self, Token* keyword, Function* function)
+{
+	function.addr = self.here() + 1;
 	self.emit(FUNCTION, keyword, function: function);
 	self.blocks.push(self.here());
-	self.emit(FRAME, name);
-	return function;
+	self.emit(FRAME, function.token);
 }
 
 fn void Parser.bind_parameters(&self, Function* function, List{Param}* params)
@@ -906,10 +920,15 @@ fn void Parser.addrof(&self, Token* keyword)
 {
 	Token* name = self.expect(keyword, WORD, "parameter name");
 	if (self.member(name, name.text, true)) return;
+	if (try function = self.generic_use(name))
+	{
+		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function, .type = function_type_of(&function.signature) });
+		return;
+	}
 	Symbol*? binding = self.locals.get_ref(name.text);
 	if (catch binding)
 	{
-		Symbol*? function = self.symbols.get_ref(name.text);
+		Symbol*? function = self.lookup(name.text);
 		if (catch function) bad_addrof(name);
 		if (function.kind != FUNCTION) bad_addrof(name);
 		self.refer(name, function);

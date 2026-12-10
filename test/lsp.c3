@@ -78,3 +78,4 @@ fn void lsp_completes_the_visible_names() @test
 	test::eq(answers.contains(`"label":"inner"`), false);
 	test::eq(answers.contains(`"range":{"start":{"line":4,"character":4},"end":{"line":4,"character":6}}`), true);
 }
+fn void lsp_knows_generic_functions() @test => expect_session("generics", 0);

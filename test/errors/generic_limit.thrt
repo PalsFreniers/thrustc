@@ -1,0 +1,3 @@
+#pragma expansion_limit 4
+fn deep[T] T a -> T as 0 @ptr(T) deep[ptr(T)] _ a end
+fn main -> int as 1 deep[int] end

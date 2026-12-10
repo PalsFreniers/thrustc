@@ -29,7 +29,10 @@ fn String Unit.ir_type(&self, DataType type) => ir_type(type, self.target.bits);
 fn String Unit.symbol(&self, Function* function)
 {
 	if (!self.options.library && !function.external && function.name == self.program.entry) return "thrust.main";
-	return function.export_name.len ? function.export_name : function.name;
+	if (function.export_name.len) return function.export_name;
+	// The instances of generic functions, `max[int]`, need a quoted name.
+	foreach (c : function.name) if (!c.is_alnum() && c != '_' && c != '.' && c != '$' && c != '-') return string::tformat("\"%s\"", function.name);
+	return function.name;
 }
 
 fn String Unit.parameter_type(&self, DataType type)

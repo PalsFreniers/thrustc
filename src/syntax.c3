@@ -114,11 +114,25 @@ fn DataType DataType.pointee(self) => self.info().pointee;
 
 fn String DataType.label(self)
 {
-	TypeInfo* info = self.info();
-	if (info.kind == POINTER && info.pointee != NO_TYPE) return string::tformat("ptr %s", info.pointee.label());
-	if (info.kind == FUNCTION) return function_label(&info.signature);
-	if ((info.kind == STRUCTURE || info.kind == UNION) && info.symbol) return info.symbol.name;
-	return info.name;
+	// In one pass: the pointers of the instances of generic functions can be nested deeply.
+	DString text;
+	text.tinit();
+	DataType type = self;
+	while (type.is_typed_pointer())
+	{
+		text.append("ptr ");
+		type = type.pointee();
+	}
+	TypeInfo* info = type.info();
+	if (info.kind == FUNCTION)
+	{
+		text.append(function_label(&info.signature));
+	}
+	else
+	{
+		text.append((info.kind == STRUCTURE || info.kind == UNION) && info.symbol ? info.symbol.name : info.name);
+	}
+	return text.str_view();
 }
 
 <*
@@ -319,6 +333,7 @@ struct Token
 	Token*    from;
 	int       depth;
 	bool      first;
+	bool      instance;  // The use of a generic function that its words were instantiated from.
 }
 
 fn Token* Token.like(&self, TokenKind kind, String text, Keyword keyword = END)

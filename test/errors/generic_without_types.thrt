@@ -1,0 +1,2 @@
+fn max[T] T a T b -> T as if a b > go a else b end end
+fn main -> int as 3 7 max end
