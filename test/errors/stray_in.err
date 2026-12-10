@@ -1,4 +1,4 @@
 [ERROR] test/errors/stray_in.thrt:1:19 => keyword `in` is only supported in `let` and `peek` bindings
     1 | fn main -> int as in 0 end
       |                   ^~
-1 error
+aborting due to 1 previous error

@@ -1,4 +1,4 @@
 [ERROR] test/errors/assertion.thrt:1:1 => static assertion failed: must be small
     1 | static_assert "must be small" 5 3 < end
       | ^~~~~~~~~~~~~
-1 error
+aborting due to 1 previous error

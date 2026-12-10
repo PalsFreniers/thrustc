@@ -1,4 +1,4 @@
 [ERROR] test/errors/sugar_scalar_member.thrt:3:21 => type `int` has no members
     3 | fn main -> int as n ,int.x _ 0 end
       |                     ^~~~~~
-1 error
+aborting due to 1 previous error

@@ -1,4 +1,4 @@
 [ERROR] test/errors/unclosed_string.thrt:1:19 => unclosed string literal
     1 | fn main -> int as "oops 0 end
-      |                   ^
-1 error
+      |                   ^~~~~~~~~~~
+aborting due to 1 previous error

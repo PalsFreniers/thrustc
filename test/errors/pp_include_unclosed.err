@@ -1,4 +1,4 @@
 [ERROR] test/programs/lib/pp_unclosed.thrt:1:1 => unclosed `#if`
     1 | #if true
       | ^~~
-1 error
+aborting due to 1 previous error

@@ -1,4 +1,4 @@
 [ERROR] test/errors/main_signature.thrt:1:4 => function `main` should have the signature `fn main -> int as`
     1 | fn main as 1 _ end
       |    ^~~~
-1 error
+aborting due to 1 previous error

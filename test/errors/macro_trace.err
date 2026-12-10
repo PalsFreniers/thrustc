@@ -3,4 +3,4 @@
       |            ^~~
 [NOTE] test/errors/macro_trace.thrt:2:13 => expanded from `bad`
 [NOTE] test/errors/macro_trace.thrt:3:19 => expanded from `wrap`
-1 error
+aborting due to 1 previous error

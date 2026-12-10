@@ -24,7 +24,25 @@ Première étape : améliorer les diagnostics. Décisions de l'utilisateur (2026
    Décisions : limite atteinte → `[NOTE] too many errors, stopping now (use --error-limit to raise the limit of N)`
    sans position, non compté ; `--error-limit 0` = pas de limite ; ~5 nouveaux tests multi-erreurs ;
    montrer à l'utilisateur les .err qui gagnent une erreur après le bless.
-3. Texte des messages (liste à faire valider)  ← en cours
+3. Texte des messages + aide au développeur « à la Rust »  ← en cours
+   « Style Rust » = le CONTENU (conseils pour corriger, suggestions, codes, --explain), PAS le rendu graphique :
+   on garde `[ERROR] file:line:col => message` + extrait (rendu B).
+   Validé par l'utilisateur : G1 positions (main absent, signature coupée), G2 piles/notes (`nothing`,
+   notes boucle/branche, fin de fonction, « N more expansions »), G3 contexte (argument N de `f`, valeurs attendues /
+   présentes, redéfinition, dossiers fouillés), G4 cohérence (voir liste dans la conversation du 2026-12-10),
+   G5 suggestions `did you mean` (distance ≤ 2) pour les mots, types et membres.
+   Codes : `[ERROR E0042] file:l:c => msg`, numérotés par catégorie (E01xx lexer/préproc, E02xx définitions/syntaxe,
+   E03xx types/pile, E04xx tableaux/mémoire…, warnings W0xxx). `thrust --explain E0042` pour TOUTES les erreurs et warnings.
+   Explications : anglais seulement dans le compilateur ; anglais + français dans la doc.
+   Bilan : style rustc, ligne SANS étiquette : `aborting due to 2 previous errors; 1 warning emitted`, ou `1 warning emitted`.
+   Conseils : nouvelle étiquette `[HELP]` (vert), après les notes ; avec position + extrait si le conseil vise un endroit,
+   sinon `[HELP] message`. En LSP : correction rapide.
+   Relecture PAR LOTS : un lot par catégorie de codes, un commit par lot, validation de l'utilisateur entre deux lots.
+   Doc : une page « Errors » + une SOUS-PAGE par catégorie (en + fr) ; le menu de doc/server.js est plat
+   aujourd'hui, il faut l'étendre (slugs `errors/<catégorie>` indentés). `--explain` reprend la section anglaise
+   `## E0xxx` des pages (intégrées via $embed).
+   Plan : 3a = G1–G5 + [HELP] + bilan rustc (fait, commité) ; 3b = codes + --explain + pages doc + lot E01 ; 3c… = les autres catégories.
+   Suggestions : distance de Damerau (une interversion = 1), au plus 2, moins pour les mots courts, jamais autant que de lettres.
 Puis : --lsp.
 - Doc du format des erreurs (format, couleurs, NO_COLOR, bilan, --error-limit) : à faire en en+fr dans cli.md À LA FIN du chantier.
 

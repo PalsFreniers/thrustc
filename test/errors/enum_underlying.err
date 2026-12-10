@@ -1,4 +1,4 @@
 [ERROR] test/errors/enum_underlying.thrt:1:6 => the type of an enum must be an integer type, not `bool`
     1 | enum bool Flag YES NO end
       |      ^~~~
-1 error
+aborting due to 1 previous error

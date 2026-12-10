@@ -1,4 +1,4 @@
 [ERROR] test/errors/non_linux_syscall.thrt:1:27 => the `call3` intrinsic is only available on Linux targets
     1 | fn main -> int as 1 2 3 4 call3 end
       |                           ^~~~~
-1 error
+aborting due to 1 previous error

@@ -102,6 +102,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	};
 	parser.program.word = target.bits / 8;
 	parser.program.entry = options.entry;
+	parser.program.path = path;
 	parser.symbols.init(tmem);
 	parser.locals.init(tmem);
 	parser.defines.init(tmem);
@@ -205,7 +206,7 @@ fn void Parser.top_level(&self, Token* keyword)
 {
 	if (!self.current) return;
 	report(keyword, "`%s` is not allowed inside a function", keyword.text);
-	note(self.current.token.loc, "current function starting here");
+	note(self.current.token.loc, "the function `%s` starts here", self.current.name);
 	abort_compilation();
 }
 
@@ -221,15 +222,54 @@ fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = f
 	if (@ok(find_intrinsic(name.text))) fail(name, "redefinition of the intrinsic word `%s`, choose a different name", name.text);
 	Symbol* previous = self.conflict(name.text, local, shadow);
 	if (!previous || previous.predefined) return;
-	report(name, "redefinition of already existing %s `%s`", previous.kind.label, name.text);
-	if (previous.token) note(previous.token.loc, "the first definition is located here");
+	report(name, "`%s` is already defined as %s %s", name.text, previous.kind == MEMORY ? "an" : "a", previous.kind.label);
+	if (previous.token) note(previous.token.loc, "first defined here");
+	abort_compilation();
+}
+
+<*
+ Every word that the code can use here, for suggestions.
+*>
+fn String[] Parser.known_words(&self)
+{
+	List{String} names;
+	names.tinit();
+	names.push_all(self.symbols.tkeys());
+	names.push_all(self.locals.tkeys());
+	foreach (intrinsic : Intrinsic::values) names.push(intrinsic.word);
+	foreach (keyword : Keyword::values) names.push(keyword.word);
+	return names.array_view();
+}
+
+fn String[] Parser.known_types(&self)
+{
+	List{String} names;
+	names.tinit();
+	self.symbols.@each(; String name, Symbol symbol)
+	{
+		if (symbol.kind == TYPE) names.push(name);
+	};
+	return names.array_view();
+}
+
+fn void Parser.unknown_word(&self, Token* token, String what = "word") @noreturn
+{
+	report(token, "unknown %s `%s`", what, token.text);
+	suggest(token.text, self.known_words());
+	abort_compilation();
+}
+
+fn void Parser.unknown_type(&self, Token* name, String where = "") @noreturn
+{
+	report(name, "unknown type name `%s`%s", name.text, where);
+	suggest(name.text, self.known_types());
 	abort_compilation();
 }
 
 fn Symbol* Parser.type_named(&self, Token* name)
 {
 	Symbol*? symbol = self.symbols.get_ref(name.text);
-	if (catch symbol) fail(name, "unknown type name `%s`", name.text);
+	if (catch symbol) self.unknown_type(name);
 	if (symbol.kind != TYPE) fail(name, "`%s` is not a type", name.text);
 	return symbol;
 }
@@ -299,7 +339,7 @@ fn void Parser.word(&self, Token* token)
 			return;
 		}
 		if (self.accessor_sugar(token)) return;
-		fail(token, "unknown word `%s`", token.text);
+		self.unknown_word(token);
 	}
 	switch (symbol.kind)
 	{
@@ -319,7 +359,7 @@ fn void Parser.word(&self, Token* token)
 			{
 				self.emit_push(token, symbol.type, symbol.value);
 			}
-		case TYPE:     fail(token, "unknown word `%s`", token.text);
+		case TYPE:     self.unknown_word(token);
 	}
 }
 

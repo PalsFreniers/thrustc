@@ -59,4 +59,4 @@
    20 | fn f19 as undefined19 end
       |           ^~~~~~~~~~~
 [NOTE] too many errors, stopping now (use --error-limit to raise the limit of 20)
-20 errors
+aborting due to 20 previous errors

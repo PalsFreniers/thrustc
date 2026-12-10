@@ -1,4 +1,4 @@
 [ERROR] doc/examples/assert_error.thrt:3:1 => static assertion failed: the header must be 6 bytes
     3 | static_assert "the header must be 6 bytes" sizeof Header 6 = end
       | ^~~~~~~~~~~~~
-1 error
+aborting due to 1 previous error

@@ -93,13 +93,15 @@ fn void Lowerer.record_edge(&self, sz target, Token* token, bool back)
 		if (back)
 		{
 			report(token, "loops are not allowed to alter the types and amount of elements on the stack");
+			note(join.loc, "at the start of the loop: %s", or_nothing(describe_stack(known)));
+			note(token.loc, "after one iteration: %s", or_nothing(describe_stack(&self.stack)));
 		}
 		else
 		{
 			report(join, "the stack differs between the branches that join here");
+			note(join.loc, "on the other path: %s", or_nothing(describe_stack(known)));
+			note(token.loc, "on this path: %s", or_nothing(describe_stack(&self.stack)));
 		}
-		note(join.loc, "expected elements: %s", describe_stack(known));
-		note(token.loc, "actual elements: %s", describe_stack(&self.stack));
 		abort_compilation();
 	}
 	self.states.set(target, clone(&self.stack));
@@ -413,7 +415,13 @@ fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, Strin
 		if (signature.ins[i].is_union()) self.pack(self.stack.len(), signature.ins[i], token);
 		Cell? cell = self.stack.pop();
 		if (catch cell) fail(token, "not enough arguments for `%s`, expected: %s", name, describe_types(&signature.ins));
-		if (!convertible(cell, signature.ins[i], self.bits)) fail(cell.token, "expected type `%s` but got `%s`", signature.ins[i].label(), cell.type.label());
+		if (!convertible(cell, signature.ins[i], self.bits))
+		{
+			String expected = signature.ins[i].label();
+			report(cell.token, "argument %d of `%s` must be %s `%s` but got `%s`", i + 1, name, article(expected), expected, cell.type.label());
+			note(token.loc, "`%s` is called here", name);
+			abort_compilation();
+		}
 		arguments[i] = cast_cell(self, cell, signature.ins[i], self.bits);
 	}
 	return arguments;
@@ -435,7 +443,7 @@ fn void Lowerer.funcall(&self, Op* op)
 	Cell target = popped;
 	if (!target.type.base().is_function()) fail(op.token, "`funcall` needs a function pointer but got `%s`", target.type.label());
 	Signature* signature = &target.type.base().info().signature;
-	self.emit_indirect_call(string::tformat("%s", target.ir), signature, self.pop_arguments(signature, op.token, target.type.label()), op.token);
+	self.emit_indirect_call(string::tformat("%s", target.ir), signature, self.pop_arguments(signature, op.token, "funcall"), op.token);
 }
 
 fn void Lowerer.emit_call(&self, Function* callee, Cell[] arguments, Token* token)
@@ -495,8 +503,7 @@ fn void Lowerer.return_values(&self, Op* op)
 	self.pack_all(signature.outs.array_view(), op.token);
 	if (!stack_converts(&self.stack, &signature.outs, self.bits))
 	{
-		report(op.token, "unexpected data on the stack at the end of function `%s`", self.function.name);
-		note(op.token.loc, "expected: %s", describe_types(&signature.outs));
+		report(op.token, "function `%s` must end with %s on the stack but ends with %s", self.function.name, code_or_nothing(describe_types(&signature.outs)), code_or_nothing(describe_stack(&self.stack)));
 		foreach (cell : self.stack) note(cell.token.loc, "found `%s` here", cell.type.label());
 		abort_compilation();
 	}

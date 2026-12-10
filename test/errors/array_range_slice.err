@@ -1,4 +1,4 @@
 [ERROR] test/errors/array_range_slice.thrt:1:35 => `.*` needs an array whose length is known at compile time, use `view`
     1 | fn all array int values -> int as values.* end
       |                                   ^~~~~~~~
-1 error
+aborting due to 1 previous error

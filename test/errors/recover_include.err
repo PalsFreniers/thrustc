@@ -5,4 +5,4 @@
 [ERROR] test/errors/recover_include.thrt:2:31 => invalid argument types for the `+` intrinsic: got `int bool`
     2 | fn main -> int as helper true + end
       |                               ^
-2 errors
+aborting due to 2 previous errors

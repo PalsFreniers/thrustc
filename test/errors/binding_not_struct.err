@@ -1,4 +1,4 @@
 [ERROR] test/errors/binding_not_struct.thrt:1:34 => binding `a` is not a struct
     1 | fn main -> int as 1 let int a in a.x end 0 end
       |                                  ^~~
-1 error
+aborting due to 1 previous error

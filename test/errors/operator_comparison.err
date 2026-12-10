@@ -1,4 +1,4 @@
 [ERROR] test/errors/operator_comparison.thrt:3:10 => the comparison `<` must return a `bool`
     3 | operator < Vec a Vec b -> int as 0 end
       |          ^
-1 error
+aborting due to 1 previous error

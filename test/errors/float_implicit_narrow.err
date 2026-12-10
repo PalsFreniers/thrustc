@@ -1,4 +1,5 @@
-[ERROR] test/errors/float_implicit_narrow.thrt:3:19 => expected type `float32` but got `float64`
+[ERROR] test/errors/float_implicit_narrow.thrt:3:19 => argument 1 of `take` must be a `float32` but got `float64`
     3 | fn main -> int as 1.0e300 take 0 end
       |                   ^~~~~~~
-1 error
+[NOTE] test/errors/float_implicit_narrow.thrt:3:27 => `take` is called here
+aborting due to 1 previous error

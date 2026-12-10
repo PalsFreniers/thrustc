@@ -11,7 +11,5 @@
 [NOTE] test/errors/expansion_limit.thrt:1:13 => expanded from `loop`
 [NOTE] test/errors/expansion_limit.thrt:1:13 => expanded from `loop`
 [NOTE] test/errors/expansion_limit.thrt:1:13 => expanded from `loop`
-...
-... too many expansions ...
-...
-1 error
+[NOTE] 10 more expansions are not shown
+aborting due to 1 previous error

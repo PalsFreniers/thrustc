@@ -1,4 +1,4 @@
 [ERROR] test/errors/pp_else_twice.thrt:3:1 => `#else` after `#else`
     3 | #else
       | ^~~~~
-1 error
+aborting due to 1 previous error

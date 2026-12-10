@@ -1,4 +1,4 @@
 [ERROR] test/errors/array_negative_index.thrt:3:32 => the index -1 is out of the bounds of an array of 4 elements
     3 | fn main -> int as at values -1 end , _ 0 end
       |                                ^~~
-1 error
+aborting due to 1 previous error

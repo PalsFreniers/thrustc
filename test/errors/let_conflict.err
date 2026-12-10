@@ -1,5 +1,5 @@
-[ERROR] test/errors/let_conflict.thrt:2:29 => redefinition of already existing macro `taken`
+[ERROR] test/errors/let_conflict.thrt:2:29 => `taken` is already defined as a macro
     2 | fn main -> int as 1 let int taken in end 0 end
       |                             ^~~~~
-[NOTE] test/errors/let_conflict.thrt:1:8 => the first definition is located here
-1 error
+[NOTE] test/errors/let_conflict.thrt:1:8 => first defined here
+aborting due to 1 previous error

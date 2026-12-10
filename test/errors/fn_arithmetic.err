@@ -1,4 +1,4 @@
 [ERROR] test/errors/fn_arithmetic.thrt:3:35 => invalid argument types for the `+` intrinsic: got `fn int -> int end int`
     3 | fn main -> int as addrof double 1 + _ 0 end
       |                                   ^
-1 error
+aborting due to 1 previous error

@@ -100,6 +100,15 @@ fn String describe(Cell[] cells)
 	return text.str_view();
 }
 
+<*
+ The article before a type name: `an int`, `a uint8` (said "you int").
+*>
+fn String article(String word) => word.len && "aeio".contains_char(word[0]) ? "an" : "a";
+
+fn String or_nothing(String types) => types.len ? types : "nothing";
+
+fn String code_or_nothing(String types) => types.len ? string::tformat("`%s`", types) : "nothing";
+
 fn String describe_stack(Stack* stack)
 {
 	DString text;
@@ -399,7 +408,7 @@ fn long pointee_size(DataType pointer, int word) => pointer.is_typed_pointer() ?
 *>
 fn void apply(Stack* stack, Intrinsic op, Token* token, int bits, Lowerer* out = null, DataType target = NO_TYPE)
 {
-	if (stack.len() < op.pops) fail(token, "not enough arguments for the `%s` intrinsic", op.word);
+	if (stack.len() < op.pops) fail(token, "not enough arguments for the `%s` intrinsic: it takes %s but the stack has %d", op.word, plural(op.pops, "value"), stack.len());
 	Cell[7] c;
 	for (int i = 0; i < op.pops; i++) c[i] = stack.pop()!!;
 	switch (op)

@@ -1,6 +1,6 @@
 [ERROR] test/errors/join_mismatch.thrt:2:45 => the stack differs between the branches that join here
     2 | fn main -> int as if flag ,64 0 != go 5 end 0 end
       |                                             ^
-[NOTE] test/errors/join_mismatch.thrt:2:45 => expected elements: 
-[NOTE] test/errors/join_mismatch.thrt:2:45 => actual elements: int
-1 error
+[NOTE] test/errors/join_mismatch.thrt:2:45 => on the other path: nothing
+[NOTE] test/errors/join_mismatch.thrt:2:45 => on this path: int
+aborting due to 1 previous error

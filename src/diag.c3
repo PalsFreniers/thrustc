@@ -11,11 +11,14 @@ enum Severity : char (String label, String color)
 	ERROR   { "ERROR", "\e[1;31m" },
 	WARNING { "WARNING", "\e[1;33m" },
 	NOTE    { "NOTE", "\e[1;36m" },
+	HELP    { "HELP", "\e[1;32m" },
 }
 
+fn bool Severity.attached(self) => self == NOTE || self == HELP;
+
 <*
- A message of the compiler. The notes of an error or a warning follow it in `diagnostics`.
- A note without a file is a line printed as it is.
+ A message of the compiler. The notes and helps of an error or a warning follow it in
+ `diagnostics`. A diagnostic without a file has no position.
 *>
 struct Diagnostic
 {
@@ -71,12 +74,12 @@ fn void emit(Severity severity, Loc loc, String fmt, args...)
 fn void print_diagnostic(Diagnostic* diagnostic)
 {
 	Loc loc = diagnostic.loc;
+	String tag = paint(string::tformat("[%s]", diagnostic.severity.label), diagnostic.severity.color);
 	if (!loc.file.len)
 	{
-		io::eprintn(diagnostic.message);
+		io::eprintfn("%s %s", tag, diagnostic.message);
 		return;
 	}
-	String tag = paint(string::tformat("[%s]", diagnostic.severity.label), diagnostic.severity.color);
 	String where = paint(string::tformat("%s:%d:%d", loc.file, loc.line, loc.col), BOLD);
 	io::eprintfn("%s %s => %s", tag, where, diagnostic.message);
 	if (diagnostic.severity != NOTE) excerpt(loc, diagnostic.severity.color);
@@ -110,7 +113,7 @@ fn void print_sorted()
 	files.tinit();
 	foreach (i, diagnostic : diagnostics)
 	{
-		if (diagnostic.severity == NOTE && i) continue;
+		if (diagnostic.severity.attached() && i) continue;
 		sz rank = files.len();
 		foreach (j, file : files)
 		{
@@ -125,7 +128,7 @@ fn void print_sorted()
 	foreach (group : groups)
 	{
 		print_diagnostic(&diagnostics[group.first]);
-		for (sz i = group.first + 1; i < diagnostics.len() && diagnostics[i].severity == NOTE; i++) print_diagnostic(&diagnostics[i]);
+		for (sz i = group.first + 1; i < diagnostics.len() && diagnostics[i].severity.attached(); i++) print_diagnostic(&diagnostics[i]);
 	}
 }
 
@@ -137,7 +140,7 @@ fn void excerpt(Loc loc, String color)
 {
 	String? source = sources.get(loc.file);
 	if (catch source) return;
-	if (loc.line < 1) return;
+	if (loc.line < 1 || loc.len < 1) return; // a whole file, or a word that the compiler made
 	for (int line = 1; line < loc.line; line++)
 	{
 		sz? next = source.index_of_char('\n');
@@ -159,6 +162,59 @@ fn void excerpt(Loc loc, String color)
 	io::eprintfn("      | %s%s", pad.str_view(), paint(mark.str_view(), color));
 }
 
+<*
+ The number of single character insertions, deletions, substitutions and swaps of two
+ neighbours that turn `a` into `b`: `lenght` is one edit away from `length`.
+*>
+fn sz edit_distance(String a, String b)
+{
+	sz width = b.len + 1;
+	sz[] d = mem::talloc_array(sz, (a.len + 1) * width);
+	for (sz i = 0; i <= a.len; i++)
+	{
+		for (sz j = 0; j <= b.len; j++)
+		{
+			if (!i || !j)
+			{
+				d[i * width + j] = i + j;
+				continue;
+			}
+			sz cost = a[i - 1] == b[j - 1] ? 0 : 1;
+			sz best = min(d[(i - 1) * width + j] + 1, d[i * width + j - 1] + 1, d[(i - 1) * width + j - 1] + cost);
+			if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) best = min(best, d[(i - 2) * width + j - 2] + 1);
+			d[i * width + j] = best;
+		}
+	}
+	return d[a.len * width + b.len];
+}
+
+<*
+ Finds the name the closest to `word` among `names`: at most 2 edits, fewer for short words,
+ and never as many edits as letters (`x` is one edit away from any other letter).
+ Equally close names are taken in alphabetical order, so that the answer does not depend on hashing.
+*>
+fn String? closest(String word, String[] names)
+{
+	sz best = min(max(word.len / 3, 1), 2, word.len - 1) + 1;
+	String found;
+	foreach (name : names)
+	{
+		if (name == word || !name.len) continue;
+		sz distance = edit_distance(word, name);
+		if (distance < best || (distance == best && found.len && name.compare_to(found) < 0))
+		{
+			best = distance;
+			found = name;
+		}
+	}
+	return found.len ? found : NOT_FOUND~;
+}
+
+fn void suggest(String word, String[] names)
+{
+	if (try name = closest(word, names)) help("did you mean `%s`?", name);
+}
+
 fn String plural(sz count, String word) => string::tformat("%d %s%s", count, word, count == 1 ? "" : "s");
 
 <*
@@ -178,11 +234,14 @@ fn void print_summary()
 {
 	sz errors = count(ERROR);
 	sz warnings = count(WARNING);
-	List{String} parts;
-	parts.tinit();
-	if (errors) parts.push(plural(errors, "error"));
-	if (warnings) parts.push(plural(warnings, "warning"));
-	if (parts.len()) io::eprintn(string::tjoin(parts.array_view(), ", "));
+	String emitted = warnings ? string::tformat("%s emitted", plural(warnings, "warning")) : "";
+	if (!errors)
+	{
+		if (warnings) io::eprintn(emitted);
+		return;
+	}
+	io::eprintf("aborting due to %s", errors == 1 ? "1 previous error" : string::tformat("%d previous errors", errors));
+	io::eprintn(warnings ? string::tformat("; %s", emitted) : "");
 }
 
 <*
@@ -198,6 +257,8 @@ fn void abort_compilation() @noreturn
 
 fn void note(Loc loc, String fmt, args...) => emit(NOTE, loc, fmt, ...args);
 
+fn void help(String fmt, args...) => emit(HELP, {}, fmt, ...args);
+
 fn void warn(Token* token, String fmt, args...) => emit(WARNING, token.loc, fmt, ...args);
 
 fn void report_at(Loc loc, String fmt, args...) => emit(ERROR, loc, fmt, ...args);
@@ -210,7 +271,9 @@ fn void report(Token* token, String fmt, args...)
 	{
 		if (shown++ == MAX_EXPANSION_NOTES)
 		{
-			diagnostics.push({ NOTE, {}, "...\n... too many expansions ...\n..." });
+			int hidden;
+			for (; from; from = from.from) hidden++;
+			note({}, "%d more expansions are not shown", hidden);
 			break;
 		}
 		note(from.loc, "expanded from `%s`", from.text);

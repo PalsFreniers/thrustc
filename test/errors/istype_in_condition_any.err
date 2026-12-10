@@ -1,4 +1,4 @@
 [ERROR] test/errors/istype_in_condition_any.thrt:2:12 => the type of `a` is only known when the function is compiled, only `static_assert` and the code can ask for it
     2 | #if istype a int
       |            ^
-1 error
+aborting due to 1 previous error

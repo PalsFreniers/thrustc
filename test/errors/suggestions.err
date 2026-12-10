@@ -1,0 +1,12 @@
+[ERROR] test/errors/suggestions.thrt:3:19 => unknown word `lenght`
+    3 | fn word -> int as lenght end
+      |                   ^~~~~~
+[HELP] did you mean `length`?
+[ERROR] test/errors/suggestions.thrt:4:26 => unknown type name `Pont`
+    4 | fn kind -> int as sizeof Pont end
+      |                          ^~~~
+[HELP] did you mean `Point`?
+[ERROR] test/errors/suggestions.thrt:5:38 => binding `p` has no member `z`
+    5 | fn member -> int as 0 let Point p in p.z end end
+      |                                      ^~~
+aborting due to 3 previous errors

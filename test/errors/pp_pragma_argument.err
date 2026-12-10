@@ -1,4 +1,4 @@
 [ERROR] test/errors/pp_pragma_argument.thrt:1:9 => `#pragma deprecated` expects a message
     1 | #pragma deprecated 5
       |         ^~~~~~~~~~
-1 error
+aborting due to 1 previous error

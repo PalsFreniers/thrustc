@@ -168,7 +168,7 @@ fn void Parser.operator(&self, Token* keyword)
 	if (strict && op.pops == 1) fail(symbol, "`strict` has no meaning for the unary operator `%s`", symbol.text);
 	Function* function = self.open_function(keyword, symbol, &pending);
 	List{Param} params;
-	function.signature = self.signature(AS, &params);
+	function.signature = self.signature(AS, &params, symbol);
 	Operator operator = { .op = op, .strict = strict || op == STORE_T, .function = function };
 	foreach (param : params)
 	{

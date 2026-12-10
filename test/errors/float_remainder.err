@@ -1,4 +1,4 @@
 [ERROR] test/errors/float_remainder.thrt:1:27 => invalid argument types for the `%` intrinsic: got `float64 float64`
     1 | fn main -> int as 1.5 2.0 % _ 0 end
       |                           ^
-1 error
+aborting due to 1 previous error

@@ -126,6 +126,7 @@ struct Program
 	long            memory;
 	long            word;
 	String          entry;
+	String          path;
 	List{String}    link_args;
 }
 

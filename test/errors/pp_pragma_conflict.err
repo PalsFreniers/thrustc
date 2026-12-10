@@ -1,4 +1,4 @@
 [ERROR] test/errors/pp_pragma_conflict.thrt:2:9 => `#pragma noinline` conflicts with `#pragma inline`
     2 | #pragma noinline
       |         ^~~~~~~~
-1 error
+aborting due to 1 previous error

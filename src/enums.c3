@@ -114,7 +114,7 @@ fn void Parser.enumeration(&self, Token* keyword)
 		state.has_previous = true;
 		symbol.fields.push({ member.text, type, normalize(base, (long)raw, self.bits) });
 	}
-	if (symbol.fields.len() == 0) fail(name, "cannot create an empty enum");
+	if (symbol.fields.len() == 0) fail(name, "an enum needs at least one member");
 	self.symbols.set(name.text, symbol);
 }
 

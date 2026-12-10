@@ -1,4 +1,4 @@
 [ERROR] test/errors/array_member_size.thrt:1:22 => an array member holds at most 4096 elements, use a pointer for more
     1 | struct Big alloc int values 5000 end end
       |                      ^~~~~~
-1 error
+aborting due to 1 previous error

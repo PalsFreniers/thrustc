@@ -1,4 +1,4 @@
 [ERROR] test/errors/compile_time_call.thrt:2:11 => function `f` cannot be interpreted at compile time
     2 | const BAD f end
       |           ^
-1 error
+aborting due to 1 previous error

@@ -1,4 +1,4 @@
-[ERROR] test/errors/empty_struct.thrt:1:8 => cannot create an empty structure
+[ERROR] test/errors/empty_struct.thrt:1:8 => a struct needs at least one member
     1 | struct Empty end
       |        ^~~~~
-1 error
+aborting due to 1 previous error

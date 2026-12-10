@@ -1,4 +1,4 @@
 [ERROR] test/programs/lib/pp_orphan.thrt:3:1 => `#end` without a matching `#if`
     3 | #end
       | ^~~~
-1 error
+aborting due to 1 previous error

@@ -1,4 +1,4 @@
 [ERROR] test/errors/pp_string_cast.thrt:2:22 => a string cannot be cast
     2 | static_assert "cast" NAME @int 0 = end
       |                      ^~~~
-1 error
+aborting due to 1 previous error

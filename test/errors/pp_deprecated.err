@@ -1,4 +1,4 @@
 [WARNING] test/errors/pp_deprecated.thrt:3:19 => `old` is deprecated: use new_api
     3 | fn main -> int as old end
       |                   ^~~
-1 warning
+1 warning emitted

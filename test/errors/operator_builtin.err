@@ -1,4 +1,4 @@
 [ERROR] test/errors/operator_builtin.thrt:1:10 => the operator `+` already exists for these types
     1 | operator + int a int b -> int as a b end
       |          ^
-1 error
+aborting due to 1 previous error

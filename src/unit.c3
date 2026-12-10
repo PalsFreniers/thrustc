@@ -166,7 +166,12 @@ fn void check_signatures(Program* program, String entry)
 {
 	Function* main = program.find(entry);
 	if (!main && has_errors()) return; // its declaration may be the error
-	if (!main) die("function `%s` not found", entry);
+	if (!main)
+	{
+		report_at({ program.path, 1, 1, 0 }, "the program has no function `%s` to start from", entry);
+		help("define it with `fn %s -> int as 0 end`, or choose another function with `-e <name>`", entry);
+		abort_compilation();
+	}
 	if (main.signature.ins.len() != 0 || main.signature.outs.len() != 1 || main.signature.outs[0] != INT)
 	{
 		fail(main.token, "function `%s` should have the signature `fn %s -> int as`", entry, entry);

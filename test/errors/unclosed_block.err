@@ -1,4 +1,4 @@
 [ERROR] test/errors/unclosed_block.thrt:1:29 => unclosed block
     1 | fn main -> int as 0 if true go 1 _
       |                             ^~
-1 error
+aborting due to 1 previous error

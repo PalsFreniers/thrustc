@@ -1,4 +1,4 @@
 [ERROR] test/errors/bad_character.thrt:1:19 => only a single byte is allowed inside of a character literal
     1 | fn main -> int as 'ab' end
-      |                   ^
-1 error
+      |                   ^~~~
+aborting due to 1 previous error

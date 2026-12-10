@@ -1,4 +1,4 @@
 [WARNING] test/errors/pp_pragma_ignored.thrt:1:9 => the pragmas before this are ignored: they apply to `fn`, `extern`, `define`, `const` and `struct` declarations
     1 | #pragma deprecated "use other"
       |         ^~~~~~~~~~
-1 warning
+1 warning emitted

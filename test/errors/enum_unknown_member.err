@@ -1,4 +1,4 @@
 [ERROR] test/errors/enum_unknown_member.thrt:3:19 => the enum `Color` has no enumerator `MAUVE`
     3 | fn main -> int as Color::MAUVE _ 0 end
       |                   ^~~~~~~~~~~~
-1 error
+aborting due to 1 previous error

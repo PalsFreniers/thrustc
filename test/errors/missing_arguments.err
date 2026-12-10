@@ -1,4 +1,4 @@
-[ERROR] test/errors/missing_arguments.thrt:1:21 => not enough arguments for the `+` intrinsic
+[ERROR] test/errors/missing_arguments.thrt:1:21 => not enough arguments for the `+` intrinsic: it takes 2 values but the stack has 1
     1 | fn main -> int as 1 + end
       |                     ^
-1 error
+aborting due to 1 previous error

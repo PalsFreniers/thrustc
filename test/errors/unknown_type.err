@@ -1,4 +1,4 @@
 [ERROR] test/errors/unknown_type.thrt:1:9 => unknown type name `float`
     1 | fn take float n -> int as 0 end
       |         ^~~~~
-1 error
+aborting due to 1 previous error

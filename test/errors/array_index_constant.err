@@ -1,4 +1,4 @@
 [ERROR] test/errors/array_index_constant.thrt:3:31 => the index 4 is out of the bounds of an array of 4 elements
     3 | fn main -> int as at values 4 end , _ 0 end
       |                               ^~~
-1 error
+aborting due to 1 previous error

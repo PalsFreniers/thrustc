@@ -46,8 +46,8 @@ fn Symbol* Parser.array_symbol(&self, Symbol* element, long count)
 fn long Parser.size_expr(&self, Token* name, long minimum)
 {
 	Cell size = self.eval(name);
-	if (!size.type.is_int()) fail(name, "memory size must be an integer but it is of type `%s`", size.type.label());
-	if (size.value < minimum) fail(name, "memory size must be at least %d", minimum);
+	if (!size.type.is_int()) fail(name, "the size of `alloc` must be an integer but it is %s `%s`", article(size.type.label()), size.type.label());
+	if (size.value < minimum) fail(name, "the size of `alloc` must be at least %d", minimum);
 	return size.value;
 }
 
@@ -58,7 +58,7 @@ fn Symbol* Parser.member_decl(&self, Token* first, Token** name, String what)
 {
 	if (first.kind != KEYWORD || first.keyword != MEMORY)
 	{
-		if (!is_type_start(first)) fail(first, "expected %s member type to be %s but found %s", what, TokenKind.WORD.label, first.kind.label);
+		if (!is_type_start(first)) fail(first, "expected the type of a %s member but found %s", what, first.kind.label);
 		Symbol* type = self.type_expr(first);
 		if ((type.is_struct || type.type.is_union()) && type.size == 0) fail(first, "%s `%s` cannot contain itself, use a pointer to it", type.type.is_union() ? "union" : "struct", type.name);
 		*name = self.expect(first, WORD, string::tformat("%s member name", what));
@@ -95,7 +95,7 @@ fn void Parser.union_type(&self, Token* keyword)
 		size = math::max(size, source.size);
 		type.align = math::max(type.align, pending.pack ? math::min(source.align, (long)pending.pack) : source.align);
 	}
-	if (type.fields.len() == 0) fail(name, "cannot create an empty union");
+	if (type.fields.len() == 0) fail(name, "a union needs at least one member");
 	type.size = align_up(size, type.align);
 }
 

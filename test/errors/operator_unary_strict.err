@@ -1,4 +1,4 @@
 [ERROR] test/errors/operator_unary_strict.thrt:3:17 => `strict` has no meaning for the unary operator `~`
     3 | operator strict ~ Vec v -> Vec as v.x v.y end
       |                 ^
-1 error
+aborting due to 1 previous error

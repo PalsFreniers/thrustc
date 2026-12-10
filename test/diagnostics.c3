@@ -187,3 +187,21 @@ fn void definitions_after_an_error_are_still_read() @test => expect_diagnostic("
 fn void calls_to_a_function_that_failed_are_not_errors() @test => expect_diagnostic("recover_calls");
 fn void errors_in_an_include_do_not_stop_the_file() @test => expect_diagnostic("recover_include");
 fn void the_compilation_stops_at_the_error_limit() @test => expect_diagnostic("error_limit");
+fn void unknown_names_get_a_suggestion() @test => expect_diagnostic("suggestions");
+
+fn void edit_distance_counts_single_changes() @test
+{
+	test::eq(edit_distance("", "abc"), 3);
+	test::eq(edit_distance("lenght", "length"), 1);
+	test::eq(edit_distance("lenght", "height"), 2);
+	test::eq(edit_distance("kitten", "sitting"), 3);
+	test::eq(edit_distance("same", "same"), 0);
+}
+
+fn void the_closest_name_is_suggested() @test
+{
+	test::eq(closest("lenght", { "width", "length", "height" })!!, "length");
+	test::eq(closest("ab", { "abc", "abd" })!!, "abc");
+	test::@check(!@ok(closest("x", { "y", "zz" })), "a one letter word gets no suggestion");
+	test::@check(!@ok(closest("count", { "count" })), "the word itself is not a suggestion");
+}

@@ -1,6 +1,6 @@
 [ERROR] test/errors/loop_stack.thrt:1:41 => loops are not allowed to alter the types and amount of elements on the stack
     1 | fn main -> int as 0 during dup 5 < go 1 end end
       |                                         ^~~
-[NOTE] test/errors/loop_stack.thrt:1:21 => expected elements: int
-[NOTE] test/errors/loop_stack.thrt:1:41 => actual elements: int int
-1 error
+[NOTE] test/errors/loop_stack.thrt:1:21 => at the start of the loop: int
+[NOTE] test/errors/loop_stack.thrt:1:41 => after one iteration: int int
+aborting due to 1 previous error

@@ -1,0 +1,6 @@
+const length 4 end
+struct Point int x int y end
+fn word -> int as lenght end
+fn kind -> int as sizeof Pont end
+fn member -> int as 0 let Point p in p.z end end
+fn main -> int as 0 end

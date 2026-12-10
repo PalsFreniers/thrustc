@@ -1,4 +1,4 @@
 [ERROR] test/errors/enum_flag_zero.thrt:1:22 => the value of the flag `NONE` must be a power of two, combine flags with a `const`
     1 | enum flag uint8 Mode NONE const 0 end end
       |                      ^~~~
-1 error
+aborting due to 1 previous error

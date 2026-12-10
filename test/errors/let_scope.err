@@ -1,4 +1,4 @@
 [ERROR] test/errors/let_scope.thrt:1:38 => unknown word `a`
     1 | fn main -> int as 1 let int a in end a end
       |                                      ^
-1 error
+aborting due to 1 previous error

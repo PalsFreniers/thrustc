@@ -1,4 +1,4 @@
 [ERROR] test/errors/str_runtime_equal.thrt:2:11 => invalid argument types for the `=` intrinsic: got `uint ptr uint8`
     2 |   "a" "b" = _
       |           ^
-1 error
+aborting due to 1 previous error

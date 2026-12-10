@@ -1,4 +1,4 @@
 [ERROR] test/errors/enum_flag_remainder.thrt:3:42 => invalid argument types for the `*` intrinsic: got `Mode Mode`
     3 | fn main -> int as Mode::READ Mode::WRITE * _ 0 end
       |                                          ^
-1 error
+aborting due to 1 previous error

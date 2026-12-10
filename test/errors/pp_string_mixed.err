@@ -1,4 +1,4 @@
 [ERROR] test/errors/pp_string_mixed.thrt:2:30 => invalid argument types for the `=` intrinsic: got `str int`
     2 | static_assert "mixed" NAME 1 = end
       |                              ^
-1 error
+aborting due to 1 previous error

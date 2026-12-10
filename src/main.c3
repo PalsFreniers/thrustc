@@ -273,6 +273,6 @@ fn int main(String[] args)
 			if (!source.len) usage_error("no input file is provided for the compilation");
 			return compile(&options, source, cli.args[cli.pos..]);
 		default:
-			usage_error(string::tformat("unknown subcommand %s", subcommand));
+			usage_error(string::tformat("unknown subcommand `%s`", subcommand));
 	}
 }

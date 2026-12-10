@@ -1,4 +1,4 @@
 [ERROR] test/errors/let_untyped.thrt:1:27 => unknown type name `a`
     1 | fn main -> int as 1 2 let a b in a end end
       |                           ^
-1 error
+aborting due to 1 previous error

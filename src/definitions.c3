@@ -4,7 +4,7 @@ import std::collections, std::io::file, std::io::path, std::math, std::os;
 fn long Parser.offset_of(&self, Token* keyword)
 {
 	Symbol* type = self.type_named(self.expect(keyword, WORD, "struct name"));
-	if (!type.type.has_fields()) fail(keyword, "the specified type does not have any members");
+	if (!type.type.has_fields()) fail(keyword, "`offsetof` needs a struct or a union, `%s` has no members", type.name);
 	Token* name = self.expect(keyword, WORD, "member name");
 	String first = name.text.tsplit(".")[0];
 	foreach (field : type.fields) if (field.name == first)
@@ -13,7 +13,12 @@ fn long Parser.offset_of(&self, Token* keyword)
 		if (access.hops.len()) fail(name, "`offsetof` cannot follow the pointer in `%s`", name.text);
 		return access.offset;
 	}
-	fail(name, "member `%s` does not exist in the struct", name.text);
+	report(name, "member `%s` does not exist in the struct", name.text);
+	List{String} members;
+	members.tinit();
+	foreach (field : type.fields) members.push(field.name);
+	suggest(first, members.array_view());
+	abort_compilation();
 }
 
 fn long align_up(long value, long alignment) => alignment <= 1 ? value : (value + alignment - 1) / alignment * alignment;
@@ -81,7 +86,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 	if (catch symbol)
 	{
 		Cell? enumerator = self.enumerator_cell(token);
-		if (catch enumerator) fail(token, "unknown compile time word `%s`", token.text);
+		if (catch enumerator) self.unknown_word(token, "compile time word");
 		return self.put(stack, enumerator);
 	}
 	switch (symbol.kind)
@@ -91,7 +96,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 			self.deprecation(token, symbol);
 			self.put(stack, symbol.type == STRING ? string_cell(symbol.text, token) : known_cell(symbol.type, symbol.value, token, self.bits));
 		case FUNCTION: fail(token, "function `%s` cannot be interpreted at compile time", token.text);
-		default:       fail(token, "unknown compile time word `%s`", token.text);
+		default:       self.unknown_word(token, "compile time word");
 	}
 }
 
@@ -188,7 +193,7 @@ fn void Parser.static_assert(&self, Token* keyword)
 	Token* message = self.expect(keyword, STR, "assertion message");
 	Evaluation evaluation = { .deferrable = self.current != null };
 	Cell condition = self.eval(message, &evaluation);
-	if (condition.type != BOOL) fail(keyword, "assertion body must be of type `bool` but it is of type `%s`", condition.type.label());
+	if (condition.type != BOOL) fail(keyword, "the condition of `static_assert` must be a `bool` but it is %s `%s`", article(condition.type.label()), condition.type.label());
 	if (evaluation.deferred)
 	{
 		if (evaluation.stateful) fail(keyword, "`offset` and `reset` cannot be used in an assertion about the type of an `any` binding");
@@ -218,7 +223,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 	if (catch symbol)
 	{
 		Cell? enumerator = self.enumerator_cell(name);
-		if (catch enumerator) fail(name, "unknown word `%s`", name.text);
+		if (catch enumerator) self.unknown_word(name);
 		return { self.symbol_of(enumerator.type), NO_ADDR };
 	}
 	switch (symbol.kind)
@@ -303,7 +308,15 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		walked = walked.len ? string::tformat("%s.%s", walked, part) : part;
 		Field* found;
 		foreach (&field : current.info().symbol.fields) if (field.name == part) found = field;
-		if (!found) fail(token, "%s `%s` has no member `%s`", what, owner, walked);
+		if (!found)
+		{
+			report(token, "%s `%s` has no member `%s`", what, owner, walked);
+			List{String} members;
+			members.tinit();
+			foreach (field : current.info().symbol.fields) members.push(field.name);
+			suggest(part, members.array_view());
+			abort_compilation();
+		}
 		access.offset = offset + found.offset;
 		access.type = found.type;
 		if (walked.len == path.len) break;
@@ -499,7 +512,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 		type.size = offset + source.size;
 		type.align = math::max(type.align, alignment);
 	}
-	if (type.members.len() == 0) fail(name, "cannot create an empty structure");
+	if (type.members.len() == 0) fail(name, "a struct needs at least one member");
 	type.size = align_up(type.size, type.align);
 }
 
@@ -567,8 +580,8 @@ fn bool is_type_start(Token* token) => token.kind == WORD || (token.kind == KEYW
 fn Token* Parser.expect_type(&self, Token* after)
 {
 	Token*? token = self.next();
-	if (catch token) fail(after, "expected type name but found nothing");
-	if (!is_type_start(token)) fail(token, "expected type name to be %s but found %s", TokenKind.WORD.label, token.kind.label);
+	if (catch token) fail(after, "expected a type name but found nothing");
+	if (!is_type_start(token)) fail(token, "expected a type name but found %s", token.kind.label);
 	return token;
 }
 
@@ -651,21 +664,21 @@ fn DataType Parser.cast_type(&self, Token* token)
 	bool pointer = name.starts_with("ptr(") && name.ends_with(")");
 	if (pointer) name = name[4..name.len - 2];
 	Symbol*? symbol = self.symbols.get_ref(name);
-	if (catch symbol) fail(token, "unknown type name `%s` in the cast", name);
+	if (catch symbol) self.unknown_type(token, " in the cast");
 	if (symbol.kind != TYPE) fail(token, "`%s` is not a type", name);
 	if (pointer) return pointer_to(symbol.type);
 	if (symbol.is_struct) fail(token, "a struct cannot be cast");
 	return symbol.type;
 }
 
-fn Signature Parser.signature(&self, Keyword last, List{Param}* params)
+fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* name)
 {
 	Signature signature;
 	List{DataType}* side = &signature.ins;
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) die("file ended before the function signature ended");
+		if (catch popped) fail(name, "the file ended inside the signature of `%s`, `%s` is missing", name.text, last.word);
 		Token* token = popped;
 		switch (is_type_start(token) ? TokenKind.WORD : token.kind)
 		{
@@ -707,7 +720,7 @@ fn void Parser.function(&self, Token* keyword)
 	Token* name = self.function_name(keyword);
 	Function* function = self.open_function(keyword, name, &pending);
 	List{Param} params;
-	function.signature = self.signature(AS, &params);
+	function.signature = self.signature(AS, &params, name);
 	self.program.functions.push(function);
 	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .deprecated = pending.deprecated });
 	self.bind_parameters(function, &params);
@@ -795,7 +808,7 @@ fn void Parser.external(&self, Token* keyword)
 	Token* name = self.function_name(keyword);
 	List{Param} params;
 	Function* function = mem::tnew(Function, { .token = name, .name = name.text, .external = true, .export_name = pending.export_name });
-	function.signature = self.signature(END, &params);
+	function.signature = self.signature(END, &params, name);
 	self.program.functions.push(function);
 	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .deprecated = pending.deprecated });
 }
@@ -818,7 +831,13 @@ fn void Parser.include(&self, Token* keyword)
 	Token* name = self.expect(keyword, STR, "include path");
 	if (name.depth >= self.expansion_limit) fail(name, "the include exceeded the expansion limit (it expanded %d times)", name.depth);
 	String? found = self.locate(name);
-	if (catch found) fail(name, "file `%s%s` not found", name.str, FILE_EXT);
+	if (catch found)
+	{
+		report(name, "file `%s%s` not found", name.str, FILE_EXT);
+		String[] directories = name.str.starts_with(".") ? { name.loc.file.path_tdirname()!! } : self.search_paths;
+		note({}, "searched in: %s", string::tjoin(directories, ", "));
+		abort_compilation();
+	}
 	String canonical = canonical_path(found);
 	bool known = self.included.contains(canonical);
 	if (known && !self.multiple.has_key(canonical)) return;
@@ -849,7 +868,7 @@ fn void Parser.bindings(&self, Token* keyword)
 		if (catch popped) fail(keyword, "expected `in` after the `%s` bindings", keyword.text);
 		Token* type = popped;
 		if (type.kind == KEYWORD && type.keyword == IN) break;
-		if (!is_type_start(type)) fail(type, "expected binding type to be %s but found %s", TokenKind.WORD.label, type.kind.label);
+		if (!is_type_start(type)) fail(type, "expected the type of a binding but found %s", type.kind.label);
 		Binding binding;
 		if (type.text != "any") binding.type = self.type_expr(type);
 		binding.name = self.expect(type, WORD, "binding name");

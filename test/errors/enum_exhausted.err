@@ -1,4 +1,4 @@
 [ERROR] test/errors/enum_exhausted.thrt:1:38 => no value is left for the enumerator `I`
     1 | enum flag uint8 Mode A B C D E F G H I end
       |                                      ^
-1 error
+aborting due to 1 previous error

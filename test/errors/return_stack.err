@@ -1,7 +1,6 @@
-[ERROR] test/errors/return_stack.thrt:1:23 => unexpected data on the stack at the end of function `main`
+[ERROR] test/errors/return_stack.thrt:1:23 => function `main` must end with `int` on the stack but ends with `int int`
     1 | fn main -> int as 1 2 end
       |                       ^~~
-[NOTE] test/errors/return_stack.thrt:1:23 => expected: int
 [NOTE] test/errors/return_stack.thrt:1:19 => found `int` here
 [NOTE] test/errors/return_stack.thrt:1:21 => found `int` here
-1 error
+aborting due to 1 previous error

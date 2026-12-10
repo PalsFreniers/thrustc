@@ -1,4 +1,4 @@
 [ERROR] test/errors/enum_range.thrt:1:18 => the value of `RED` is out of the range of `uint8`
     1 | enum uint8 Color RED const 300 end end
       |                  ^~~
-1 error
+aborting due to 1 previous error
