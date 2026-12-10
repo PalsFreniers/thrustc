@@ -20,6 +20,7 @@ For more information about this error, try `thrust --explain E0101`.
 | E03xx | [Définitions et noms](errors/names) |
 | E04xx | [Pile et types](errors/stack) |
 | E05xx, W05xx | [Mémoire et agrégats](errors/memory) |
+| E06xx, W06xx | [Enums](errors/enums) |
 
 ## Lire un diagnostic
 

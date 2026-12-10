@@ -1,4 +1,6 @@
-[ERROR] test/errors/enum_exhausted.thrt:1:38 => no value is left for the enumerator `I`
+[ERROR E0604] test/errors/enum_exhausted.thrt:1:38 => no value is left for the enumerator `I`
     1 | enum flag uint8 Mode A B C D E F G H I end
       |                                      ^
+[HELP] every bit of `uint8` is taken, use a wider integer type
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0604`.

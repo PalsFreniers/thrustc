@@ -1,4 +1,6 @@
-[ERROR] test/errors/enum_underlying.thrt:1:6 => the type of an enum must be an integer type, not `bool`
+[ERROR E0601] test/errors/enum_underlying.thrt:1:6 => the type of an enum must be an integer type, not `bool`
     1 | enum bool Flag YES NO end
       |      ^~~~
+[HELP] an enum is written `enum <integer type> <name> ... end`, such as `enum uint8 Color RED GREEN end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0601`.

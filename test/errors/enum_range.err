@@ -1,4 +1,6 @@
-[ERROR] test/errors/enum_range.thrt:1:18 => the value of `RED` is out of the range of `uint8`
+[ERROR E0606] test/errors/enum_range.thrt:1:18 => the value of `RED` is out of the range of `uint8`
     1 | enum uint8 Color RED const 300 end end
       |                  ^~~
+[HELP] use a value that fits, or a wider integer type for the enum
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0606`.

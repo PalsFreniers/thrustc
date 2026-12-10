@@ -1,4 +1,6 @@
-[ERROR] test/errors/enum_flag_zero.thrt:1:22 => the value of the flag `NONE` must be a power of two, combine flags with a `const`
+[ERROR E0607] test/errors/enum_flag_zero.thrt:1:22 => the value of the flag `NONE` must be a power of two
     1 | enum flag uint8 Mode NONE const 0 end end
       |                      ^~~~
+[HELP] a flag is one bit, combine flags in a `const` outside of the enum
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0607`.

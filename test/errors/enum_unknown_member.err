@@ -1,4 +1,5 @@
-[ERROR] test/errors/enum_unknown_member.thrt:3:19 => the enum `Color` has no enumerator `MAUVE`
+[ERROR E0608] test/errors/enum_unknown_member.thrt:3:19 => the enum `Color` has no enumerator `MAUVE`
     3 | fn main -> int as Color::MAUVE _ 0 end
       |                   ^~~~~~~~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0608`.

@@ -84,12 +84,22 @@ enum Code : ushort (String id)
 	UNKNOWN_LENGTH         { "E0515" },
 	POINTER_EXPECTED       { "E0516" },
 	STORE_TYPE             { "E0517" },
+	// Enums: doc/pages/*/errors/enums.md
+	ENUM_TYPE              { "E0601" },
+	ENUMERATOR_NAME        { "E0602" },
+	DUPLICATE_ENUMERATOR   { "E0603" },
+	ENUM_FULL              { "E0604" },
+	EMPTY_ENUM             { "E0605" },
+	ENUMERATOR_VALUE       { "E0606" },
+	FLAG_VALUE             { "E0607" },
+	UNKNOWN_ENUMERATOR     { "E0608" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
 	IGNORED_PRAGMAS        { "W0104" },
 	DEPRECATED             { "W0105" },
 	UNCHECKED_BOUNDS       { "W0501" },
+	SIGNED_FLAGS           { "W0601" },
 }
 
 fn Code? find_code(String id)
@@ -99,13 +109,14 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
 	(String)$embed("../doc/pages/en/errors/names.md"),
 	(String)$embed("../doc/pages/en/errors/stack.md"),
 	(String)$embed("../doc/pages/en/errors/memory.md"),
+	(String)$embed("../doc/pages/en/errors/enums.md"),
 };
 
 <*
