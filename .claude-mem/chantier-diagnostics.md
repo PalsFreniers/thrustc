@@ -131,3 +131,14 @@ Puis : --lsp.
 - Mot du langage `try` : sur none/err la fonction rend tout de suite none/err (err garde son erreur), les defer s'exécutent ; sinon déballe. STRICT : la fonction rend exactement un résultat de la même sorte (Option[U] pour Option, Result[U,E] même E pour Result), sinon erreur.
 - Mot du langage `unwrap` (pas une méthode : il doit connaître l'endroit de l'appel) : sur none/err, le compilateur appelle une fonction de la lib avec l'endroit → `fichier:ligne:col: unwrap on a none` sur stderr, code 101. Linux seulement comme mem.
 - Méthodes de la lib : `:is_some`/`:is_none`/`:is_ok`/`:is_err` (bool), `:or` (`0 x :or`), `:error` (erreur d'un Result, arrête si ok), `:ok` (Result → Option).
+
+## Chantier système de projet (décisions 2026-12-10)
+- Fichier `project.thrt` en syntaxe thrust (lexeur + préprocesseur, donc `#if` marche), blocs à mots-clés au premier niveau :
+  `project "demo" version "0.1.0" end`, `executable demo main "src/main.thrt" … end`, `static_library …`, `dependency json git "url" tag "v1.0" end` / `path "../x"`.
+- Une cible = UN fichier racine (modèle addin actuel) ; `src/` et les dépendances deviennent des dossiers de recherche. Plusieurs cibles nommées ; `thrust build <cible>`.
+- Profils : debug par défaut (-O0, vérifs), `--release` (-O3) ; une cible peut changer `optimize`, `unsafe_arrays` ; sorties `build/debug/`, `build/release/`.
+- CLI : sous-commandes `compile`/`run` pour un fichier seul, `-c` gardé comme alias ; `init`/`new`, `build`/`run`/`clean`, `test` (plus tard).
+- Dépendances : chemins locaux ET git. `addin "shapes/circle"` (nom de la dépendance = premier dossier). Git : clone auto au 1er build dans `build/deps/<nom>` via la commande `git`, commit dans `project.lock`, ensuite hors réseau ; `thrust update` change le verrou. `tag`/`branch`/`commit`.
+- Tests : étape à part, conçue plus tard.
+- Étapes : P1 sous-commandes compile/run (-c gardé) ; P2 project.thrt + build/run/clean + cibles ; P3 init/new ; P4 deps chemin ; P5 deps git + lock ; P6 tests.
+- P7 (demandé 2026-12-10) : le LSP voit qu il est dans un projet (project.thrt en remontant) et en tire parti : dossiers de recherche des cibles, dépendances (chemin + git clonées), options des cibles.

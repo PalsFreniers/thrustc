@@ -24,10 +24,10 @@ Enregistrez ce programme sous le nom `hello.thrt`, à côté d'une copie de `doc
 Compilez-le et lancez-le :
 
 ```text
-thrust -I . -c -r hello.thrt
+thrust -I . run hello.thrt
 ```
 
-`-c` compile le fichier, `-r` lance le programme une fois construit, et `-I .` permet à `addin "io"` de trouver `io.thrt` dans le dossier courant. L'exécutable est écrit à côté de la source, sous le nom `hello`, avec le LLVM IR dans `hello.ll`.
+`run` compile le fichier et lance le programme une fois construit (`compile` le compile seulement), et `-I .` permet à `addin "io"` de trouver `io.thrt` dans le dossier courant. L'exécutable est écrit à côté de la source, sous le nom `hello`, avec le LLVM IR dans `hello.ll`.
 
 ## Organisation d'un programme
 

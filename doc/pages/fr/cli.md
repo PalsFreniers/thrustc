@@ -1,14 +1,15 @@
 # Ligne de commande
 
 ```text
-thrust [OPTIONS] -c [OPTIONS DE COMPILATION] <fichier> [ARGUMENTS DU PROGRAMME]
+thrust [OPTIONS] compile [OPTIONS DE COMPILATION] <fichier> [ARGUMENTS DU PROGRAMME]
+thrust [OPTIONS] run [OPTIONS DE COMPILATION] <fichier> [ARGUMENTS DU PROGRAMME]
 thrust --target-list
 thrust --explain <code>
 thrust [OPTIONS] --lsp [-e <entrée>] [--target <cible>] [--unsafe-arrays]
 thrust help
 ```
 
-Les options de `-c` viennent **avant** le fichier : tout ce qui suit le fichier est donné au programme quand `-r` le lance.
+`compile` compile le fichier, et `run` lance aussi le programme une fois construit, comme `compile -r`. `-c` est un autre nom de `compile`. Les options de compilation viennent **avant** le fichier : tout ce qui suit le fichier est donné au programme quand il est lancé.
 
 ## Options globales
 
@@ -74,7 +75,7 @@ Les codes sont expliqués dans [Erreurs](errors), et par `thrust --explain <code
 - **le survol** : la déclaration du nom telle que le compilateur la voit, avec son effet sur la pile, sa valeur, son type ou sa taille, et le commentaire juste au-dessus de la déclaration, voir [Syntaxe](syntax#commentaires) ;
 - **la complétion** : les noms visibles au curseur, les mots-clés et les intrinsics, les membres après `nom.` et les énumérateurs après `Enum::`.
 
-Les options globales, et `-e`, `--target` et `--unsafe-arrays` de `-c`, écrites après `--lsp`, s'appliquent aux compilations du serveur : `thrust --lsp -I lib --target linux-x64`.
+Les options globales, et `-e`, `--target` et `--unsafe-arrays` de `compile`, écrites après `--lsp`, s'appliquent aux compilations du serveur : `thrust --lsp -I lib --target linux-x64`.
 
 Le dossier `editors` du dépôt contient ce dont les éditeurs ont besoin.
 

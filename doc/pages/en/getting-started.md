@@ -24,10 +24,10 @@ Save this program as `hello.thrt`, next to a copy of `doc/examples/lib/io.thrt`:
 Compile it and run it:
 
 ```text
-thrust -I . -c -r hello.thrt
+thrust -I . run hello.thrt
 ```
 
-`-c` compiles the file, `-r` runs the program once it is built and `-I .` lets `addin "io"` find `io.thrt` in the current directory. The executable is written next to the source, as `hello`, together with the LLVM IR in `hello.ll`.
+`run` compiles the file and runs the program once it is built (`compile` only compiles it) and `-I .` lets `addin "io"` find `io.thrt` in the current directory. The executable is written next to the source, as `hello`, together with the LLVM IR in `hello.ll`.
 
 ## How a program is organised
 

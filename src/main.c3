@@ -44,7 +44,7 @@ fn String Cli.value(&self, String flag, String what)
 fn void usage()
 {
 	io::printn(
-		"Usage: thrust [OPTIONS] <SUBCOMMAND> [ARGS]\n"
+		"Usage: thrust [OPTIONS] <COMMAND> [ARGS]\n"
 		"  OPTIONS:\n"
 		"    -debug                Enable debug mode.\n"
 		"    -I <path>             Add the path to the include search list\n"
@@ -55,8 +55,9 @@ fn void usage()
 		"    --target-list         Print the available targets and exit.\n"
 		"    --lsp [OPTIONS]       Run a language server on stdin and stdout. It takes the options\n"
 		"                          above, and -e, --target and --unsafe-arrays of -c.\n"
-		"  SUBCOMMAND:\n"
-		"    -c [OPTIONS] <file>  Compile the program\n"
+		"  COMMANDS:\n"
+		"    compile [OPTIONS] <file> [ARGS]  Compile the program; `-c` is the same\n"
+		"    run [OPTIONS] <file> [ARGS]      Compile the program and run it with ARGS\n"
 		"      OPTIONS:\n"
 		"        -r                  Run the program after successful compilation\n"
 		"        -o <file|dir>       Customize the output path\n"
@@ -71,7 +72,7 @@ fn void usage()
 		"        -O0 .. -O5          Optimization level (Default -O0)\n"
 		"        -Osize, -Oz         Optimize for size, -Oz for tiny code\n"
 		"        -Ofast              Highest optimization, same as -O5\n"
-		"    help                  Print this help to stdout and exit with 0 code"
+		"    help                             Print this help to stdout and exit with 0 code"
 	);
 }
 
@@ -185,7 +186,9 @@ fn int compile(Options* options, String source, String[] program_args)
 	return 0;
 }
 
-fn int main(String[] args)
+fn int main(String[] args) => command_line(args);
+
+fn int command_line(String[] args)
 {
 	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .error_limit = DEFAULT_ERROR_LIMIT, .entry = "main", .optimize = "-O0" };
 	Cli cli = { .args = args[1..] };
@@ -269,7 +272,7 @@ fn int main(String[] args)
 		return serve(&options, io::stdin(), io::stdout());
 	}
 	if (options.debug) io::printn("[INFO] Debug mode is enabled");
-	if (!cli.more()) usage_error("no subcommand is provided");
+	if (!cli.more()) usage_error("no command is provided");
 	String subcommand = cli.next();
 	switch (subcommand)
 	{
@@ -277,6 +280,9 @@ fn int main(String[] args)
 			usage();
 			return 0;
 		case "-c":
+		case "compile":
+		case "run":
+			if (subcommand == "run") options.run = true;
 			String source;
 			while (cli.more() && !source.len)
 			{
@@ -312,7 +318,7 @@ fn int main(String[] args)
 			if (!source.len) usage_error("no input file is provided for the compilation");
 			return compile(&options, source, cli.args[cli.pos..]);
 		default:
-			usage_error(string::tformat("unknown subcommand `%s`", subcommand));
+			usage_error(string::tformat("unknown command `%s`", subcommand));
 	}
 }
 
