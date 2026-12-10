@@ -81,6 +81,7 @@ fn void usage()
 		"    clean [-s]                       Remove the build directory of the project\n"
 		"    update [-s] [dependency]         Check out the git dependencies again, or one of them,\n"
 		"                                     and write their commits to project.lock\n"
+		"    fetch [-s]                       Clone the git dependencies at the commits of project.lock\n"
 		"    test [--release] [-s] [filter]   Build the files of tests/ and run their tests\n"
 		"    new [lib|exe] [--no-git] [-s] <name>\n"
 		"                                     Create a project in the new directory <name>\n"
@@ -280,17 +281,19 @@ fn int command_line(String[] args)
 	String[] library = library_paths(executable_path(args[0]) ?? "", home);
 	String[] rest = cli.args[cli.pos..];
 	if (rest.len && (rest[0] == "new" || rest[0] == "init")) return create_project(rest[0], &options, rest[1..]);
-	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || rest[0] == "update" || rest[0] == "test" || (rest[0] == "run" && !names_a_file(rest[1..]))))
+	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || rest[0] == "update" || rest[0] == "fetch" || rest[0] == "test" || (rest[0] == "run" && !names_a_file(rest[1..]))))
 	{
 		return project_command(rest[0], &options, library, rest[1..]);
 	}
-	options.include_paths.push_all(library);
 	if (options.lsp)
 	{
+		// After the directories of a project, which each file may have.
+		editor_library = library;
 		if (cli.more()) usage_error(string::tformat("unknown option `%s` for `--lsp`", cli.next()));
 		if (options.target.len && !find_target(options.target)) usage_error(string::tformat("unknown target `%s`, see --target-list", options.target));
 		return serve(&options, io::stdin(), io::stdout());
 	}
+	options.include_paths.push_all(library);
 	if (options.debug) io::printn("[INFO] Debug mode is enabled");
 	if (!cli.more()) usage_error("no command is provided");
 	String subcommand = cli.next();

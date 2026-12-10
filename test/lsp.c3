@@ -81,3 +81,17 @@ fn void lsp_completes_the_visible_names() @test
 fn void lsp_knows_generic_functions() @test => expect_session("generics", 0);
 fn void lsp_knows_namespaces() @test => expect_session("namespaces", 0);
 fn void lsp_knows_methods() @test => expect_session("methods", 0);
+fn void lsp_knows_the_project_of_a_file() @test => expect_session("project", 0);
+
+fn void lsp_completes_the_paths_of_addin() @test
+{
+	String[] answers = run_session("project_addin", 0).tsplit("\n");
+	// The files of the library of `shapes`, after `shapes/`.
+	String inside = answers[2];
+	test::@check(inside.contains(`"label":"circle"`) && inside.contains(`"label":"shapes"`) && !inside.contains(`"label":"math"`), "%s", inside);
+	test::@check(inside.contains(`"range":{"start":{"line":1,"character":14},"end":{"line":1,"character":14}}`), "%s", inside);
+	// The dependencies of the project and the files of its directories, before a `/`.
+	String top = answers[3];
+	test::@check(top.contains(`"label":"shapes","kind":9`) && top.contains(`"label":"std"`) && top.contains(`"label":"main"`) && !top.contains(`"label":"math","kind":9`), "%s", top);
+	test::@check(top.contains(`"range":{"start":{"line":2,"character":7},"end":{"line":2,"character":9}}`), "%s", top);
+}

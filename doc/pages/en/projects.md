@@ -71,7 +71,7 @@ Each project sees its own dependencies only: when `shapes` depends on `math`, th
 dependency json git "https://example.com/json.git" tag "v1.0" end
 ```
 
-takes the project from a git repository, at a `tag`, a `branch` or a `commit`; without one, at its default branch. The first build clones it into `build/deps/json`, with the `git` command, and writes its commit to `project.lock`, next to `project.thrt`: keep this file with the project. The builds after it take that commit, without the network, even when the branch has moved on. `thrust update` takes the commits of the tags and branches again, and `thrust update json` only that of `json`.
+takes the project from a git repository, at a `tag`, a `branch` or a `commit`; without one, at its default branch. The first build clones it into `build/deps/json`, with the `git` command, and writes its commit to `project.lock`, next to `project.thrt`: keep this file with the project. The builds after it take that commit, without the network, even when the branch has moved on. `thrust update` takes the commits of the tags and branches again, and `thrust update json` only that of `json`. `thrust fetch` clones them without building, for the editor, which does not use the network.
 
 When `project.thrt` changes the url or the revision of a dependency, the next build takes it again, and only it. The git dependencies of the dependencies are cloned into `build/deps` of the project too, with their commits in its `project.lock`: two of them with one name must come from the same url, at the same revision. `thrust clean` removes the clones with the rest of `build`: the next build clones them again at the commits of `project.lock`.
 
@@ -84,6 +84,7 @@ The commands look for `project.thrt` in the current directory, then in the direc
 | `thrust build [target]` | Builds every target, in the order of the file, or only one. |
 | `thrust run [target] [-- <args>]` | Builds the executable and runs it with the arguments after `--`. Without a name, the project must have only one executable. |
 | `thrust clean` | Removes the `build` directory of the project. |
+| `thrust fetch` | Clones the git dependencies at the commits of `project.lock`, without building. |
 | `thrust test [filter]` | Builds the files of `tests/` and runs their tests, see [Tests](tests). |
 | `thrust update [dependency]` | Checks out the git dependencies again, or one of them, and writes their commits to `project.lock`. |
 

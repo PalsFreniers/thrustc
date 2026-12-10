@@ -17,6 +17,11 @@ List{String} published_uris;
 // Where a compilation returns when it stops, instead of leaving the server.
 JmpBuf* bailout;
 
+// The standard library, after the directories of the project of a file: the options of the server do not have it.
+String[] editor_library;
+// What reading the project of the last file gave: its errors, or the dependencies that are not cloned.
+List{Diagnostic} project_diagnostics;
+
 const int LSP_ERROR = 1;
 const int LSP_WARNING = 2;
 
@@ -250,10 +255,85 @@ fn void compile_for_editor(Options* options, String path)
 
 fn void check_document(Options* options, OutStream output, String uri)
 {
-	Options compiling = *options;
-	compiling.silent = true;
-	compile_for_editor(&compiling, uri_to_path(uri));
+	String path = uri_to_path(uri);
+	Options compiling = editor_options(options, path);
+	if (is_project_file(path))
+	{
+		diagnostics = {};
+	}
+	else
+	{
+		compile_for_editor(&compiling, path);
+	}
+	foreach (diagnostic : project_diagnostics)
+	{
+		// The compilation forgot the text of `project.thrt`, which places them.
+		if (diagnostic.loc.file.len && !sources.has_key(diagnostic.loc.file)) sources.set(diagnostic.loc.file, read_source(diagnostic.loc.file));
+		diagnostics.push(diagnostic);
+	}
 	publish(output, uri);
+}
+
+fn bool is_project_file(String path) => (path.file_tbasename() ?? "") == PROJECT_FILE;
+
+<*
+ The options of the file `path`: in a project, those of the target whose root file is in the closest
+ directory above it, of `thrust test` for a file of `tests/`, or the directories of every target for the
+ others; otherwise those of the server. When the project has an error, the file is checked as if it had
+ none; the diagnostics of the project are in `project_diagnostics`.
+*>
+fn Options editor_options(Options* global, String path)
+{
+	// Those of the last compilation are in the memory of the last message.
+	diagnostics = {};
+	sources = {};
+	project_diagnostics = {};
+	Options plain = *global;
+	plain.silent = true;
+	plain.include_paths = {};
+	plain.include_paths.tinit();
+	plain.include_paths.push_all(global.include_paths.array_view());
+	plain.include_paths.push_all(editor_library);
+	String? file = find_project(canonical_path(path).path_tdirname() ?? ".");
+	if (catch file) return plain;
+	JmpBuf point;
+	bailout = &point;
+	defer bailout = null;
+	if (libc::setjmp(&point))
+	{
+		recovery = null;
+		project_diagnostics = diagnostics;
+		return plain;
+	}
+	Project project = read_project(file, global);
+	String canonical = canonical_path(path);
+	String tests = string::tformat("%s/", canonical_path(project.path("tests")));
+	Options options;
+	if (canonical.starts_with(tests))
+	{
+		Build build = project.every_target();
+		options = project.test_options(&build, global, editor_library, false, canonical[tests.len..], offline: true);
+	}
+	else
+	{
+		Build* best;
+		sz depth;
+		foreach (&build : project.builds)
+		{
+			String directory = string::tformat("%s/", canonical_path(project.main(build).path_tdirname()!!));
+			if (canonical.starts_with(directory) && directory.len > depth)
+			{
+				best = build;
+				depth = directory.len;
+			}
+		}
+		Build every = project.every_target();
+		every.main = canonical;
+		options = project.options(best ?: &every, global, editor_library, false, offline: true);
+	}
+	options.silent = true;
+	project_diagnostics = diagnostics;
+	return options;
 }
 
 <*
@@ -283,8 +363,7 @@ fn Cursor cursor_of(Object* params)
 
 fn void compile_quietly(Options* options, String path)
 {
-	Options compiling = *options;
-	compiling.silent = true;
+	Options compiling = editor_options(options, path);
 	compile_for_editor(&compiling, path);
 }
 
@@ -333,6 +412,7 @@ fn String location_json(Loc loc) => string::tformat(`{"uri":%s,"range":%s}`, jso
 
 fn String definition(Options* options, Object* params)
 {
+	if (is_project_file(cursor_of(params).file)) return "null";
 	Reference*? found = reference_at(locate_cursor(options, params));
 	if (catch found) return "null";
 	return location_json(found.definition.loc);
@@ -576,6 +656,7 @@ fn String doc_comment(Loc loc)
 
 fn String hover(Options* options, Object* params)
 {
+	if (is_project_file(cursor_of(params).file)) return "null";
 	Reference*? found = reference_at(locate_cursor(options, params));
 	if (catch found) return "null";
 	String text = found.info;
@@ -589,13 +670,17 @@ fn String hover(Options* options, Object* params)
 
 // Set by the server during the compilation that looks for the completions at this place.
 Cursor* completion_point;
+// The path of an `addin` under the cursor, which `Parser.include` completes.
+Token* include_completion;
 List{String} completions;
 bool completed;
 
 fn String completion(Options* options, Object* params)
 {
 	Cursor cursor = cursor_of(params);
+	if (is_project_file(cursor.file)) return project_completion(cursor);
 	completion_point = &cursor;
+	include_completion = null;
 	completions.tinit();
 	completed = false;
 	compile_quietly(options, cursor.file);
@@ -615,7 +700,11 @@ fn void Parser.notice(&self, Token* token)
 	bool under = loc.line == at.line && loc.col <= at.col && at.col <= loc.col + loc.len;
 	if (!under && (loc.line < at.line || (loc.line == at.line && loc.col < at.col))) return;
 	completed = true;
-	if (token.kind == STR) return;
+	if (token.kind == STR)
+	{
+		if (under) include_completion = token;
+		return;
+	}
 	self.complete(under ? token.text[:at.col - loc.col] : "", { at.file, at.line, under ? loc.col : at.col, 0 });
 }
 
@@ -735,4 +824,95 @@ fn void offer(String label, int kind, String info, Token* definition, Loc place)
 	}
 	completions.push(string::tformat(`{"label":%s,"kind":%d,"detail":%s,"documentation":{"kind":"markdown","value":%s},"textEdit":{"range":%s,"newText":%s}}`,
 		json_string(label), kind, json_string(detail), json_string(doc), range_json(place), json_string(label)));
+}
+
+<*
+ The completions of the path of `addin` under the cursor: the files and directories where it is searched,
+ and the names of the dependencies of the project before the first `/`.
+*>
+fn void Parser.complete_include(&self, Token* name)
+{
+	Cursor* at = completion_point;
+	// The string before the cursor: the location starts at its quote.
+	String typed = name.str[:min((sz)(at.col - name.loc.col - 1), name.str.len)];
+	sz start = (typed.rindex_of_char('/') ?? -1) + 1;
+	Loc place = edited({ at.file, at.line, name.loc.col + 1, 0 }, start, typed.len);
+	Token probe = *name;
+	probe.str = start ? typed : "";
+	String file;
+	Package* owner;
+	String[] directories = self.directories(&probe, &file, &owner);
+	String inside = start ? (file.path_tdirname() ?? "") : "";
+	if (inside == ".") inside = "";
+	List{String} seen;
+	seen.tinit();
+	foreach (directory : directories)
+	{
+		String listed = inside.len ? string::tformat("%s/%s", directory, inside) : directory;
+		PathList? entries = path::ls(tmem, path::tnew(listed) ?? path::tnew(".")!!);
+		if (catch entries) continue;
+		foreach (entry : entries)
+		{
+			String base = entry.basename();
+			String full = string::tformat("%s/%s", listed, base);
+			String label = file::is_dir(full) ? string::tformat("%s/", base) : base.ends_with(FILE_EXT) ? base[:base.len - FILE_EXT.len] : "";
+			if (!label.len || base.starts_with(".") || seen.contains(label)) continue;
+			seen.push(label);
+			offer(label, label.ends_with("/") ? 19 : 17, code_block(string::tformat("addin \"%s%s\"", typed[:start], label), full), null, place);
+		}
+	}
+	Package* package = self.packages.get(name.loc.file) ?? self.options.package;
+	if (start || !package) return;
+	foreach (dependency : package.dependencies)
+	{
+		offer(dependency.name, 9, code_block(string::tformat("addin \"%s\"", dependency.name), string::tformat("the library of the dependency `%s`, %s", dependency.name, dependency.package.root)), null, place);
+	}
+}
+
+const String[] DEPENDENCY_SETTINGS = { "path", "git", "tag", "branch", "commit" };
+
+<*
+ The completions in `project.thrt`: the blocks outside of one, the settings inside.
+*>
+fn String project_completion(Cursor cursor)
+{
+	String source = open_document(cursor.file) ?? (String)(file::load_temp(cursor.file) ?? "");
+	String[] lines = source.tsplit("\n");
+	DString before;
+	before.tinit();
+	foreach (i, line : lines[:min(cursor.line, (int)lines.len)])
+	{
+		String text = i == (sz)(cursor.line - 1) ? line[:min((sz)cursor.col - 1, line.len)] : line;
+		if (try comment = text.index_of("//")) text = text[:comment];
+		before.appendf("%s\n", text);
+	}
+	// shortcut: words are split on spaces, so a string with a space in it counts as several; lex the file if that matters.
+	List{String} found;
+	found.tinit();
+	foreach (word : before.str_view().treplace("\n", " ").treplace("\t", " ").tsplit(" ")) if (word.len) found.push(word);
+	String[] words = found.array_view();
+	String typed = before.len() > 1 && !before.str_view()[before.len() - 2].is_space() && words.len ? words[^1] : "";
+	if (typed.len) words = words[:^1];
+	String block;
+	foreach (word : words)
+	{
+		if (word == "end") block = "";
+		if (!block.len && array::contains(PROJECT_BLOCKS, word)) block = word;
+	}
+	completions.tinit();
+	String previous = words.len ? words[^1] : "";
+	// After a word that takes a value.
+	bool value = array::contains(PROJECT_BLOCKS, previous) || (block.len && (array::contains(PROJECT_SETTINGS, previous) || array::contains(DEPENDENCY_SETTINGS, previous)) && previous != "unsafe_arrays");
+	Loc place = { cursor.file, cursor.line, cursor.col - (int)typed.len, (int)typed.len };
+	if (!value)
+	{
+		String[] offered = !block.len ? PROJECT_BLOCKS : block == "dependency" ? DEPENDENCY_SETTINGS : PROJECT_SETTINGS;
+		foreach (word : offered)
+		{
+			if (word == "version" && block != "project") continue;
+			offer(word, 14, code_block(word, block.len ? "setting" : "block"), null, place);
+		}
+		if (block.len) offer("end", 14, code_block("end", "keyword"), null, place);
+	}
+	return string::tformat("[%s]", string::join(tmem, completions.array_view(), ","));
 }

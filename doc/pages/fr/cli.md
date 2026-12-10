@@ -7,6 +7,7 @@ thrust [OPTIONS] build [--release] [-s] [cible]
 thrust [OPTIONS] run [--release] [-s] [cible] [-- ARGUMENTS DU PROGRAMME]
 thrust clean [-s]
 thrust update [-s] [dépendance]
+thrust fetch [-s]
 thrust [OPTIONS] test [--release] [-s] [filtre]
 thrust new [lib|exe] [--no-git] [-s] <nom>
 thrust init [lib|exe] [--no-git] [-s]
@@ -16,7 +17,7 @@ thrust [OPTIONS] --lsp [-e <entrée>] [--target <cible>] [--unsafe-arrays]
 thrust help
 ```
 
-`compile` compile le fichier, et `run` lance aussi le programme une fois construit, comme `compile -r`. `-c` est un autre nom de `compile`. `build`, `run` sans fichier, `clean`, `update` et `test` travaillent sur un projet, que `new` et `init` créent, voir [Projets](projects). Les options de compilation viennent **avant** le fichier : tout ce qui suit le fichier est donné au programme quand il est lancé.
+`compile` compile le fichier, et `run` lance aussi le programme une fois construit, comme `compile -r`. `-c` est un autre nom de `compile`. `build`, `run` sans fichier, `clean`, `update`, `fetch` et `test` travaillent sur un projet, que `new` et `init` créent, voir [Projets](projects). Les options de compilation viennent **avant** le fichier : tout ce qui suit le fichier est donné au programme quand il est lancé.
 
 ## Options globales
 
@@ -78,9 +79,11 @@ Les codes sont expliqués dans [Erreurs](errors), et par `thrust --explain <code
 `thrust --lsp` est un serveur de langage : un éditeur le lance et lui parle sur son entrée et sa sortie standard, avec le Language Server Protocol. Il offre :
 
 - **les diagnostics** : à chaque modification, le serveur compile le programme à partir du texte de l'éditeur, enregistré ou non, sans le construire, et montre les erreurs et les warnings de chaque fichier avec leurs codes. Un fichier sans `main` peut être une partie d'un programme : le `main` manquant n'y est pas signalé ;
-- **aller à la définition**, pour tous les noms : fonctions, macros, constantes, types, bindings, membres, énumérateurs ;
+- **aller à la définition**, pour tous les noms : fonctions, macros, constantes, types, bindings, membres, énumérateurs ; sur le chemin d'un `addin`, elle ouvre le fichier ;
 - **le survol** : la déclaration du nom telle que le compilateur la voit, avec son effet sur la pile, sa valeur, son type ou sa taille, et le commentaire juste au-dessus de la déclaration, voir [Syntaxe](syntax#commentaires) ;
-- **la complétion** : les noms visibles au curseur, les mots-clés et les intrinsics, les membres après `nom.` et les énumérateurs après `Enum::`.
+- **la complétion** : les noms visibles au curseur, les mots-clés et les intrinsics, les membres après `nom.` et les énumérateurs après `Enum::` ; dans le chemin d'un `addin`, les fichiers et dossiers où il est cherché et les dépendances du projet.
+
+Dans un projet, un fichier est vérifié avec les réglages de la cible dont le fichier racine est dans le dossier le plus proche au-dessus de lui, un fichier de `tests/` comme `thrust test` le construit, et les autres avec les dossiers de toutes les cibles ; les dépendances du projet sont trouvées aussi, voir [Projets](projects). Le serveur n'utilise pas le réseau : une dépendance git pas encore clonée est signalée sur `project.thrt`, et `thrust fetch` la clone. Dans `project.thrt`, le serveur montre ses erreurs et complète ses blocs et ses réglages ; tant qu'il a une erreur, les fichiers sont vérifiés comme s'il n'y avait pas de projet.
 
 Les options globales, et `-e`, `--target` et `--unsafe-arrays` de `compile`, écrites après `--lsp`, s'appliquent aux compilations du serveur : `thrust --lsp -I lib --target linux-x64`.
 

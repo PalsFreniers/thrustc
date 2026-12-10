@@ -1,0 +1,12 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"$URI/test/projects/uses/src/main.thrt","languageId":"thrust","version":1,"text":"addin \"std\"\naddin \"shapes\"        // The root file of the library.\naddin \"shapes/circle\" // Another file of it.\n\nfn main -> int as\n  3 4 shapes::area dump\n  2 circle::around dump\n  0\nend\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"$URI/test/projects/uses/src/main.thrt"},"position":{"line":1,"character":9}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/hover","params":{"textDocument":{"uri":"$URI/test/projects/uses/src/main.thrt"},"position":{"line":2,"character":12}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"$URI/test/projects/tested/tests/numbers.thrt","languageId":"thrust","version":1,"text":"addin \"std\"\naddin \"numbers\"\n\ntest \"double\" assert \"2 doubled is 4\" 2 numbers::double 4 = end end\n\ntest \"several asserts\"\n  assert \"zero\" 0 numbers::double 0 = end\n  \"printed by a test that fails\\n\" puts\n  assert \"wrong on purpose\" 1 numbers::double 3 = end\nend\n\n// exit_group of x64, the host of the tests of the compiler.\ntest \"exit code\" 7 231 call1 _ end\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"$URI/test/projects/unfetched/src/main.thrt","languageId":"thrust","version":1,"text":"fn main -> int as 0 end\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"$URI/test/projects/errors/unknown_setting/project.thrt","languageId":"thrust","version":1,"text":"executable demo main \"m.thrt\" optimise 2 end\n"}}}
+{"jsonrpc":"2.0","id":4,"method":"textDocument/completion","params":{"textDocument":{"uri":"$URI/test/projects/errors/unknown_setting/project.thrt"},"position":{"line":0,"character":0}}}
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"$URI/test/projects/errors/unknown_setting/project.thrt","version":2},"contentChanges":[{"text":"executable demo\n  ma\n"}]}}
+{"jsonrpc":"2.0","id":5,"method":"textDocument/completion","params":{"textDocument":{"uri":"$URI/test/projects/errors/unknown_setting/project.thrt"},"position":{"line":1,"character":4}}}
+{"jsonrpc":"2.0","id":6,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

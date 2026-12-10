@@ -1037,6 +1037,7 @@ fn void Parser.include(&self, Token* keyword)
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, STR, "include path");
 	if (name.depth >= self.expansion_limit) self.expansion_limit_reached(name, "include");
+	if (completion_point && name == include_completion) self.complete_include(name);
 	String? found = self.locate(name);
 	if (catch found)
 	{
@@ -1049,6 +1050,8 @@ fn void Parser.include(&self, Token* keyword)
 		abort_compilation();
 	}
 	String canonical = canonical_path(found);
+	// Going to the definition of the path opens the file.
+	if (recording) mark(name, mem::tnew(Token, { .loc = { canonical, 1, 1, 0 } }), code_block(string::tformat("addin \"%s\"", name.str), canonical), false, 0, -1);
 	bool known = self.included.contains(canonical);
 	if (known && !self.multiple.has_key(canonical)) return;
 	if (!known) self.included.push(canonical);

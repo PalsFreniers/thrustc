@@ -194,9 +194,11 @@ fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
 	test::@check(thrust({ "update", "-s", "nope" }, app).err.contains("the project has no git dependency `nope`"), "update nope");
 	test::eq(thrust({ "update", "-s", "math" }, app).code, 0);
 	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
-	// After `clean`, the clone comes back at the commit of the lock.
+	// After `clean`, the clone comes back at the commit of the lock: `fetch` clones without building.
 	String locked = read_text(lock);
 	test::eq(thrust({ "clean", "-s" }, app).code, 0);
+	test::eq(thrust({ "fetch", "-s" }, app).code, 0);
+	test::@check(file::is_dir(string::tformat("%s/build/deps/math/.git", app)) && !file::is_dir(string::tformat("%s/build/debug", app)), "fetch");
 	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
 	test::eq(read_text(lock), locked);
 	// A commit of the lock that the repository does not have.

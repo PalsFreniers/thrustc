@@ -7,6 +7,7 @@ thrust [OPTIONS] build [--release] [-s] [target]
 thrust [OPTIONS] run [--release] [-s] [target] [-- PROGRAM ARGUMENTS]
 thrust clean [-s]
 thrust update [-s] [dependency]
+thrust fetch [-s]
 thrust [OPTIONS] test [--release] [-s] [filter]
 thrust new [lib|exe] [--no-git] [-s] <name>
 thrust init [lib|exe] [--no-git] [-s]
@@ -16,7 +17,7 @@ thrust [OPTIONS] --lsp [-e <entry>] [--target <target>] [--unsafe-arrays]
 thrust help
 ```
 
-`compile` compiles the file, and `run` also runs the program once it is built, as `compile -r`. `-c` is another name for `compile`. `build`, `run` without a file, `clean`, `update` and `test` work on a project, which `new` and `init` create, see [Projects](projects). The compile options come **before** the file: everything after the file is given to the program when it runs.
+`compile` compiles the file, and `run` also runs the program once it is built, as `compile -r`. `-c` is another name for `compile`. `build`, `run` without a file, `clean`, `update`, `fetch` and `test` work on a project, which `new` and `init` create, see [Projects](projects). The compile options come **before** the file: everything after the file is given to the program when it runs.
 
 ## Global options
 
@@ -78,9 +79,11 @@ The codes are explained in [Errors](errors), and by `thrust --explain <code>`.
 `thrust --lsp` is a language server: an editor starts it and talks to it on its standard input and output, with the Language Server Protocol. It offers:
 
 - **diagnostics**: at every change, the server compiles the program from the text of the editor, saved or not, without building it, and shows the errors and warnings of each file with their codes. A file without `main` can be a part of a program: the missing `main` is not reported for it;
-- **go to definition**, for every name: functions, macros, constants, types, bindings, members, enumerators;
+- **go to definition**, for every name: functions, macros, constants, types, bindings, members, enumerators; on the path of an `addin`, it opens the file;
 - **hover**: the declaration of the name as the compiler sees it, with its stack effect, value, type or size, and the comment right above the declaration, see [Syntax](syntax#comments);
-- **completion**: the names visible at the cursor, the keywords and the intrinsics, the members after `name.` and the enumerators after `Enum::`.
+- **completion**: the names visible at the cursor, the keywords and the intrinsics, the members after `name.` and the enumerators after `Enum::`; in the path of an `addin`, the files and directories where it is searched and the dependencies of the project.
+
+In a project, a file is checked with the settings of the target whose root file is in the closest directory above it, a file of `tests/` as `thrust test` builds it, and the others with the directories of every target; the dependencies of the project are found too, see [Projects](projects). The server does not use the network: a git dependency that is not cloned yet is shown on `project.thrt`, and `thrust fetch` clones it. In `project.thrt`, the server shows its errors and completes its blocks and settings; while it has an error, the files are checked as if there were no project.
 
 The global options, and `-e`, `--target` and `--unsafe-arrays` of `compile`, written after `--lsp`, apply to the compilations of the server: `thrust --lsp -I lib --target linux-x64`.
 

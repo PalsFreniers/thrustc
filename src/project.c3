@@ -67,13 +67,16 @@ const String[] PROJECT_BLOCKS = { "project", "executable", "static_library", "sh
 const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "define", "include", "link", "platform", "output" };
 
 <*
- The `project.thrt` of the current directory or of the closest directory above it.
+ The `project.thrt` of `directory`, the current one by default, or of the closest directory above it.
 *>
-fn String? find_project()
+fn String? find_project(String directory = "")
 {
-	Path? start = path::tcwd();
-	if (catch start) return NOT_FOUND~;
-	String directory = (String)start;
+	if (!directory.len)
+	{
+		Path? start = path::tcwd();
+		if (catch start) return NOT_FOUND~;
+		directory = (String)start;
+	}
 	while (true)
 	{
 		String candidate = string::tformat("%s/%s", directory, PROJECT_FILE);
@@ -101,13 +104,17 @@ fn Project read_project(String file, Options* options)
 }
 
 <*
- A parser of `file` for the host, which keeps the text of the files read before: their errors quote it.
+ A parser of `file` for the host, which keeps the text of the files read before, which their errors quote,
+ and the diagnostics given before.
 *>
 fn Parser* project_parser(String file, Options* options)
 {
 	HashMap{String, String} before = sources;
+	List{Diagnostic} reported = diagnostics;
 	Parser* parser = new_parser(file, options, find_target(host_target_name()));
 	before.@each(; String name, String text) { sources.set(name, text); };
+	// The warnings about the dependencies read before, for the editor.
+	foreach (diagnostic : reported) diagnostics.push(diagnostic);
 	parser.push_file(file, read_source(file));
 	recovery = null;
 	return parser;
@@ -270,7 +277,7 @@ fn String Project.path(&self, String relative) => relative.starts_with("/") ? re
 <*
  The options of a build of `build`: the global options, then those of the project, then those of the target.
 *>
-fn Options Project.options(&self, Build* build, Options* global, String[] library, bool release)
+fn Options Project.options(&self, Build* build, Options* global, String[] library, bool release, bool offline = false)
 {
 	Options options = *global;
 	options.include_paths = {};
@@ -304,10 +311,9 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 	// The directory of the root file, then the standard library.
 	options.include_paths.push(self.main(build).path_tdirname()!!);
 	options.include_paths.push_all(library);
-	options.package = self.package(global, library);
+	options.package = self.package(global, library, offline: offline);
 	String profile = release ? "release" : "debug";
 	String directory = string::tformat("%s/build/%s", self.root, profile);
-	(void)path::mkdir(directory, true);
 	String output = build.output.len ? build.output : self.common.output.len ? self.common.output : build.name.text;
 	options.output = string::tformat("%s/%s", directory, output);
 	return options;
@@ -318,6 +324,7 @@ fn String Project.main(&self, Build* build) => self.path(build.main.len ? build.
 fn int Project.compile(&self, Build* build, Options* global, String[] library, bool release, String[] program_args)
 {
 	Options options = self.options(build, global, library, release);
+	(void)path::mkdir(options.output.path_tdirname()!!, true);
 	String main = self.main(build);
 	if (!file::is_file(main)) die("the root file `%s` of the target `%s` does not exist", main, build.name.text);
 	if (!options.silent) io::printfn("[INFO] Building %s (%s)", build.name.text, release ? "release" : "debug");
@@ -346,7 +353,7 @@ fn int project_command(String command, Options* options, String[] library, Strin
 			case "--release": release = true;
 			case "-s":        options.silent = true;
 			default:
-				if (arg.starts_with("-") || name.len || command == "clean") usage_error(string::tformat("unknown argument `%s` for `%s`", arg, command));
+				if (arg.starts_with("-") || name.len || command == "clean" || command == "fetch") usage_error(string::tformat("unknown argument `%s` for `%s`", arg, command));
 				name = arg;
 		}
 	}
@@ -363,6 +370,9 @@ fn int project_command(String command, Options* options, String[] library, Strin
 			return 0;
 		case "update":
 			project.package(options, library, name.len ? name : "*");
+			return 0;
+		case "fetch":
+			project.package(options, library);
 			return 0;
 		case "test":
 			return project.test(options, library, release, name);
@@ -394,26 +404,13 @@ fn int Project.test(&self, Options* global, String[] library, bool release, Stri
 		if (name.ends_with(".thrt") && file::is_file(string::tformat("%s/%s", directory, name))) files.push(name);
 	}
 	quicksort(files.array_view(), fn int(String a, String b) => a.compare_to(b));
-	// The files of `tests/` reach those of every target.
-	Build build = { .kind = "executable" };
-	foreach (&target : self.builds)
-	{
-		build.includes.push_all(target.includes.array_view());
-		build.includes.push(self.main(target).path_tdirname()!!);
-	}
+	Build build = self.every_target();
 	int passed;
 	int failed;
 	foreach (file : files)
 	{
-		String stem = file[:file.len - 5];
-		build.name = mem::tnew(Token, { .text = stem });
-		build.main = string::tformat("tests/%s", file);
-		build.output = string::tformat("tests/%s", stem);
-		Options options = self.options(&build, global, library, release);
+		Options options = self.test_options(&build, global, library, release, file);
 		(void)path::mkdir(options.output.path_tdirname()!!, true);
-		options.entry = "__tests";
-		options.entry_set = true;
-		options.tests = canonical_path(directory);
 		options.silent = true;
 		List{String} names;
 		names.tinit();
@@ -448,6 +445,37 @@ fn int Project.test(&self, Options* global, String[] library, bool release, Stri
 	}
 	io::printfn("%d passed, %d failed", passed, failed);
 	return failed ? 1 : 0;
+}
+
+<*
+ A target of the directories of every target, with the settings of the `project` block: for the files of
+ `tests/`, and for the files of no target.
+*>
+fn Build Project.every_target(&self)
+{
+	Build build = { .kind = "executable", .name = mem::tnew(Token, { .text = self.name.len ? self.name : "project" }) };
+	foreach (&target : self.builds)
+	{
+		build.includes.push_all(target.includes.array_view());
+		build.includes.push(self.main(target).path_tdirname()!!);
+	}
+	return build;
+}
+
+<*
+ The options of the file `file` of `tests/`, built as a program whose entry runs its tests.
+*>
+fn Options Project.test_options(&self, Build* build, Options* global, String[] library, bool release, String file, bool offline = false)
+{
+	String stem = file[:file.len - 5];
+	build.name = mem::tnew(Token, { .text = stem });
+	build.main = string::tformat("tests/%s", file);
+	build.output = string::tformat("tests/%s", stem);
+	Options options = self.options(build, global, library, release, offline);
+	options.entry = "__tests";
+	options.entry_set = true;
+	options.tests = canonical_path(self.path("tests"));
+	return options;
 }
 
 fn Build* Project.named(&self, String name)
@@ -579,15 +607,16 @@ struct Resolver
 	HashMap{String, Locked}           locked;
 	List{Locked}                      lock;
 	String                            update;  // The dependency `thrust update` re-resolves, `*` for all.
+	bool                              offline; // For the editor: the clones that exist, without the network.
 }
 
 <*
  The package of the project: its dependencies, and theirs. `update` is the git dependency to check out
  again, `*` for all of them.
 *>
-fn Package* Project.package(&self, Options* options, String[] library, String update = "")
+fn Package* Project.package(&self, Options* options, String[] library, String update = "", bool offline = false)
 {
-	Resolver resolver = { .options = options, .library = library, .root = canonical_path(self.root), .update = update };
+	Resolver resolver = { .options = options, .library = library, .root = canonical_path(self.root), .update = update, .offline = offline };
 	resolver.loading.tinit();
 	resolver.known.tinit();
 	resolver.fetched.tinit();
@@ -597,6 +626,7 @@ fn Package* Project.package(&self, Options* options, String[] library, String up
 	resolver.locked = read_lock(lock, options);
 	Package* package = mem::tnew(Package);
 	self.add_dependencies(package, &resolver);
+	if (offline) return package;
 	if (update.len && update != "*" && !resolver.fetched.has_key(update)) die("the project has no git dependency `%s`", update);
 	DString text;
 	text.tinit();
@@ -647,6 +677,7 @@ fn void Project.add_dependencies(&self, Package* package, Resolver* resolver)
 	foreach (&block : self.dependencies)
 	{
 		String directory = block.git ? resolver.fetch(block) : canonical_path(self.path(block.path.str));
+		if (!directory.len) continue;
 		if (resolver.loading.contains(directory))
 		{
 			report(block.name, PROJECT_DEPENDENCY, "the dependency `%s` depends on the project that uses it", block.name.text);
@@ -680,6 +711,14 @@ fn String Resolver.fetch(&self, DependencyBlock* block)
 		abort_compilation();
 	}
 	self.fetched.set(name, block);
+	if (self.offline)
+	{
+		if (file::exists(string::tformat("%s/.git", directory))) return directory;
+		// Without a code: only the editor shows it, the builds clone the dependency.
+		emit(WARNING, block.git.loc, "", "the git dependency `%s` is not cloned yet", name);
+		help("run `thrust fetch` to clone it, the editor does not use the network");
+		return "";
+	}
 	if (catch find_in_path("git")) project_error(block.git, PROJECT_DEPENDENCY, string::tformat("the git dependency `%s` needs the `git` command", name), "install git, or use a `path` dependency");
 	Locked? locked = self.locked.get(name);
 	bool keep = @ok(locked) && self.update != "*" && self.update != name && locked!!.matches(block);
