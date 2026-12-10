@@ -1,0 +1,7 @@
+[ERROR E0312] test/errors/namespace_private.thrt:5:21 => `geo::square` is private to the namespace `geo`
+    5 | fn main -> int as 3 geo::square end
+      |                     ^~~~~~~~~~~
+[NOTE] test/errors/namespace_private.thrt:2:14 => `geo::square` is declared here
+[HELP] only the declarations of `geo` can use it; remove `private` to share it
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0312`.

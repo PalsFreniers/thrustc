@@ -1,0 +1,26 @@
+addin "io"
+
+namespace geo
+  struct Point int x int y end
+
+  // Seen only in `geo`.
+  private fn square int n -> int as n n * end
+
+  fn norm Point p -> int as p.x square p.y square + end
+
+  namespace grid
+    fn cells int width int height -> int as width height * end
+  end
+end
+
+// Another `norm`, outside of `geo`.
+fn norm int n -> int as if n 0 < go 0 n - else n end end
+
+use geo::grid as g
+
+fn main -> int as
+  3 4 geo::norm print
+  -7 norm print
+  2 5 g::cells print
+  0
+end

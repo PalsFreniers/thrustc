@@ -446,6 +446,8 @@ fn String Parser.about(&self, Symbol* symbol)
 			return code_block(symbol.text, "generic function, compiled for each list of types");
 		case GENERIC_TYPE:
 			return code_block(symbol.text, "generic type, made for each list of types");
+		case NAMESPACE:
+			return code_block(symbol.text, "namespace");
 		case FUNCTION:
 			return code_block(symbol.text.len ? symbol.text : string::tformat("fn %s", name), string::tformat("stack: `%s`", stack_effect(&symbol.function.signature)));
 		case MACRO:
@@ -659,13 +661,17 @@ fn void Parser.complete(&self, String typed, Loc place)
 	foreach (name : self.symbols.tkeys())
 	{
 		if (self.locals.has_key(name)) continue;
-		Symbol* symbol = self.lookup(name)!!;
+		// Every name in full: a private one only where it is seen.
+		Symbol* symbol = self.symbols.get_ref(name)!!;
+		if (symbol.parameter) symbol = self.symbol_of(symbol.type);
+		if (symbol.is_private && !self.inside(symbol.space)) continue;
 		int kind;
 		switch (symbol.kind)
 		{
 			case FUNCTION: kind = 3;
 			case GENERIC:  kind = 3;
 			case GENERIC_TYPE: kind = 22;
+			case NAMESPACE: kind = 9;
 			case MACRO:    kind = 15;
 			case CONST:    kind = 21;
 			case MEMORY:   kind = 6;

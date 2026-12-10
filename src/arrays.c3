@@ -122,7 +122,7 @@ fn void Parser.union_type(&self, Token* keyword)
 	Token* name = self.expect(keyword, WORD, "union name");
 	if (name.text.contains("[")) return self.generic_declaration(keyword, name, &pending);
 	self.check_new(name);
-	self.union_members(name, name.text, &pending);
+	self.union_members(name, self.qualified(name.text), &pending);
 }
 
 <*
@@ -130,8 +130,7 @@ fn void Parser.union_type(&self, Token* keyword)
 *>
 fn void Parser.union_members(&self, Token* name, String text, Pending* pending)
 {
-	self.symbols.set(text, { .kind = TYPE, .token = name, .name = text, .align = 1 });
-	Symbol* type = self.symbols.get_ref(text)!!;
+	Symbol* type = self.declare(text, { .kind = TYPE, .token = name, .align = 1 });
 	type.type = structure_of(type, UNION);
 	type.members.push({ "", type.type, 0 });
 	long size;

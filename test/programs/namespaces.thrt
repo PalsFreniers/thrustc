@@ -1,0 +1,54 @@
+addin "std"
+
+namespace geo
+  struct Point int x int y end
+  enum uint8 Side LEFT RIGHT end
+  const ORIGIN 0 end
+  alloc Point cursor end
+  private fn square int n -> int as n n * end
+  // An instance made outside of `geo` still sees its private names.
+  fn squared[T] T n -> int as n @int square end
+  fn norm Point p -> int as p.x square p.y square + end
+  fn max[T] T a T b -> T as if a b > go a else b end end
+  struct Pair[T] T first T second end
+  namespace deep
+    fn twice int n -> int as n 2 * end
+    fn far -> int as 3 4 norm end
+  end
+  fn near -> int as 5 deep::twice end
+end
+
+namespace geo
+  fn more -> int as 7 square end
+end
+
+// A `use` ends with its namespace.
+namespace other
+  use geo::deep
+  fn eight -> int as 4 twice end
+end
+fn twice int n -> int as n 3 * end
+
+fn norm int n -> int as n end
+
+use geo
+use geo::deep as d
+
+fn main -> int as
+  3 4 geo::norm dump
+  1 norm dump
+  2 d::twice dump
+  geo::deep::far dump
+  near dump
+  more dump
+  Side::RIGHT @int dump
+  geo::Side::LEFT @int dump
+  1 2 geo::cursor .geo::Point.x _ geo::cursor ,Point.x dump
+  4 9 max[int] dump
+  sizeof geo::Pair[int] dump
+  ORIGIN dump
+  6 @uint8 geo::squared[uint8] dump
+  other::eight dump
+  2 twice dump
+  0
+end

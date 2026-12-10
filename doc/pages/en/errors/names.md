@@ -161,3 +161,77 @@ Take the address of something stored, for example a binding:
 ```thrust
 fn main -> int as 10 let int limit in addrof limit _ end 0 end
 ```
+
+## E0311: unknown namespace
+
+`use` names a namespace declared before it.
+
+```thrust
+use geo
+fn main -> int as 0 end
+```
+
+Declare the namespace first:
+
+```thrust
+namespace geo fn zero -> int as 0 end end
+use geo
+fn main -> int as zero end
+```
+
+## E0312: private name
+
+A `private` declaration is seen only in its namespace and in the namespaces inside it.
+
+```thrust
+namespace geo private fn square int n -> int as n n * end end
+fn main -> int as 3 geo::square end
+```
+
+Use it from a function of the namespace, or remove `private`:
+
+```thrust
+namespace geo
+  private fn square int n -> int as n n * end
+  fn nine -> int as 3 square end
+end
+fn main -> int as geo::nine end
+```
+
+## E0313: ambiguous name
+
+A name without its prefix is found in two namespaces opened with `use`.
+
+```thrust
+namespace a fn zero -> int as 0 end end
+namespace b fn zero -> int as 0 end end
+use a
+use b
+fn main -> int as zero end
+```
+
+Write it in full:
+
+```thrust
+namespace a fn zero -> int as 0 end end
+namespace b fn zero -> int as 0 end end
+use a
+use b
+fn main -> int as a::zero end
+```
+
+## E0314: qualified declaration
+
+A declaration is named without `::`: its namespace gives the prefix. The alias of a `use` is a name without `::` too.
+
+```thrust
+const geo::ZERO 0 end
+fn main -> int as 0 end
+```
+
+Declare it inside the namespace:
+
+```thrust
+namespace geo const ZERO 0 end end
+fn main -> int as geo::ZERO end
+```

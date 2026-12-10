@@ -1,0 +1,4 @@
+namespace geo
+  fn zero -> int as 0 end
+
+fn main -> int as geo::zero end

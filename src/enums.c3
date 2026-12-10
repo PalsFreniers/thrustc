@@ -90,8 +90,9 @@ fn void Parser.enumeration(&self, Token* keyword)
 	}
 	Token* name = self.expect(type_token, WORD, "enum name");
 	self.check_new(name);
-	DataType type = enum_of(base, name.text, flags);
-	Symbol symbol = { .kind = TYPE, .token = name, .name = name.text, .type = type, .size = base.bytes(self.bytes), .align = base.bytes(self.bytes) };
+	String full = self.qualified(name.text);
+	DataType type = enum_of(base, full, flags);
+	Symbol symbol = { .kind = TYPE, .token = name, .name = full, .type = type, .size = base.bytes(self.bytes), .align = base.bytes(self.bytes) };
 	symbol.members.push({ "", type, 0 });
 	EnumState state;
 	while (true)
@@ -142,7 +143,7 @@ fn void Parser.enumeration(&self, Token* keyword)
 		help("list its enumerators before `end`: `enum uint8 %s FIRST SECOND end`", name.text);
 		abort_compilation();
 	}
-	self.symbols.set(name.text, symbol);
+	self.declare(full, symbol);
 }
 
 <*
@@ -174,16 +175,9 @@ fn ulong Parser.explicit_enumerator(&self, Token* member, DataType base, bool fl
 fn Field* Parser.find_enumerator(&self, String text, Symbol** owner)
 {
 	*owner = null;
-	sz separator = -1;
-	for (sz i = 0; i + 1 < text.len; i++)
-	{
-		if (text[i] == ':' && text[i + 1] == ':')
-		{
-			separator = i;
-			break;
-		}
-	}
-	if (separator < 0) return null;
+	// The last `::`: the enum itself can be in a namespace, `io::Mode::READ`.
+	sz? separator = text.rindex_of("::");
+	if (catch separator) return null;
 	Symbol*? type = self.lookup(text[:separator]);
 	if (catch type) return null;
 	if (type.kind != TYPE || !type.type.is_enum()) return null;
@@ -197,11 +191,12 @@ fn Cell? Parser.enumerator_cell(&self, Token* token)
 	Symbol* owner;
 	Field* field = self.find_enumerator(token.text, &owner);
 	if (!owner) return NO_ENUM_VALUE~;
-	self.refer(token, owner, 0, owner.name.len);
-	if (field) self.refer_field(token, owner, field, owner.name.len + 2, field.name.len);
+	sz separator = token.text.rindex_of("::")!!;
+	self.refer(token, owner, 0, separator);
+	if (field) self.refer_field(token, owner, field, separator + 2, field.name.len);
 	if (!field)
 	{
-		String wanted = token.text[owner.name.len + 2..];
+		String wanted = token.text[separator + 2..];
 		report(token, UNKNOWN_ENUMERATOR, "the enum `%s` has no enumerator `%s`", owner.name, wanted);
 		List{String} names;
 		names.tinit();

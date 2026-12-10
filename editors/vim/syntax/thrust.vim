@@ -7,7 +7,7 @@ endif
 syntax keyword thrustConditional if elif else go
 syntax keyword thrustRepeat during
 syntax keyword thrustStatement end ret as in at
-syntax keyword thrustDefine fn define alloc const struct union enum type alias extern operator strict let peek addin
+syntax keyword thrustDefine fn define alloc const struct union enum type alias extern operator strict let peek addin namespace use private
 syntax keyword thrustOperator sizeof alignof offsetof offset reset static_assert istype funcall addrof
 syntax keyword thrustBoolean true false
 syntax keyword thrustConstant null

@@ -213,3 +213,7 @@ fn void instantiation_is_limited() @test => expect_diagnostic("generic_limit");
 fn void type_parameters_are_distinct() @test => expect_diagnostic("generic_parameters");
 fn void generic_structs_need_their_types() @test => expect_diagnostic("generic_type_without_types");
 fn void generic_structs_cannot_contain_themselves() @test => expect_diagnostic("generic_recursive_struct");
+fn void private_names_stay_in_their_namespace() @test => expect_diagnostic("namespace_private");
+fn void names_of_two_used_namespaces_are_ambiguous() @test => expect_diagnostic("namespace_ambiguous");
+fn void namespaces_are_closed_in_their_file() @test => expect_diagnostic("namespace_unclosed");
+fn void recovery_closes_the_namespace() @test => expect_diagnostic("namespace_recovery");

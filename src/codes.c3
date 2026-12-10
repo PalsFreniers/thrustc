@@ -56,6 +56,10 @@ enum Code : ushort (String id)
 	INCLUDE_NOT_FOUND      { "E0308" },
 	BINDING_SYNTAX         { "E0309" },
 	ADDROF_TARGET          { "E0310" },
+	UNKNOWN_NAMESPACE      { "E0311" },
+	PRIVATE_NAME           { "E0312" },
+	AMBIGUOUS_NAME         { "E0313" },
+	QUALIFIED_NAME         { "E0314" },
 	// Stack and types: doc/pages/*/errors/stack.md
 	NOT_ENOUGH_VALUES      { "E0401" },
 	OPERAND_TYPES          { "E0402" },

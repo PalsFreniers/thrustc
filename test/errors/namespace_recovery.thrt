@@ -1,0 +1,6 @@
+namespace geo
+  fn bad -> int as unknown end
+  fn good -> int as 1 end
+end
+
+fn main -> int as geo::good end

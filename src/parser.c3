@@ -13,6 +13,7 @@ enum SymbolKind : char (String label)
 	TYPE     { "type" },
 	GENERIC  { "generic function" },
 	GENERIC_TYPE { "generic type" },
+	NAMESPACE { "namespace" },
 }
 
 struct Member
@@ -93,6 +94,8 @@ struct Symbol
 	String         deprecated;
 	bool           predefined;
 	bool           parameter;  // A type parameter of a generic, bound to a type for an instance.
+	String         space;      // The namespace where it is declared, empty for the global names.
+	bool           is_private; // Seen only in `space`.
 }
 
 struct Shadow
@@ -138,6 +141,11 @@ struct Parser
 	List{Instance}          instances;
 	sz                      instanced;
 	List{Shadow}            bound;
+	List{Space}             spaces;
+	List{Use}               uses;
+	bool                    privacy;  // The declaration being read is `private`.
+	Token*                  last;     // The last word read, where an error of a name is reported.
+	List{Names}             outer;    // Those of the code that instantiates a generic, see `enter_generic`.
 }
 
 fn Program parse_file(String path, Options* options, Target* target)
@@ -206,7 +214,8 @@ fn bool only_top_level(Keyword keyword)
 {
 	switch (keyword)
 	{
-		case MACRO: case CONST: case STRUCT: case UNION: case ENUM: case TYPE: case ALIAS: case FUNCTION: case EXTERN: case OPERATOR: return true;
+		case MACRO: case CONST: case STRUCT: case UNION: case ENUM: case TYPE: case ALIAS: case FUNCTION: case EXTERN: case OPERATOR:
+		case NAMESPACE: case USE: case PRIVATE: return true;
 		default: return false;
 	}
 }
@@ -227,11 +236,18 @@ fn void Parser.recover(&self)
 	self.frame = 0;
 	self.evaluation = null;
 	self.pending = {};
+	if (self.outer.len()) self.restore_names(self.outer[0]);
+	self.outer.clear();
+	self.privacy = false;
 	// The rest of a macro or of a condition belongs to what failed.
 	while (self.streams.len() > 0 && !self.streams[self.streams.len() - 1].lexer) self.streams.pop()!!;
 	bool outside;
-	while (try token = self.next())
+	while (true)
 	{
+		long before = self.depth;
+		Token*? next = self.next();
+		if (catch next) break;
+		Token* token = next;
 		if (token.kind != KEYWORD) continue;
 		// `next` already counted the word: an `alloc` outside of any block leaves one open.
 		bool global = (token.keyword == MEMORY && (self.depth == 1 || outside)) || (token.keyword == INCLUDE && (!self.depth || outside));
@@ -244,7 +260,16 @@ fn void Parser.recover(&self)
 		}
 		// Once the blocks are closed only a declaration can follow: the rest still belongs to what failed,
 		// such as the `end` of a block that the error did not open or the words after a function type.
-		if (token.keyword == END && !self.depth) outside = true;
+		if (token.keyword == END && !self.depth)
+		{
+			// An `end` that closes no block, at the top of a namespace, closes it.
+			if (before == 0 && self.spaces.len())
+			{
+				self.unread(token);
+				return;
+			}
+			outside = true;
+		}
 	}
 }
 
@@ -292,7 +317,14 @@ fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = f
 		help("choose another name");
 		abort_compilation();
 	}
-	Symbol* previous = self.conflict(name.text, local, shadow);
+	if (!local && name.text.contains("::"))
+	{
+		report(name, QUALIFIED_NAME, "a declared name cannot contain `::`");
+		help("declare it inside a namespace: `namespace <name> ... end`");
+		abort_compilation();
+	}
+	// A declaration hides the names of the enclosing namespaces, only its own namespace must not have it.
+	Symbol* previous = local ? self.conflict(name.text, local, shadow) : self.symbols.get_ref(self.qualified(name.text)) ?? null;
 	if (!previous || previous.predefined) return;
 	report(name, REDEFINITION, "`%s` is already defined as %s %s", name.text, article(previous.kind.label), previous.kind.label);
 	if (previous.token) note(previous.token.loc, "first defined here");
@@ -382,7 +414,7 @@ fn void Parser.expand(&self, Token* word, Symbol* definition)
 
 fn void Parser.parse(&self, Token* token)
 {
-	bool declaration = token.kind == KEYWORD && (token.keyword == MACRO || token.keyword == CONST || token.keyword == FUNCTION || token.keyword == EXTERN || token.keyword == STRUCT || token.keyword == UNION || token.keyword == OPERATOR);
+	bool declaration = token.kind == KEYWORD && (token.keyword == MACRO || token.keyword == CONST || token.keyword == FUNCTION || token.keyword == EXTERN || token.keyword == STRUCT || token.keyword == UNION || token.keyword == OPERATOR || token.keyword == PRIVATE);
 	if (!declaration) self.discard_pragmas();
 	switch (token.kind)
 	{
@@ -462,6 +494,7 @@ fn void Parser.word(&self, Token* token)
 		case TYPE:     self.unknown_word(token);
 		case GENERIC:  self.generic_without_types(token, symbol);
 		case GENERIC_TYPE: self.unknown_word(token);
+		case NAMESPACE: self.unknown_word(token);
 	}
 }
 
@@ -504,6 +537,9 @@ fn void Parser.keyword(&self, Token* token)
 		case INCLUDE:  self.include(token);
 		case FUNCTION: self.function(token);
 		case EXTERN:   self.external(token);
+		case NAMESPACE: self.open_namespace(token);
+		case USE:      self.use_namespace(token);
+		case PRIVATE:  self.private_declaration(token);
 		case IN:
 			self.misplaced(token, "keyword `in` is only supported in `let` and `peek` bindings", "`in` ends the names of a binding, for example `let int a int b in ... end`");
 		case OFFSET: case RESET:
@@ -607,6 +643,7 @@ fn void Parser.end(&self, Token* token)
 	sz? block = self.blocks.pop();
 	if (catch block)
 	{
+		if (self.close_namespace()) return;
 		report(token, UNMATCHED_END, "`end` does not close any block");
 		help("remove it, or look for the block that ended earlier than you meant");
 		abort_compilation();

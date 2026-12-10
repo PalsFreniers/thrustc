@@ -22,6 +22,9 @@ Les vérifications de type de la pile se font pendant le lowering (simulation de
   bindings let/peek, accès aux membres, define (macros), struct/type/alias, types de fonction
 - arrays.c3 : tableaux, slices, vues, `at`, bornes (pack/restore côté Lowerer)
 - enums.c3 : enum/flags, valeurs automatiques
+- generics.c3 : fonctions/structs/unions génériques (Generic, instances, bind/unbind, lookup)
+- namespaces.c3 : namespace/use/private, Parser.find (résolution des noms), declare (nom qualifié), Names (contexte sauvé par fichier et par générique)
+- lsp.c3 : serveur `--lsp` (diagnostics, définition, survol, complétion)
 - operators.c3 : opérateurs utilisateur (`operator`, `strict`), accesseurs, mangling
 - intrinsics.c3 : enum Intrinsic (mot, nombre d'éléments dépilés)
 - stack.c3 : Cell, Stack, Signature, conversions, repli de constantes (fold), result_type
@@ -36,7 +39,8 @@ Les vérifications de type de la pile se font pendant le lowering (simulation de
 ## Le langage, en bref
 Mots-clés : fn as -> end ret, if elif else, during … go … end (boucle), define (macro),
 addin (include), alloc, const, offset/reset, static_assert, struct union enum type alias,
-let/peek … in, istype, at, funcall, operator strict, addrof sizeof offsetof alignof, extern, null true false.
+let/peek … in, istype, at, funcall, operator strict, addrof sizeof offsetof alignof, extern, null true false,
+namespace … end, use [as], private.
 Exemple : `fn main -> int as "Hello\n" puts 0 end`.
 
 ## Documentation (doc/)

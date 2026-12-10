@@ -1,0 +1,8 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/namespaces.thrt", "languageId": "thrust", "version": 1, "text": "namespace geo\n  fn norm int x -> int as x x * end\nend\nuse geo as g\nfn main -> int as 3 geo::norm 2 g::norm + end\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/namespaces.thrt"}, "position": {"line": 4, "character": 22}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/namespaces.thrt"}, "position": {"line": 4, "character": 22}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/namespaces.thrt"}, "position": {"line": 4, "character": 36}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/namespaces.thrt"}, "position": {"line": 0, "character": 11}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

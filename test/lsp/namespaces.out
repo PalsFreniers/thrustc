@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/namespaces.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","id":10,"result":{"contents":{"kind":"markdown","value":"```thrust\nfn geo::norm int x -> int\n```\nstack: `int -> int`"},"range":{"start":{"line":4,"character":20},"end":{"line":4,"character":29}}}}
+{"jsonrpc":"2.0","id":11,"result":{"uri":"file:///virtual/namespaces.thrt","range":{"start":{"line":1,"character":5},"end":{"line":1,"character":9}}}}
+{"jsonrpc":"2.0","id":12,"result":{"contents":{"kind":"markdown","value":"```thrust\nfn geo::norm int x -> int\n```\nstack: `int -> int`"},"range":{"start":{"line":4,"character":32},"end":{"line":4,"character":39}}}}
+{"jsonrpc":"2.0","id":13,"result":{"contents":{"kind":"markdown","value":"```thrust\nnamespace geo\n```\nnamespace"},"range":{"start":{"line":0,"character":10},"end":{"line":0,"character":13}}}}
+{"jsonrpc":"2.0","id":2,"result":null}

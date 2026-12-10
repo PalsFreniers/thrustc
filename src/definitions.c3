@@ -213,10 +213,11 @@ fn void Parser.alloc(&self, Token* keyword)
 	else
 	{
 		self.program.memory = align_up(self.program.memory, alignment);
-		self.program.globals.push({ name.text, name, self.program.memory, bytes, element && count == 1 ? element : null });
+		String full = self.qualified(name.text);
+		self.program.globals.push({ full, name, self.program.memory, bytes, element && count == 1 ? element : null });
 		symbol.value = self.program.memory;
 		self.program.memory += bytes;
-		self.symbols.set(name.text, symbol);
+		self.declare(full, symbol);
 	}
 }
 
@@ -228,9 +229,10 @@ fn void Parser.constant(&self, Token* keyword)
 	Token* name = self.expect(keyword, WORD, "constant name");
 	self.check_new(name);
 	Cell value = self.eval(name);
-	if (value.type != STRING) self.program.constants.push({ name.text, name, value.type, value.value });
-	self.symbols.set(name.text, {
-		.kind = CONST, .token = name, .name = name.text, .type = value.type, .value = value.value,
+	String full = self.qualified(name.text);
+	if (value.type != STRING) self.program.constants.push({ full, name, value.type, value.value });
+	self.declare(full, {
+		.kind = CONST, .token = name, .type = value.type, .value = value.value,
 		.text = value.text(), .deprecated = pending.deprecated,
 	});
 }
@@ -551,7 +553,7 @@ fn void Parser.define_macro(&self, Token* keyword)
 		}
 		definition.body.push(token);
 	}
-	self.symbols.set(name.text, definition);
+	self.declare(self.qualified(name.text), definition);
 }
 
 fn void Parser.struct_type(&self, Token* keyword)
@@ -562,7 +564,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 	Token* name = self.expect(keyword, WORD, "struct name");
 	if (name.text.contains("[")) return self.generic_declaration(keyword, name, &pending);
 	self.check_new(name);
-	self.struct_members(name, name.text, &pending);
+	self.struct_members(name, self.qualified(name.text), &pending);
 }
 
 <*
@@ -570,8 +572,7 @@ fn void Parser.struct_type(&self, Token* keyword)
 *>
 fn void Parser.struct_members(&self, Token* name, String text, Pending* pending)
 {
-	self.symbols.set(text, { .kind = TYPE, .token = name, .name = text, .is_struct = true, .align = 1 });
-	Symbol* type = self.symbols.get_ref(text)!!;
+	Symbol* type = self.declare(text, { .kind = TYPE, .token = name, .is_struct = true, .align = 1 });
 	type.type = structure_of(type);
 	// The size stays 0 until `end`: a member of size 0 is the struct itself.
 	long size;
@@ -622,20 +623,19 @@ fn void Parser.define_type(&self, Token* keyword)
 	self.check_new(name);
 	Symbol copy = *source;
 	copy.token = name;
-	copy.name = name.text;
+	String full = self.qualified(name.text);
 	if (source.is_struct)
 	{
-		self.symbols.set(name.text, copy);
-		Symbol* stored = self.lookup(name.text)!!;
+		Symbol* stored = self.declare(full, copy);
 		stored.type = structure_of(stored);
 		return;
 	}
-	copy.type = source.type.is_enum() ? enum_of(source.type.base(), name.text, source.type.is_flags()) : nominal_of(source.type, name.text);
+	copy.type = source.type.is_enum() ? enum_of(source.type.base(), full, source.type.is_flags()) : nominal_of(source.type, full);
 	copy.members = {};
 	copy.members.push({ "", copy.type, 0 });
 	copy.fields = {};
 	foreach (field : source.fields) copy.fields.push({ field.name, copy.type, field.offset, field.token });
-	self.symbols.set(name.text, copy);
+	self.declare(full, copy);
 }
 
 fn Token* Parser.expect_as(&self, Token* keyword, String what)
@@ -663,8 +663,7 @@ fn void Parser.define_alias(&self, Token* keyword)
 	self.check_new(name);
 	Symbol copy = *source;
 	copy.token = name;
-	copy.name = name.text;
-	self.symbols.set(name.text, copy);
+	self.declare(self.qualified(name.text), copy);
 }
 
 fn bool is_type_start(Token* token) => token.kind == WORD || (token.kind == KEYWORD && token.keyword == FUNCTION);
@@ -862,17 +861,17 @@ fn void Parser.function(&self, Token* keyword)
 	List{Param} params;
 	DString header;
 	header.tinit();
-	header.appendf("fn %s", name.text);
+	header.appendf("fn %s", function.name);
 	function.signature = self.signature(AS, &params, name, &header);
 	self.program.functions.push(function);
-	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
+	self.declare(function.name, { .kind = FUNCTION, .token = name, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
 	self.bind_parameters(function, &params);
 }
 
 fn Function* Parser.open_function(&self, Token* keyword, Token* name, Pending* pending)
 {
 	Function* function = mem::tnew(Function, {
-		.token = name, .name = name.text,
+		.token = name, .name = self.qualified(name.text),
 		.internal = pending.internal, .export_name = pending.export_name, .inline_mode = pending.inline_mode,
 	});
 	self.start_function(keyword, function);
@@ -972,11 +971,12 @@ fn void Parser.external(&self, Token* keyword)
 	List{Param} params;
 	DString header;
 	header.tinit();
-	header.appendf("extern %s", name.text);
+	header.appendf("extern %s", self.qualified(name.text));
 	Function* function = mem::tnew(Function, { .token = name, .name = name.text, .external = true, .export_name = pending.export_name });
 	function.signature = self.signature(END, &params, name, &header);
 	self.program.functions.push(function);
-	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
+	// The C name stays the same, `libc::puts` is `puts` for the linker.
+	self.declare(self.qualified(name.text), { .kind = FUNCTION, .token = name, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
 }
 
 fn String? Parser.locate(&self, Token* name)

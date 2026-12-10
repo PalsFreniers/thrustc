@@ -352,6 +352,25 @@ fn void export_names_the_symbol() @test
 	test::@check(calls.contains("call void @puts(i64 1)"), "calls use the symbol");
 }
 
+fn void namespaces_keep_the_names_of_the_pragmas() @test
+{
+	String source = "define .int .64 end\nnamespace lib\n"
+		"  #pragma export \"lib_add\"\n  fn add int a -> int as a 1 + end\n"
+		"  fn plain int a -> int as a end\n"
+		"  extern puts int n -> end\n"
+		"  #pragma export \"write\"\n  extern raw int n -> end\n"
+		"end\n"
+		"fn main -> int as 1 lib::add lib::plain lib::puts 2 lib::raw 0 end";
+	String ir = ir_of(source);
+	test::@check(ir.contains("define i64 @lib_add("), "an exported function has the name of the pragma");
+	test::@check(ir.contains("call i64 @lib_add(i64 1)"), "calls use the exported name");
+	test::@check(ir.contains("define internal i64 @\"lib::plain\"(") || ir.contains("define i64 @\"lib::plain\"("), "other functions are named with their namespace");
+	test::@check(ir.contains("declare void @puts(i64)"), "an extern keeps its C name");
+	test::@check(ir.contains("declare void @write(i64)") && ir.contains("call void @write(i64 2)"), "an imported extern has the name of the pragma");
+	test::@check(!ir.contains("@\"lib::puts\"") && !ir.contains("@\"lib::raw\"") && !ir.contains("@\"lib::add\""), "no symbol of the IR has the thrust name of an export or an import");
+	test::@check(ir.contains("DISubprogram(name: \"lib::add\""), "the debugger shows the thrust name");
+}
+
 fn void the_entry_pragma_renames_the_entry_function() @test
 {
 	String ir = ir_of("#pragma entry run\nfn main -> int as 1 end\nfn run -> int as 7 end");

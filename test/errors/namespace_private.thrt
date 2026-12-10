@@ -1,0 +1,5 @@
+namespace geo
+  private fn square int n -> int as n n * end
+end
+
+fn main -> int as 3 geo::square end

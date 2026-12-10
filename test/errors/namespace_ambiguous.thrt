@@ -1,0 +1,6 @@
+namespace a fn zero -> int as 0 end end
+namespace b fn zero -> int as 0 end end
+use a
+use b
+
+fn main -> int as zero end

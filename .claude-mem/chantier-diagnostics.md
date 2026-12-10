@@ -99,3 +99,11 @@ Puis : --lsp.
 - Arguments composés en notation des casts : `List[ptr(int)]`, `List[array(int)]`, sinon alias.
 - Vérification à chaque instanciation (pas de contraintes) ; erreurs avec note d'instanciation. Garder la place pour des traits futurs (`[T: Ordered]`) quand viendra la POO.
 - Ensuite, étapes séparées dans cet ordre : espaces de noms, mémoire dynamique + defer, méthodes, Option/Result.
+
+## Chantier espaces de noms (décisions 2026-12-10)
+- Bloc `namespace io … end`, plusieurs par fichier, imbricables.
+- Accès `io::print` (même séparateur que les enums), marche avec génériques `io::max[int]`.
+- Ouverture `use io` + alias `use io as i` (`i::print`).
+- Visibilité : mot-clé `private` (visible seulement dans son espace).
+- Portée de `use` : jusqu'au `end` du bloc namespace où il est écrit, sinon fin du fichier (ne fuit pas par addin).
+- `extern` dans un namespace : nom thrust qualifié (`libc::puts`), nom C inchangé.

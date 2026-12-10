@@ -35,6 +35,7 @@ struct Stream
 {
 	List{Token*} tokens;
 	Lexer*       lexer;
+	Names        names;  // Those of the file that includes it, given back at its end.
 }
 
 fn String canonical_path(String file)
@@ -57,6 +58,7 @@ fn void Parser.push_file(&self, String file, String source, Token* from = null)
 	Stream* stream = mem::tnew(Stream);
 	sources.set(file, source);
 	stream.lexer = new_lexer(file, source, canonical, from);
+	self.enter_file(stream);
 	self.streams.push(stream);
 }
 
@@ -73,12 +75,15 @@ fn Token*? Parser.next(&self)
 		{
 			Token* token = self.read(stream.lexer);
 			if (token && completion_point) self.notice(token);
-			if (token) return self.track(token);
+			if (token) return self.last = self.track(token);
 			self.finish_file(stream.lexer);
+			self.streams.pop()!!;
+			self.leave_file(stream);
+			continue;
 		}
 		else if (try token = stream.tokens.pop())
 		{
-			return token;
+			return self.last = token;
 		}
 		self.streams.pop()!!;
 	}

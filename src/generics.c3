@@ -16,6 +16,8 @@ struct Generic
 	Token*       end;
 	Pending      pending;
 	int          limit;       // The expansion limit of its file, for the instances compiled after it.
+	Names        names;       // The namespaces and the `use` of its declaration, for its instances.
+	String       full;        // Its name with its namespaces, `io::max`.
 }
 
 struct Instance
@@ -116,8 +118,10 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 		generic.body = 0;
 	}
 	SymbolKind kind = keyword.keyword == FUNCTION ? GENERIC : GENERIC_TYPE;
-	self.symbols.set(base.text, { .kind = kind, .token = base, .name = base.text, .text = header.str_view(), .deprecated = pending.deprecated });
-	self.generics.set(base.text, generic);
+	Symbol* symbol = self.declare(self.qualified(base.text), { .kind = kind, .token = base, .text = header.str_view(), .deprecated = pending.deprecated });
+	generic.names = self.save_names();
+	generic.full = symbol.name;
+	self.generics.set(symbol.name, generic);
 }
 
 fn String what_generic(Token* keyword) => keyword.keyword == FUNCTION ? "function" : keyword.text;
@@ -152,7 +156,7 @@ fn Function*? Parser.generic_use(&self, Token* token)
 	if (symbol.kind == GENERIC_TYPE) return NOT_FOUND~;
 	if (symbol.kind != GENERIC) not_generic(token, base, symbol, token.text[open..]);
 	self.deprecation(token, symbol);
-	Generic* generic = self.generics.get(base)!!;
+	Generic* generic = self.generics.get(symbol.name)!!;
 	Symbol*[] arguments;
 	String name = self.instance_name(token, 0, token.text, open, generic, &arguments);
 	if (catch self.symbols.get_ref(name)) self.instantiate(token, generic, name, arguments);
@@ -177,7 +181,7 @@ fn Symbol*? Parser.generic_type(&self, Token* token, sz start, String text)
 	if (symbol.kind == GENERIC) not_a_type(token, base, symbol);
 	if (symbol.kind != GENERIC_TYPE) not_generic(token, base, symbol, text[open..]);
 	self.deprecation(token, symbol);
-	Generic* generic = self.generics.get(base)!!;
+	Generic* generic = self.generics.get(symbol.name)!!;
 	Symbol*[] arguments;
 	String name = self.instance_name(token, start, text, open, generic, &arguments);
 	if (catch self.symbols.get_ref(name)) self.instantiate_type(token, generic, name, arguments);
@@ -221,7 +225,7 @@ fn String Parser.instance_name(&self, Token* token, sz start, String text, sz op
 	}
 	DString name;
 	name.tinit();
-	name.appendf("%s[", base);
+	name.appendf("%s[", generic.full);
 	foreach (i, argument : *arguments) name.appendf(i ? ",%s" : "%s", spelled(argument.type));
 	name.append_char(']');
 	return name.str_view();
@@ -320,8 +324,10 @@ fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Sym
 	header.appendf("fn %s", name);
 	// Inside the body of another instance: only the bindings made here are undone.
 	sz mark = self.bind(generic, arguments);
+	self.enter_generic(generic);
 	self.push_buffer(expanded(generic.words.array_view()[:generic.body], origin));
 	function.signature = self.signature(AS, &instance.params, function.token, &header);
+	self.leave_generic();
 	self.unbind(mark);
 	self.symbols.set(name, { .kind = FUNCTION, .token = generic.name, .name = name, .function = function, .text = header.str_view(), .deprecated = generic.pending.deprecated });
 	self.instances.push(instance);
@@ -348,6 +354,7 @@ fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name
 {
 	Token* origin = instance_origin(use, generic);
 	sz mark = self.bind(generic, arguments);
+	self.enter_generic(generic);
 	self.push_buffer(with_end(generic, generic.words.array_view(), origin));
 	if (generic.keyword.keyword == STRUCT)
 	{
@@ -357,6 +364,7 @@ fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name
 	{
 		self.union_members(generic.name, name, &generic.pending);
 	}
+	self.leave_generic();
 	self.unbind(mark);
 }
 
@@ -384,7 +392,7 @@ fn Token*[] expanded(Token*[] words, Token* origin)
 *>
 fn Symbol*? Parser.lookup(&self, String name)
 {
-	Symbol* symbol = self.symbols.get_ref(name)!;
+	Symbol* symbol = self.find(name)!;
 	return symbol.parameter ? self.symbol_of(symbol.type) : symbol;
 }
 
@@ -437,6 +445,8 @@ fn bool Parser.next_instance(&self)
 	Instance* instance = &self.instances[self.instanced++];
 	Generic* generic = instance.generic;
 	self.bind(generic, instance.arguments);
+	self.restore_names(generic.names);
+	self.privacy = false;
 	self.start_function(generic.keyword.expanded_from(instance.origin), instance.function);
 	self.program.functions.push(instance.function);
 	self.bind_parameters(instance.function, &instance.params);

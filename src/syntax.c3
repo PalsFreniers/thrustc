@@ -301,6 +301,9 @@ enum Keyword : char (String word)
 	STRICT   { "strict" },
 	ADDROF   { "addrof" },
 	ALIGNOF  { "alignof" },
+	NAMESPACE { "namespace" },
+	USE      { "use" },
+	PRIVATE  { "private" },
 }
 
 enum TokenKind : char (String label)

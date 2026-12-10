@@ -161,3 +161,77 @@ Prenez l'adresse de quelque chose de stocké, par exemple un binding :
 ```thrust
 fn main -> int as 10 let int limit in addrof limit _ end 0 end
 ```
+
+## E0311: espace de noms inconnu
+
+`use` nomme un espace de noms déclaré avant lui.
+
+```thrust
+use geo
+fn main -> int as 0 end
+```
+
+Déclarez d'abord l'espace :
+
+```thrust
+namespace geo fn zero -> int as 0 end end
+use geo
+fn main -> int as zero end
+```
+
+## E0312: nom privé
+
+Une déclaration `private` n'est visible que dans son espace et dans les espaces qu'il contient.
+
+```thrust
+namespace geo private fn square int n -> int as n n * end end
+fn main -> int as 3 geo::square end
+```
+
+Utilisez-la depuis une fonction de l'espace, ou retirez `private` :
+
+```thrust
+namespace geo
+  private fn square int n -> int as n n * end
+  fn nine -> int as 3 square end
+end
+fn main -> int as geo::nine end
+```
+
+## E0313: nom ambigu
+
+Un nom sans préfixe est trouvé dans deux espaces ouverts par `use`.
+
+```thrust
+namespace a fn zero -> int as 0 end end
+namespace b fn zero -> int as 0 end end
+use a
+use b
+fn main -> int as zero end
+```
+
+Écrivez-le en entier :
+
+```thrust
+namespace a fn zero -> int as 0 end end
+namespace b fn zero -> int as 0 end end
+use a
+use b
+fn main -> int as a::zero end
+```
+
+## E0314: déclaration qualifiée
+
+Une déclaration se nomme sans `::` : son espace donne le préfixe. L'alias d'un `use` est aussi un nom sans `::`.
+
+```thrust
+const geo::ZERO 0 end
+fn main -> int as 0 end
+```
+
+Déclarez-la dans l'espace :
+
+```thrust
+namespace geo const ZERO 0 end end
+fn main -> int as geo::ZERO end
+```
