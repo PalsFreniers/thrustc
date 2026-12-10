@@ -1,0 +1,27 @@
+{
+  "name": "thrust project",
+  "scopeName": "source.thrust.project",
+  "patterns": [
+    {
+      "include": "source.thrust#comments"
+    },
+    {
+      "include": "source.thrust#strings"
+    },
+    {
+      "name": "storage.type.class.project.thrust",
+      "match": "(?<=^|\\s)(project|executable|static_library|shared_library|dependency|locked)(?=\\s|$)"
+    },
+    {
+      "name": "support.function.setting.thrust",
+      "match": "(?<=^|\\s)(version|main|entry|optimize|unsafe_arrays|link_arg|platform|output|path|git|tag|branch|commit)(?=\\s|$)"
+    },
+    {
+      "name": "constant.language.level.thrust",
+      "match": "(?<=^|\\s)(size|tiny|fast)(?=\\s|$)"
+    },
+    {
+      "include": "source.thrust"
+    }
+  ]
+}

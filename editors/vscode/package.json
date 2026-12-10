@@ -12,13 +12,22 @@
     "languages": [{
       "id": "thrust",
       "aliases": ["thrust"],
-      "extensions": [".thrt", ".phrt"],
+      "extensions": [".thrt"],
+      "configuration": "./language-configuration.json"
+    }, {
+      "id": "thrust-project",
+      "aliases": ["thrust project"],
+      "extensions": [".phrt"],
       "configuration": "./language-configuration.json"
     }],
     "grammars": [{
       "language": "thrust",
       "scopeName": "source.thrust",
       "path": "./syntaxes/thrust.tmLanguage.json"
+    }, {
+      "language": "thrust-project",
+      "scopeName": "source.thrust.project",
+      "path": "./syntaxes/thrust-project.tmLanguage.json"
     }],
     "configuration": {
       "title": "thrust",

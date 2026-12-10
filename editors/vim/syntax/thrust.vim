@@ -23,6 +23,12 @@ syntax match thrustDirective '^\s*\zs#\%(if\|elif\|ifdef\|elifdef\|ifndef\|elifn
 syntax keyword thrustTodo TODO FIXME XXX NOTE contained
 syntax match thrustComment '\%(^\|\s\)\@<=//.*$' contains=thrustTodo,@Spell
 syntax region thrustComment start='\%(^\|\s\)\@<=/\*' end='\*/' contains=thrustTodo,@Spell
+" `project.phrt` and `lock.phrt`: the blocks and the settings of a project, besides the words of the language.
+if expand('%:e') ==# 'phrt'
+  syntax keyword thrustProjectBlock project executable static_library shared_library dependency locked
+  syntax keyword thrustProjectSetting version main entry optimize unsafe_arrays link_arg platform output path git tag branch commit
+  syntax keyword thrustProjectLevel size tiny fast
+endif
 " Block comments and strings can span lines.
 syntax sync fromstart
 
@@ -44,5 +50,8 @@ highlight default link thrustEscape SpecialChar
 highlight default link thrustDirective PreProc
 highlight default link thrustTodo Todo
 highlight default link thrustComment Comment
+highlight default link thrustProjectBlock Structure
+highlight default link thrustProjectSetting Function
+highlight default link thrustProjectLevel Constant
 
 let b:current_syntax = 'thrust'

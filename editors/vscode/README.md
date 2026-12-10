@@ -1,6 +1,6 @@
 # thrust for Visual Studio Code
 
-Syntax highlighting of `.thrt` files, and the language server of the compiler (`thrust --lsp`):
+Syntax highlighting of `.thrt` files and of the project files `.phrt`, and the language server of the compiler (`thrust --lsp`):
 diagnostics, go to definition, hover and completion.
 
 Build the package, then install it:

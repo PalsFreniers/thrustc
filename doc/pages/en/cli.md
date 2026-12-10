@@ -91,7 +91,7 @@ The directory `editors` of the repository holds what the editors need.
 
 ### Vim
 
-`editors/vim` is a plugin for `.thrt` files: highlighting, indentation of the blocks, `//` and `/* */` comments for `gq` and comment plugins, and `%` between a block word, its `elif`/`else` and its `end` with matchit. It has no language client. In the `.vimrc`:
+`editors/vim` is a plugin for `.thrt` files, and for `.phrt` files whose blocks and settings it highlights too: highlighting, indentation of the blocks, `//` and `/* */` comments for `gq` and comment plugins, and `%` between a block word, its `elif`/`else` and its `end` with matchit. It has no language client. In the `.vimrc`:
 
 ```vim
 set runtimepath+=/path/to/thrust/editors/vim
@@ -130,7 +130,7 @@ language-servers = ["thrust"]
 
 ### Visual Studio Code
 
-`editors/vscode` is an extension with highlighting and the language client. The settings `thrust.path` and `thrust.arguments` give the compiler and the options after `--lsp`. To build it and install it:
+`editors/vscode` is an extension with highlighting and the language client, for `.thrt` files and for `.phrt` files, the language `thrust project`, whose blocks and settings it highlights too. The settings `thrust.path` and `thrust.arguments` give the compiler and the options after `--lsp`. To build it and install it:
 
 ```sh
 cd editors/vscode
