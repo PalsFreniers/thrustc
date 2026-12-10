@@ -270,7 +270,12 @@ fn void Lowerer.expect_pointer(&self, Op* op)
 	Cell? popped = self.stack.pop();
 	if (catch popped) missing_values(op.token, "not enough arguments for `%s`", op.token.text);
 	Cell cell = popped;
-	if (!cell.type.is_pointer() || (cell.type != op.type && cell.type != PTR)) fail(op.token, NONE, "`%s` needs a `%s` but got `%s`, use a cast", op.token.text, op.type.label(), cell.type.label());
+	if (!cell.type.is_pointer() || (cell.type != op.type && cell.type != PTR))
+	{
+		report(op.token, POINTER_EXPECTED, "`%s` needs a `%s` but got `%s`", op.token.text, op.type.label(), cell.type.label());
+		help("cast the address with `%s` if it points to this type", cast_syntax(op.type.label()));
+		abort_compilation();
+	}
 	cell.type = op.type;
 	self.stack.push(cell);
 }
@@ -332,7 +337,7 @@ fn void Lowerer.member(&self, Op* op)
 	Cell? popped = self.stack.pop();
 	if (catch popped) missing_values(op.token, "not enough arguments to reach a member");
 	Cell pointer = popped;
-	if (!pointer.type.is_pointer()) fail(op.token, NONE, "expected a pointer to reach a member but got `%s`", pointer.type.label());
+	if (!pointer.type.is_pointer()) fail(op.token, POINTER_EXPECTED, "expected a pointer to reach a member but got `%s`", pointer.type.label());
 	if (op.kind == MEMBER_ADDR)
 	{
 		self.stack.push({ op.type, 0, false, op.token, self.address(pointer.ir, op.operand), 0 });

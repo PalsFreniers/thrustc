@@ -1,4 +1,5 @@
-[ERROR] test/errors/sugar_unknown_member.thrt:4:21 => type `Vec` has no member `z`
+[ERROR E0508] test/errors/sugar_unknown_member.thrt:4:21 => type `Vec` has no member `z`
     4 | fn main -> int as v ,Vec.z _ 0 end
       |                     ^~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0508`.

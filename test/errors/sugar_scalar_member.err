@@ -1,4 +1,6 @@
-[ERROR] test/errors/sugar_scalar_member.thrt:3:21 => type `int` has no members
+[ERROR E0509] test/errors/sugar_scalar_member.thrt:3:21 => type `int` has no members
     3 | fn main -> int as n ,int.x _ 0 end
       |                     ^~~~~~
+[HELP] members exist on structs and unions, on a `ptr` to one, and on an `alloc` of one
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0509`.

@@ -6,9 +6,9 @@
     4 | fn kind -> int as sizeof Pont end
       |                          ^~~~
 [HELP] did you mean `Point`?
-[ERROR] test/errors/suggestions.thrt:5:38 => binding `p` has no member `z`
+[ERROR E0508] test/errors/suggestions.thrt:5:38 => binding `p` has no member `z`
     5 | fn member -> int as 0 let Point p in p.z end end
       |                                      ^~~
 aborting due to 3 previous errors
-Some of these have detailed explanations: E0301, E0302.
+Some of these have detailed explanations: E0301, E0302, E0508.
 For more information about one of them, try `thrust --explain E0301`.

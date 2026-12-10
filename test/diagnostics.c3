@@ -122,6 +122,7 @@ fn void integers_of_equal_width_need_a_cast() @test => expect_diagnostic("sign_m
 fn void pointers_to_different_types_do_not_mix() @test => expect_diagnostic("pointer_mismatch");
 fn void bindings_need_values_that_fit() @test => expect_diagnostic("bind_out_of_range");
 fn void structs_cannot_contain_themselves() @test => expect_diagnostic("struct_by_value");
+fn void structs_cannot_contain_themselves_after_other_members() @test => expect_diagnostic("struct_by_value_later");
 
 fn void nominal_types_do_not_mix_with_their_source() @test => expect_diagnostic("nominal_mix");
 fn void nominal_types_are_not_implicitly_converted() @test => expect_diagnostic("nominal_implicit");

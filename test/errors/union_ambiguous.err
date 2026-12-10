@@ -1,4 +1,6 @@
-[ERROR] test/errors/union_ambiguous.thrt:7:37 => the values on the stack can be the member `two` or `pair` of `Both`, cast them
+[ERROR E0506] test/errors/union_ambiguous.thrt:7:37 => the values on the stack can be the member `two` or `pair` of `Both`
     7 | fn main -> int as 1 @int32 2 @int32 take 0 end
       |                                     ^~~~
+[HELP] write the member through a `ptr` to it, then read the union back with `,`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0506`.

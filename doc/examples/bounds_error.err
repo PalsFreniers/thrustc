@@ -1,4 +1,6 @@
-[ERROR] doc/examples/bounds_error.thrt:4:15 => the index 4 is out of the bounds of an array of 4 elements
+[ERROR E0512] doc/examples/bounds_error.thrt:4:15 => the index 4 is out of the bounds of an array of 4 elements
     4 |   at values 4 end , _
       |               ^~~
+[HELP] the elements go from 0 to the length minus 1, and a negative bound counts from the end
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0512`.

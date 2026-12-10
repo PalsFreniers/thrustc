@@ -46,8 +46,13 @@ fn Symbol* Parser.array_symbol(&self, Symbol* element, long count)
 fn long Parser.size_expr(&self, Token* name, long minimum)
 {
 	Cell size = self.eval(name);
-	if (!size.type.is_int()) fail(name, NONE, "the size of `alloc` must be an integer but it is %s `%s`", article(size.type.label()), size.type.label());
-	if (size.value < minimum) fail(name, NONE, "the size of `alloc` must be at least %d", minimum);
+	if (!size.type.is_int()) fail(name, ALLOC_SIZE, "the size of `alloc` must be an integer but it is %s `%s`", article(size.type.label()), size.type.label());
+	if (size.value < minimum)
+	{
+		report(name, ALLOC_SIZE, "the size of `alloc` must be at least %d", minimum);
+		help("an `alloc` reserves at least one element, use a pointer for memory that may be empty");
+		abort_compilation();
+	}
 	return size.value;
 }
 
@@ -58,17 +63,55 @@ fn Symbol* Parser.member_decl(&self, Token* first, Token** name, String what)
 {
 	if (first.kind != KEYWORD || first.keyword != MEMORY)
 	{
-		if (!is_type_start(first)) fail(first, NONE, "expected the type of a %s member but found %s", what, first.kind.label);
+		if (!is_type_start(first)) fail(first, EXPECTED_TYPE, "expected the type of a %s member but found %s", what, first.kind.label);
 		Symbol* type = self.type_expr(first);
-		if ((type.is_struct || type.type.is_union()) && type.size == 0) fail(first, NONE, "%s `%s` cannot contain itself, use a pointer to it", type.type.is_union() ? "union" : "struct", type.name);
+		if ((type.is_struct || type.type.is_union()) && type.size == 0)
+		{
+			report(first, RECURSIVE_TYPE, "%s `%s` cannot contain itself", type.type.is_union() ? "union" : "struct", type.name);
+			help("its size would be infinite, use a pointer to it: `ptr %s`", type.name);
+			abort_compilation();
+		}
 		*name = self.expect(first, WORD, string::tformat("%s member name", what));
 		return type;
 	}
 	Symbol* element = self.type_expr(self.expect_type(first));
 	*name = self.expect(first, WORD, "member name");
 	long count = self.size_expr(*name, 1);
-	if (count > MAX_FLAT_ARRAY) fail(*name, NONE, "an array member holds at most %d elements, use a pointer for more", MAX_FLAT_ARRAY);
+	if (count > MAX_FLAT_ARRAY)
+	{
+		report(*name, ARRAY_LIMIT, "an array member holds at most %d elements", MAX_FLAT_ARRAY);
+		help("use a pointer to a larger `alloc` instead");
+		abort_compilation();
+	}
 	return self.array_symbol(element, count);
+}
+
+fn void duplicate_member(Token* member, String what) @noreturn
+{
+	report(member, DUPLICATE_MEMBER, "member name `%s` already exists in the %s", member.text, what);
+	help("give each member its own name");
+	abort_compilation();
+}
+
+fn void empty_aggregate(Token* name, String what) @noreturn
+{
+	report(name, EMPTY_AGGREGATE, "a %s needs at least one member", what);
+	help("declare its members before `end`, each as `<type> <name>`");
+	abort_compilation();
+}
+
+fn void out_of_bounds(Token* token, String fmt, args...) @noreturn
+{
+	report(token, OUT_OF_BOUNDS, fmt, ...args);
+	help("the elements go from 0 to the length minus 1, and a negative bound counts from the end");
+	abort_compilation();
+}
+
+fn void bad_range(Token* token, String message) @noreturn
+{
+	report(token, RANGE_SYNTAX, "%s", message);
+	help("write it as `[ start : stop ]`, or `[ start : stop : step ]` for `range`, each part being optional");
+	abort_compilation();
 }
 
 fn void Parser.union_type(&self, Token* keyword)
@@ -90,12 +133,12 @@ fn void Parser.union_type(&self, Token* keyword)
 		if (popped.kind == KEYWORD && popped.keyword == END) break;
 		Token* member;
 		Symbol* source = self.member_decl(popped, &member, "union");
-		foreach (existing : type.fields) if (existing.name == member.text) fail(member, NONE, "member name `%s` already exists in the union", member.text);
+		foreach (existing : type.fields) if (existing.name == member.text) duplicate_member(member, "union");
 		type.fields.push({ member.text, source.type, 0 });
 		size = math::max(size, source.size);
 		type.align = math::max(type.align, pending.pack ? math::min(source.align, (long)pending.pack) : source.align);
 	}
-	if (type.fields.len() == 0) fail(name, NONE, "a union needs at least one member");
+	if (type.fields.len() == 0) empty_aggregate(name, "union");
 	type.size = align_up(size, type.align);
 }
 
@@ -115,7 +158,12 @@ fn sz Lowerer.pack(&self, sz end, DataType type, Token* token)
 		bool same = true;
 		foreach (i, cell : cells) if (self.stack[end - cells.len + i].type != cell.type) same = false;
 		if (!same) continue;
-		if (cells.len == taken && chosen.type != field.type) fail(token, NONE, "the values on the stack can be the member `%s` or `%s` of `%s`, cast them", chosen.name, field.name, type.label());
+		if (cells.len == taken && chosen.type != field.type)
+		{
+			report(token, UNION_AMBIGUOUS, "the values on the stack can be the member `%s` or `%s` of `%s`", chosen.name, field.name, type.label());
+			help("write the member through a `ptr` to it, then read the union back with `,`");
+			abort_compilation();
+		}
 		if (cells.len > taken)
 		{
 			chosen = field;
@@ -127,7 +175,9 @@ fn sz Lowerer.pack(&self, sz end, DataType type, Token* token)
 		DString names;
 		names.init(tmem);
 		foreach (field : type.info().symbol.fields) names.appendf("%s`%s %s`", names.len() ? ", " : "", field.type.label(), field.name);
-		fail(token, NONE, "the values on the stack are none of the members of `%s`: %s", type.label(), names.str_view());
+		report(token, UNION_MISMATCH, "the values on the stack are none of the members of `%s`", type.label());
+		help("push the values of one member with its exact types: %s", names.str_view());
+		abort_compilation();
 	}
 	sz start = end - taken;
 	String slot = self.scratch(type);
@@ -195,7 +245,7 @@ fn void Lowerer.restore(&self)
 fn Cell Lowerer.pop_cell(&self, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, NONE, "not enough arguments for `%s`", op.token.text);
+	if (catch popped) missing_values(op.token, "not enough arguments for `%s`", op.token.text);
 	return popped;
 }
 
@@ -206,7 +256,12 @@ fn Cell Lowerer.pop_view(&self, Op* op, Cell* length)
 {
 	Cell data = self.pop_cell(op);
 	*length = self.pop_cell(op);
-	if (!data.type.is_typed_pointer() || !length.type.is_int()) fail(op.token, NONE, "`%s` needs an array, its length and its elements, but got `%s %s`", op.token.text, length.type.label(), data.type.label());
+	if (!data.type.is_typed_pointer() || !length.type.is_int())
+	{
+		report(op.token, POINTER_EXPECTED, "`%s` needs an array view, its length and the address of its elements, but got `%s` and `%s`", op.token.text, length.type.label(), data.type.label());
+		help("a view is a `uint` length below a `ptr T`, as an `alloc` of several elements pushes it");
+		abort_compilation();
+	}
 	return data;
 }
 
@@ -222,8 +277,8 @@ fn void Lowerer.check_bounds(&self, Cell value, Cell limit, bool inclusive, Toke
 	if (value.known && limit.known)
 	{
 		if (value.value >= 0 && (inclusive ? value.value <= limit.value : value.value < limit.value)) return;
-		if (!unsafe) fail(token, NONE, "the index %d is out of the bounds of an array of %d elements", value.value, limit.value);
-		warn(token, NONE, "the index %d is out of the bounds of an array of %d elements", value.value, limit.value);
+		if (!unsafe) out_of_bounds(token, "the index %d is out of the bounds of an array of %d elements", value.value, limit.value);
+		warn(token, UNCHECKED_BOUNDS, "the index %d is out of the bounds of an array of %d elements", value.value, limit.value);
 		return;
 	}
 	if (unsafe) return;
@@ -245,7 +300,7 @@ fn Cell Lowerer.element(&self, Cell data, Cell index, Token* token)
 fn void Lowerer.index(&self, Op* op)
 {
 	Cell index = self.pop_cell(op);
-	if (!index.type.base().is_int()) fail(op.token, NONE, "the index of `at` must be an integer but it is a `%s`", index.type.label());
+	if (!index.type.base().is_int()) fail(op.token, INDEX_TYPE, "the index of `at` must be an integer but it is a `%s`", index.type.label());
 	Cell length;
 	Cell data = self.pop_view(op, &length);
 	self.check_bounds(index, length, false, op.token);
@@ -264,7 +319,7 @@ fn void Lowerer.range(&self, Op* op)
 *>
 fn Cell Lowerer.bound(&self, Cell value, Cell length, Token* token)
 {
-	if (!value.type.base().is_int()) fail(token, NONE, "the bounds of `view` must be integers but one is a `%s`", value.type.label());
+	if (!value.type.base().is_int()) fail(token, INDEX_TYPE, "the bounds of `view` must be integers but one is a `%s`", value.type.label());
 	if (value.known && length.known) return known_cell(INT, value.value < 0 ? value.value + length.value : value.value, token, self.bits);
 	if (value.known && value.value >= 0) return value;
 	String number = self.word(value);
@@ -322,26 +377,26 @@ fn Token* Parser.renamed(&self, Token* token, String text)
 fn Parts Parser.bracket(&self, Token* word)
 {
 	Token* open = self.expect(word, WORD, "`[`");
-	if (open.text != "[") fail(open, NONE, "expected `[` after `%s` but found `%s`", word.text, open.text);
+	if (open.text != "[") bad_range(open, string::tformat("expected `[` after `%s` but found `%s`", word.text, open.text));
 	Parts parts;
 	parts.push({});
 	int depth;
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(open, NONE, "expected `]` at the end of the range");
+		if (catch popped) bad_range(open, "expected `]` at the end of the range");
 		Token* token = popped;
 		if (token.kind == WORD && token.text == "[") depth++;
 		if (token.kind == WORD && token.text == "]" && depth-- == 0) break;
 		if (token.kind == WORD && token.text == ":" && depth == 0)
 		{
-			if (parts.len() == 3) fail(token, NONE, "a range has at most three parts: `[ start : stop : step ]`");
+			if (parts.len() == 3) bad_range(token, "a range has at most three parts");
 			parts.push({});
 			continue;
 		}
 		parts[parts.len() - 1].push(token);
 	}
-	if (parts.len() == 1) fail(open, NONE, "a range needs a `:`, `[ start : stop ]`");
+	if (parts.len() == 1) bad_range(open, "a range needs a `:`");
 	return parts;
 }
 
@@ -351,7 +406,7 @@ fn long? Parser.part_value(&self, TokenList* part, Token* origin)
 	part.push(mem::tnew(Token, { .kind = KEYWORD, .keyword = END, .text = "end", .loc = origin.loc }));
 	self.push_buffer(part.array_view());
 	Cell value = self.eval(origin);
-	if (!value.type.base().is_int()) fail(origin, NONE, "the bounds of `range` must be integers but one is a `%s`", value.type.label());
+	if (!value.type.base().is_int()) fail(origin, INDEX_TYPE, "the bounds of `range` must be integers but one is a `%s`", value.type.label());
 	return value.value;
 }
 
@@ -371,7 +426,7 @@ fn void Parser.compile_part(&self, TokenList* part, Token* origin)
 fn long Parser.normalize_bound(&self, long value, long length, Token* token)
 {
 	long bound = value < 0 ? value + length : value;
-	if (bound < 0 || bound > length) fail(token, NONE, "the bound %d is out of the bounds of an array of %d elements", value, length);
+	if (bound < 0 || bound > length) out_of_bounds(token, "the bound %d is out of the bounds of an array of %d elements", value, length);
 	return bound;
 }
 
@@ -384,13 +439,13 @@ fn List{long} Parser.range_indices(&self, Parts* parts, long length, Token* toke
 	if (parts.len() == 3)
 	{
 		if (try value = self.part_value(&(*parts)[2], token)) step = value;
-		if (step == 0) fail(token, NONE, "the step of a range cannot be 0");
+		if (step == 0) bad_range(token, "the step of a range cannot be 0");
 	}
 	long start = step > 0 ? 0 : length - 1;
 	long stop = step > 0 ? length : -1;
 	if (try value = self.part_value(&(*parts)[0], token)) start = self.normalize_bound(value, length, token);
 	if (try value = self.part_value(&(*parts)[1], token)) stop = self.normalize_bound(value, length, token);
-	if (step < 0 && start >= length && length > 0) fail(token, NONE, "the start of a reversed range must be an element of the array");
+	if (step < 0 && start >= length && length > 0) out_of_bounds(token, "the start of a reversed range must be an element of the array");
 	List{long} indices;
 	for (long i = start; step > 0 ? i < stop : i > stop; i += step) indices.push(i);
 	return indices;
@@ -445,7 +500,7 @@ fn bool Parser.array_suffix(&self, Token* token)
 	if (suffix == ".view")
 	{
 		Parts parts = self.bracket(token);
-		if (parts.len() == 3) fail(token, NONE, "a view has no step, use `range`");
+		if (parts.len() == 3) bad_range(token, "a view has no step, use `range`");
 		long present;
 		foreach (i, &part : parts)
 		{
@@ -457,7 +512,12 @@ fn bool Parser.array_suffix(&self, Token* token)
 		return true;
 	}
 	long length = self.static_length(token, designator);
-	if (length < 0) fail(token, NONE, "`%s` needs an array whose length is known at compile time, use `view`", suffix == ".*" ? suffix : suffix[1..]);
+	if (length < 0)
+	{
+		report(token, UNKNOWN_LENGTH, "`%s` needs an array whose length is known at compile time", suffix == ".*" ? suffix : suffix[1..]);
+		help("the number of values that it pushes must be known: use `view` or `at` on this array");
+		abort_compilation();
+	}
 	List{long} indices;
 	if (suffix == ".*")
 	{
@@ -468,7 +528,7 @@ fn bool Parser.array_suffix(&self, Token* token)
 		Parts parts = self.bracket(token);
 		indices = self.range_indices(&parts, length, token);
 	}
-	if (indices.len() > MAX_FLAT_ARRAY) fail(token, NONE, "`%s` pushes at most %d elements", designator, MAX_FLAT_ARRAY);
+	if (indices.len() > MAX_FLAT_ARRAY) fail(token, ARRAY_LIMIT, "`%s` pushes at most %d elements", designator, MAX_FLAT_ARRAY);
 	self.program.ops.push({ .kind = RANGE, .token = token, .indices = indices.array_view() });
 	return true;
 }

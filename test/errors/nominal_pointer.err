@@ -1,4 +1,6 @@
-[ERROR] test/errors/nominal_pointer.thrt:3:23 => `,` needs a typed pointer but got `Handle`, use `,8`, `,16`, `,32` or `,64` for an untyped one
+[ERROR E0516] test/errors/nominal_pointer.thrt:3:23 => `,` needs a typed pointer but got `Handle`
     3 | fn read Handle h as h , _ end
       |                       ^
+[HELP] use `,8`, `,16`, `,32` or `,64` for an untyped address, or cast it to a `ptr T`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0516`.

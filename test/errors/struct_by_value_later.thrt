@@ -1,0 +1,3 @@
+struct Node int value Node next end
+
+fn main -> int as 0 end

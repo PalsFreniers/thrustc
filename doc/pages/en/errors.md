@@ -19,6 +19,7 @@ For more information about this error, try `thrust --explain E0101`.
 | E02xx | [Syntax and blocks](errors/syntax) |
 | E03xx | [Definitions and names](errors/names) |
 | E04xx | [Stack and types](errors/stack) |
+| E05xx, W05xx | [Memory and aggregates](errors/memory) |
 
 ## Reading a diagnostic
 

@@ -1,4 +1,6 @@
-[ERROR] test/errors/array_range_slice.thrt:1:35 => `.*` needs an array whose length is known at compile time, use `view`
+[ERROR E0515] test/errors/array_range_slice.thrt:1:35 => `.*` needs an array whose length is known at compile time
     1 | fn all array int values -> int as values.* end
       |                                   ^~~~~~~~
+[HELP] the number of values that it pushes must be known: use `view` or `at` on this array
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0515`.

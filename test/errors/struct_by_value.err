@@ -1,4 +1,6 @@
-[ERROR] test/errors/struct_by_value.thrt:1:13 => struct `Node` cannot contain itself, use a pointer to it
+[ERROR E0502] test/errors/struct_by_value.thrt:1:13 => struct `Node` cannot contain itself
     1 | struct Node Node next end
       |             ^~~~
+[HELP] its size would be infinite, use a pointer to it: `ptr Node`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0502`.

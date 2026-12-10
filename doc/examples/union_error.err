@@ -1,4 +1,6 @@
-[ERROR] doc/examples/union_error.thrt:6:12 => the values on the stack are none of the members of `Word`: `uint32 bits`, `float32 real`
+[ERROR E0507] doc/examples/union_error.thrt:6:12 => the values on the stack are none of the members of `Word`
     6 |   1 @uint8 take
       |            ^~~~
+[HELP] push the values of one member with its exact types: `uint32 bits`, `float32 real`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0507`.

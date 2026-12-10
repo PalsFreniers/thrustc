@@ -1,4 +1,6 @@
-[ERROR] test/errors/array_view_step.thrt:3:19 => a view has no step, use `range`
+[ERROR E0514] test/errors/array_view_step.thrt:3:19 => a view has no step, use `range`
     3 | fn main -> int as values.view [ 0 : 4 : 2 ] _ _ 0 end
       |                   ^~~~~~~~~~~
+[HELP] write it as `[ start : stop ]`, or `[ start : stop : step ]` for `range`, each part being optional
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0514`.

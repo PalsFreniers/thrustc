@@ -1,4 +1,5 @@
-[ERROR] test/errors/missing_member.thrt:2:30 => member `y` does not exist in the struct
+[ERROR E0508] test/errors/missing_member.thrt:2:30 => `P` has no member `y`
     2 | fn main -> int as offsetof P y end
       |                              ^
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0508`.

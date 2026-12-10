@@ -1,4 +1,6 @@
-[ERROR] test/errors/sugar_pointer_type.thrt:3:24 => `,int` needs a `ptr int` but got `ptr uint8`, use a cast
+[ERROR E0516] test/errors/sugar_pointer_type.thrt:3:24 => `,int` needs a `ptr int` but got `ptr uint8`
     3 | fn main -> int as byte ,int _ 0 end
       |                        ^~~~
+[HELP] cast the address with `@ptr(int)` if it points to this type
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0516`.

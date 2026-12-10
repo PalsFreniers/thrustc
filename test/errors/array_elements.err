@@ -1,4 +1,6 @@
-[ERROR] test/errors/array_elements.thrt:3:19 => the array `values` only has `len` and `data`, use `at` for its elements
+[ERROR E0511] test/errors/array_elements.thrt:3:19 => the array `values` only has `len` and `data`
     3 | fn main -> int as values.first _ 0 end
       |                   ^~~~~~~~~~~~
+[HELP] use `at values <index> end` for the address of an element
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0511`.

@@ -256,7 +256,7 @@ fn bool Parser.accessor_sugar(&self, Token* token)
 		self.program.ops.push({ .kind = INTRINSIC, .token = token, .intrinsic = access });
 		return true;
 	}
-	if (!type.is_struct) fail(token, NONE, "type `%s` has no members", name);
+	if (!type.is_struct) no_members(token, string::tformat("type `%s` has no members", name));
 	Access path = self.resolve(token, name, type.type, rest[dot + 1..], "type");
 	foreach (hop : path.hops) self.emit_memory(MEMBER, token, hop.offset, hop.type);
 	if (read)

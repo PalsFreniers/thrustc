@@ -1,4 +1,6 @@
-[ERROR] test/errors/array_range_zero_step.thrt:3:19 => the step of a range cannot be 0
+[ERROR E0514] test/errors/array_range_zero_step.thrt:3:19 => the step of a range cannot be 0
     3 | fn main -> int as values.range [ : : 0 ] 0 end
       |                   ^~~~~~~~~~~~
+[HELP] write it as `[ start : stop ]`, or `[ start : stop : step ]` for `range`, each part being optional
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0514`.

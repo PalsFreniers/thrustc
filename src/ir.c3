@@ -104,6 +104,13 @@ fn String Lowerer.extend(&self, String value, int from, int to, bool is_signed)
 <*
  The value of an integer, a boolean or a pointer as an integer of `width` bits.
 *>
+fn void untyped_access(Token* token, String word, DataType type) @noreturn
+{
+	report(token, POINTER_EXPECTED, "`%s` needs a typed pointer but got `%s`", word, type.label());
+	help("use `%s8`, `%s16`, `%s32` or `%s64` for an untyped address, or cast it to a `ptr T`", word, word, word, word);
+	abort_compilation();
+}
+
 fn String Lowerer.to_width(&self, Cell cell, int width)
 {
 	DataType type = cell.type.base();
@@ -371,7 +378,7 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 			int width = memory_width(op);
 			self.ins("store i%d %s, ptr %s, align 1", width, self.to_width(c[1], width), c[0].ir);
 		case LOAD_T:
-			if (!c[0].type.is_typed_pointer()) fail(token, NONE, "`,` needs a typed pointer but got `%s`, use `,8`, `,16`, `,32` or `,64` for an untyped one", c[0].type.label());
+			if (!c[0].type.is_typed_pointer()) untyped_access(token, ",", c[0].type);
 			self.read(c[0], token);
 		case STORE_T:
 			DataType target = c[0].type.is_typed_pointer() ? c[0].type.pointee() : NO_TYPE;
@@ -381,7 +388,7 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 				self.pack(stack.len(), target, token);
 				c[1] = stack.pop()!!;
 			}
-			if (!c[0].type.is_typed_pointer()) fail(token, NONE, "`.` needs a typed pointer but got `%s`, use `.8`, `.16`, `.32` or `.64` for an untyped one", c[0].type.label());
+			if (!c[0].type.is_typed_pointer()) untyped_access(token, ".", c[0].type);
 			Member[] members = cells_of(c[0].type.pointee());
 			Cell[] values = mem::talloc_array(Cell, members.len);
 			values[members.len - 1] = c[1];
@@ -393,7 +400,13 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 			}
 			foreach (i, member : members)
 			{
-				if (!convertible(values[i], member.type, self.bits)) fail(values[i].token, NONE, "cannot store a `%s` as a `%s` through `%s`", values[i].type.label(), member.type.label(), c[0].type.label());
+				if (!convertible(values[i], member.type, self.bits))
+				{
+					report(values[i].token, STORE_TYPE, "cannot store %s `%s` as %s `%s` through `%s`", article(values[i].type.label()), values[i].type.label(), article(member.type.label()), member.type.label(), c[0].type.label());
+					note(token.loc, "stored here");
+					help("cast the value first, or store through a pointer of its type");
+					abort_compilation();
+				}
 				values[i] = cast_cell(self, values[i], member.type, self.bits);
 			}
 			self.write(values, c[0], token);

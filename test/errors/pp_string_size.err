@@ -1,4 +1,5 @@
-[ERROR] test/errors/pp_string_size.thrt:2:11 => the size of `alloc` must be an integer but it is a `str`
+[ERROR E0501] test/errors/pp_string_size.thrt:2:11 => the size of `alloc` must be an integer but it is a `str`
     2 | alloc any buffer NAME end
       |           ^~~~~~
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0501`.

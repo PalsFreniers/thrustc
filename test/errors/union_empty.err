@@ -1,4 +1,6 @@
-[ERROR] test/errors/union_empty.thrt:1:7 => a union needs at least one member
+[ERROR E0505] test/errors/union_empty.thrt:1:7 => a union needs at least one member
     1 | union Nothing end
       |       ^~~~~~~
+[HELP] declare its members before `end`, each as `<type> <name>`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0505`.

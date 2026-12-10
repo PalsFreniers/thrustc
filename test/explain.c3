@@ -31,11 +31,16 @@ fn String[] thrust_blocks(String section)
 	return blocks.array_view();
 }
 
+const String UNSAFE_MARKER = "// thrust --unsafe-arrays";
+
 fn Run diagnose(String name, String source)
 {
 	String path = string::tformat("%s/%s.thrt", build_dir(), name);
 	file::save(path, (char[])source)!!;
-	return execute({ SELF }, { string::tformat("%s=%s", SOURCE_VARIABLE, path) });
+	String variable = string::tformat("%s=%s", SOURCE_VARIABLE, path);
+	// An example that needs the option says so on its first line.
+	if (source.starts_with(UNSAFE_MARKER)) return execute({ SELF }, { variable, string::tformat("%s=1", UNSAFE_VARIABLE) });
+	return execute({ SELF }, { variable });
 }
 
 fn void every_code_is_explained_in_both_languages() @test

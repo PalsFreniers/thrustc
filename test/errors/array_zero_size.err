@@ -1,4 +1,6 @@
-[ERROR] test/errors/array_zero_size.thrt:1:11 => the size of `alloc` must be at least 1
+[ERROR E0501] test/errors/array_zero_size.thrt:1:11 => the size of `alloc` must be at least 1
     1 | alloc int values 0 end
       |           ^~~~~~
+[HELP] an `alloc` reserves at least one element, use a pointer for memory that may be empty
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0501`.

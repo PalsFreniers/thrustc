@@ -1,4 +1,6 @@
-[ERROR] test/errors/empty_struct.thrt:1:8 => a struct needs at least one member
+[ERROR E0505] test/errors/empty_struct.thrt:1:8 => a struct needs at least one member
     1 | struct Empty end
       |        ^~~~~
+[HELP] declare its members before `end`, each as `<type> <name>`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0505`.

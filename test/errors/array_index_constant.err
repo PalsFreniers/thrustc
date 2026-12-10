@@ -1,4 +1,6 @@
-[ERROR] test/errors/array_index_constant.thrt:3:31 => the index 4 is out of the bounds of an array of 4 elements
+[ERROR E0512] test/errors/array_index_constant.thrt:3:31 => the index 4 is out of the bounds of an array of 4 elements
     3 | fn main -> int as at values 4 end , _ 0 end
       |                               ^~~
+[HELP] the elements go from 0 to the length minus 1, and a negative bound counts from the end
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0512`.

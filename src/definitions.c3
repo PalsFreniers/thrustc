@@ -1,19 +1,34 @@
 module thrust;
 import std::collections, std::io::file, std::io::path, std::math, std::os;
 
+<*
+ A member was asked of something that has none.
+*>
+fn void no_members(Token* token, String message) @noreturn
+{
+	report(token, NO_MEMBERS, "%s", message);
+	help("members exist on structs and unions, on a `ptr` to one, and on an `alloc` of one");
+	abort_compilation();
+}
+
 fn long Parser.offset_of(&self, Token* keyword)
 {
 	Symbol* type = self.type_named(self.expect(keyword, WORD, "struct name"));
-	if (!type.type.has_fields()) fail(keyword, NONE, "`offsetof` needs a struct or a union, `%s` has no members", type.name);
+	if (!type.type.has_fields()) no_members(keyword, string::tformat("`offsetof` needs a struct or a union, `%s` has no members", type.name));
 	Token* name = self.expect(keyword, WORD, "member name");
 	String first = name.text.tsplit(".")[0];
 	foreach (field : type.fields) if (field.name == first)
 	{
 		Access access = self.resolve(name, type.name, type.type, name.text, "type");
-		if (access.hops.len()) fail(name, NONE, "`offsetof` cannot follow the pointer in `%s`", name.text);
+		if (access.hops.len())
+		{
+			report(name, OFFSETOF_POINTER, "`offsetof` cannot follow the pointer in `%s`", name.text);
+			help("the offset is only known inside one struct: take the offset of the pointer, then of the member in the struct it points to");
+			abort_compilation();
+		}
 		return access.offset;
 	}
-	report(name, NONE, "member `%s` does not exist in the struct", name.text);
+	report(name, UNKNOWN_MEMBER, "`%s` has no member `%s`", type.name, name.text);
 	List{String} members;
 	members.tinit();
 	foreach (field : type.fields) members.push(field.name);
@@ -142,7 +157,12 @@ fn void Parser.alloc(&self, Token* keyword)
 	if (catch following) unclosed_definition(name, "expected `end` at the end of the alloc");
 	if (following.kind == KEYWORD && following.keyword == END)
 	{
-		if (!element) fail(name, NONE, "`alloc any` needs a size in bytes");
+		if (!element)
+		{
+			report(name, ALLOC_SIZE, "`alloc any` needs a size in bytes");
+			help("write the size before `end`: `alloc any %s 64 end`", name.text);
+			abort_compilation();
+		}
 	}
 	else
 	{
@@ -310,7 +330,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		foreach (&field : current.info().symbol.fields) if (field.name == part) found = field;
 		if (!found)
 		{
-			report(token, NONE, "%s `%s` has no member `%s`", what, owner, walked);
+			report(token, UNKNOWN_MEMBER, "%s `%s` has no member `%s`", what, owner, walked);
 			List{String} members;
 			members.tinit();
 			foreach (field : current.info().symbol.fields) members.push(field.name);
@@ -334,7 +354,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		}
 		else
 		{
-			fail(token, NONE, "member `%s` of %s `%s` has no members", walked, what, owner);
+			no_members(token, string::tformat("member `%s` of %s `%s` has no members", walked, what, owner));
 		}
 	}
 	if (access.type.is_array() && access.hops.len() == 0) access.memory = true;
@@ -395,10 +415,15 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 	Symbol* declared = place.declared;
 	if (place.kind == MEMORY)
 	{
-		if (!declared) fail(token, NONE, "alloc `%s` has no type and no members", base);
+		if (!declared) no_members(token, string::tformat("alloc `%s` has no type and no members", base));
 		if (declared.type.is_slice())
 		{
-			if (address || (path != "len" && path != "data")) fail(token, NONE, "the array `%s` only has `len` and `data`, use `at` for its elements", base);
+			if (address || (path != "len" && path != "data"))
+			{
+				report(token, ARRAY_MEMBERS, "the array `%s` only has `len` and `data`", base);
+				help("use `at %s <index> end` for the address of an element", base);
+				abort_compilation();
+			}
 			if (path == "len")
 			{
 				self.emit_push(token, UINT, place.size);
@@ -410,14 +435,14 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 			return true;
 		}
 		DataType pointee = declared.type.pointee();
-		if (!pointee.has_fields()) fail(token, NONE, "alloc `%s` is not a struct or a union", base);
+		if (!pointee.has_fields()) no_members(token, string::tformat("alloc `%s` is not a struct or a union", base));
 		self.push_memory(token, place, self.locals.has_key(base) ? PUSH_LOCAL : PUSH_MEM);
 		Access access = self.resolve(token, base, pointee, path, "alloc");
 		self.finish_member(token, &access, address, 0);
 		return true;
 	}
 	bool pointer = declared && declared.type.is_typed_pointer() && declared.type.pointee().has_fields() && !declared.type.pointee().is_array();
-	if (!declared || (!declared.type.has_fields() && !pointer)) fail(token, NONE, "binding `%s` is not a struct", base);
+	if (!declared || (!declared.type.has_fields() && !pointer)) no_members(token, string::tformat("binding `%s` is not a struct", base));
 	Access access = self.resolve(token, base, pointer ? declared.type.pointee() : declared.type, path);
 	if (!pointer && !address && !access.memory)
 	{
@@ -497,6 +522,8 @@ fn void Parser.struct_type(&self, Token* keyword)
 	self.symbols.set(name.text, { .kind = TYPE, .token = name, .name = name.text, .is_struct = true, .align = 1 });
 	Symbol* type = self.symbols.get_ref(name.text)!!;
 	type.type = structure_of(type);
+	// The size stays 0 until `end`: a member of size 0 is the struct itself.
+	long size;
 	while (true)
 	{
 		Token*? popped = self.next();
@@ -504,16 +531,16 @@ fn void Parser.struct_type(&self, Token* keyword)
 		if (popped.kind == KEYWORD && popped.keyword == END) break;
 		Token* member;
 		Symbol* source = self.member_decl(popped, &member, "struct");
-		foreach (existing : type.fields) if (existing.name == member.text) fail(member, NONE, "member name `%s` already exists in the struct", member.text);
+		foreach (existing : type.fields) if (existing.name == member.text) duplicate_member(member, "struct");
 		long alignment = pending.pack ? math::min(source.align, (long)pending.pack) : source.align;
-		long offset = align_up(type.size, alignment);
+		long offset = align_up(size, alignment);
 		type.fields.push({ member.text, source.type, offset });
 		foreach (field : source.members) type.members.push({ source.is_struct ? string::tformat("%s.%s", member.text, field.name) : member.text, field.type, offset + field.offset });
-		type.size = offset + source.size;
+		size = offset + source.size;
 		type.align = math::max(type.align, alignment);
 	}
-	if (type.members.len() == 0) fail(name, NONE, "a struct needs at least one member");
-	type.size = align_up(type.size, type.align);
+	if (type.members.len() == 0) empty_aggregate(name, "struct");
+	type.size = align_up(size, type.align);
 }
 
 <*
