@@ -634,6 +634,13 @@ fn Token* Parser.expect_type(&self, Token* after)
 <*
  `fn <types> [-> <types>] end` is a pointer to a function, one cell whatever the cells of its parameters.
 *>
+fn void bad_function_type(Token* token, String message) @noreturn
+{
+	report(token, FUNCTION_TYPE_SYNTAX, "%s", message);
+	help("a function type lists the parameter types, then `->` and the result types, then `end`: `fn int int -> int end`");
+	abort_compilation();
+}
+
 fn Symbol* Parser.function_type(&self, Token* first)
 {
 	Signature signature;
@@ -646,11 +653,11 @@ fn Symbol* Parser.function_type(&self, Token* first)
 		if (token.kind == KEYWORD && token.keyword == END) break;
 		if (token.kind == KEYWORD && token.keyword == ARROW)
 		{
-			if (side == &signature.outs) fail(token, NONE, "keyword `->` cannot be used multiple times in a function type");
+			if (side == &signature.outs) bad_function_type(token, "keyword `->` cannot be used multiple times in a function type");
 			side = &signature.outs;
 			continue;
 		}
-		if (!is_type_start(token)) fail(token, NONE, "only types, `->` and `end` are allowed in a function type");
+		if (!is_type_start(token)) bad_function_type(token, "only types, `->` and `end` are allowed in a function type");
 		foreach (member : self.type_expr(token).members) side.push(member.type);
 	}
 	return self.symbol_of(function_type_of(&signature));

@@ -21,6 +21,7 @@ For more information about this error, try `thrust --explain E0101`.
 | E04xx | [Pile et types](errors/stack) |
 | E05xx, W05xx | [Mémoire et agrégats](errors/memory) |
 | E06xx, W06xx | [Enums](errors/enums) |
+| E07xx | [Opérateurs et pointeurs de fonction](errors/operators) |
 
 ## Lire un diagnostic
 

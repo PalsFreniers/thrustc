@@ -166,11 +166,12 @@ fn void Parser.recover(&self)
 	self.pending = {};
 	// The rest of a macro or of a condition belongs to what failed.
 	while (self.streams.len() > 0 && !self.streams[self.streams.len() - 1].lexer) self.streams.pop()!!;
+	bool outside;
 	while (try token = self.next())
 	{
 		if (token.kind != KEYWORD) continue;
 		// `next` already counted the word: an `alloc` outside of any block leaves one open.
-		bool global = (token.keyword == MEMORY && self.depth == 1) || (token.keyword == INCLUDE && !self.depth);
+		bool global = (token.keyword == MEMORY && (self.depth == 1 || outside)) || (token.keyword == INCLUDE && (!self.depth || outside));
 		if (only_top_level(token.keyword) || global)
 		{
 			// A declaration ends what failed even if its blocks were left open; it is read again.
@@ -178,14 +179,9 @@ fn void Parser.recover(&self)
 			self.unread(token);
 			return;
 		}
-		if (token.keyword == END && !self.depth) break;
-	}
-	// More `end` there closed the block that the error did not open (`else` without `if`).
-	while (try token = self.next())
-	{
-		if (token.kind == KEYWORD && token.keyword == END) continue;
-		self.unread(token);
-		return;
+		// Once the blocks are closed only a declaration can follow: the rest still belongs to what failed,
+		// such as the `end` of a block that the error did not open or the words after a function type.
+		if (token.keyword == END && !self.depth) outside = true;
 	}
 }
 

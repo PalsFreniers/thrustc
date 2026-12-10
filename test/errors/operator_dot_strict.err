@@ -1,4 +1,6 @@
-[ERROR] test/errors/operator_dot_strict.thrt:1:10 => the operator `.` must be `strict`: `operator strict . T value ptr T target as ... end`
+[ERROR E0704] test/errors/operator_dot_strict.thrt:1:10 => the operator `.` must be `strict`
     1 | operator . int v ptr int p as end
       |          ^
+[HELP] write them as `operator , ptr T name -> T as ... end` and `operator strict . T value ptr T target as ... end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0704`.

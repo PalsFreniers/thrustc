@@ -1,4 +1,6 @@
-[ERROR] test/errors/operator_unary_strict.thrt:3:17 => `strict` has no meaning for the unary operator `~`
+[ERROR E0702] test/errors/operator_unary_strict.thrt:3:17 => `strict` has no meaning for the unary operator `~`
     3 | operator strict ~ Vec v -> Vec as v.x v.y end
       |                 ^
+[HELP] `strict` fixes the order of two operands, remove it
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0702`.

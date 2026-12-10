@@ -3,5 +3,5 @@
     "en": { "tagline": "a typed stack language", "search": "Search…", "contents": "On this page", "output": "Output", "error": "Compiler output", "previous": "← Previous", "next": "Next →", "nothing": "No result" },
     "fr": { "tagline": "un langage à pile typé", "search": "Rechercher…", "contents": "Sur cette page", "output": "Sortie", "error": "Sortie du compilateur", "previous": "← Précédent", "next": "Suivant →", "nothing": "Aucun résultat" }
   },
-  "pages": ["index", "getting-started", "cli", "syntax", "stack", "control-flow", "definitions", "bindings", "types", "memory", "aggregates", "enums", "function-pointers", "operators", "compile-time", "preprocessor", "examples", "errors", "errors/preprocessor", "errors/syntax", "errors/names", "errors/stack", "errors/memory", "errors/enums"]
+  "pages": ["index", "getting-started", "cli", "syntax", "stack", "control-flow", "definitions", "bindings", "types", "memory", "aggregates", "enums", "function-pointers", "operators", "compile-time", "preprocessor", "examples", "errors", "errors/preprocessor", "errors/syntax", "errors/names", "errors/stack", "errors/memory", "errors/enums", "errors/operators"]
 }

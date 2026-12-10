@@ -1,4 +1,6 @@
-[ERROR] test/errors/funcall_not_pointer.thrt:1:21 => `funcall` needs a function pointer but got `int`
+[ERROR E0709] test/errors/funcall_not_pointer.thrt:1:21 => `funcall` needs a function pointer but got `int`
     1 | fn main -> int as 5 funcall 0 end
       |                     ^~~~~~~
+[HELP] push the arguments, then the address of the function, from `addrof <function>` or a value of a function type
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0709`.

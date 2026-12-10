@@ -1,4 +1,6 @@
-[ERROR] test/errors/operator_builtin.thrt:1:10 => the operator `+` already exists for these types
+[ERROR E0706] test/errors/operator_builtin.thrt:1:10 => the operator `+` already exists for these types
     1 | operator + int a int b -> int as a b end
       |          ^
+[HELP] the compiler already defines it for these types: a program defines operators for structs, unions and mixes such as `Cents int`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0706`.

@@ -460,7 +460,12 @@ fn void Lowerer.funcall(&self, Op* op)
 	Cell? popped = self.stack.pop();
 	if (catch popped) missing_values(op.token, "not enough arguments for `funcall`");
 	Cell target = popped;
-	if (!target.type.base().is_function()) fail(op.token, NONE, "`funcall` needs a function pointer but got `%s`", target.type.label());
+	if (!target.type.base().is_function())
+	{
+		report(op.token, FUNCALL_TARGET, "`funcall` needs a function pointer but got `%s`", target.type.label());
+		help("push the arguments, then the address of the function, from `addrof <function>` or a value of a function type");
+		abort_compilation();
+	}
 	Signature* signature = &target.type.base().info().signature;
 	self.emit_indirect_call(string::tformat("%s", target.ir), signature, self.pop_arguments(signature, op.token, "funcall"), op.token);
 }

@@ -1,4 +1,6 @@
-[ERROR] test/errors/operator_comma_form.thrt:1:10 => the operator `,` must have the form `operator , ptr T name -> T as ... end`
+[ERROR E0704] test/errors/operator_comma_form.thrt:1:10 => the operator `,` must take a `ptr T` and return a `T`
     1 | operator , int p -> int as p end
       |          ^
+[HELP] write them as `operator , ptr T name -> T as ... end` and `operator strict . T value ptr T target as ... end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0704`.

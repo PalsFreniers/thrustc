@@ -1,4 +1,6 @@
-[ERROR] test/errors/operator_compile_time.thrt:5:28 => the operator `+` is user defined and cannot be used in a compile time expression
+[ERROR E0707] test/errors/operator_compile_time.thrt:5:28 => the operator `+` is user defined and cannot be used in a compile time expression
     5 | const TOTAL 1 @Meters true + end
       |                            ^
+[HELP] an operator of the program is a function, it only runs with the program: compute the value in a function
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0707`.

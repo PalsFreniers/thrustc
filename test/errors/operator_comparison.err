@@ -1,4 +1,6 @@
-[ERROR] test/errors/operator_comparison.thrt:3:10 => the comparison `<` must return a `bool`
+[ERROR E0705] test/errors/operator_comparison.thrt:3:10 => the comparison `<` must return a `bool`
     3 | operator < Vec a Vec b -> int as 0 end
       |          ^
+[HELP] give the result after `->`, for example `-> bool as` for a comparison
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0705`.

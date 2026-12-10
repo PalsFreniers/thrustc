@@ -1,4 +1,7 @@
-[ERROR] test/errors/operator_duplicate.thrt:4:17 => the operator `+` is already defined for these types
+[ERROR E0706] test/errors/operator_duplicate.thrt:4:17 => the operator `+` is already defined for these types
     4 | operator strict + bool a Meters b -> Meters as b end
       |                 ^
+[NOTE] test/errors/operator_duplicate.thrt:3:10 => first defined here
+[HELP] without `strict`, an operator also takes its operands in the other order
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0706`.
