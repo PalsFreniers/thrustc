@@ -7,3 +7,4 @@
 - Étape 3a : G1–G5, [HELP], bilan rustc, suggestions (Damerau), 350/350, 141 .err régénérés. Commité.
 - Lot 3b : codes (enum Code), --explain, pages Errors en/fr + sous-page preprocessor, 26 codes E01/W01 avec conseils, test/explain.c3 ; bonus : dépassement 64 bits → E0104 (avant : unknown word), W0103 aussi pour fn. 356/356.
 - Ajout de la ligne « For more information… try `thrust --explain …` » après le bilan (demandé par l'utilisateur). Lot 3b commité.
+- Lot E02 (syntaxe et blocs) : 14 codes E0201–E0214, page syntax.md en/fr, helpers Parser.misplaced/function_only/stray_go/stray_branch/bad_signature/expect_as ; article() ignore un backtick initial. Commité.

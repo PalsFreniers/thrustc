@@ -1,4 +1,6 @@
-[ERROR] test/errors/stray_in.thrt:1:19 => keyword `in` is only supported in `let` and `peek` bindings
+[ERROR E0205] test/errors/stray_in.thrt:1:19 => keyword `in` is only supported in `let` and `peek` bindings
     1 | fn main -> int as in 0 end
       |                   ^~
+[HELP] `in` ends the names of a binding, for example `let int a int b in ... end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0205`.

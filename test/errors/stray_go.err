@@ -1,4 +1,6 @@
-[ERROR] test/errors/stray_go.thrt:1:26 => `go` is not preceded by `if`, `during` or `elif`
+[ERROR E0206] test/errors/stray_go.thrt:1:26 => `go` is not preceded by `if`, `during` or `elif`
     1 | fn main -> int as 0 true go end end
       |                          ^~
+[HELP] `go` ends a condition: `if <condition> go ... end` or `during <condition> go ... end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0206`.

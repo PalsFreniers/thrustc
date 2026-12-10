@@ -1,4 +1,6 @@
-[ERROR] test/errors/else_without_if.thrt:1:21 => `else` can only close `go` blocks
+[ERROR E0207] test/errors/else_without_if.thrt:1:21 => `else` can only close `go` blocks
     1 | fn main -> int as 0 else 1 end end
       |                     ^~~~
+[HELP] write the branches as `if <condition> go ... elif <condition> go ... else ... end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0207`.

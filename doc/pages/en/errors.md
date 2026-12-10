@@ -16,6 +16,7 @@ For more information about this error, try `thrust --explain E0101`.
 | Codes | Category |
 | --- | --- |
 | E01xx, W01xx | [Preprocessor and literals](errors/preprocessor) |
+| E02xx | [Syntax and blocks](errors/syntax) |
 
 ## Reading a diagnostic
 

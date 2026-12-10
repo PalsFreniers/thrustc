@@ -105,7 +105,11 @@ fn String describe(Cell[] cells)
 <*
  The article before a type name: `an int`, `a uint8` (said "you int").
 *>
-fn String article(String word) => word.len && "aeio".contains_char(word[0]) ? "an" : "a";
+fn String article(String word)
+{
+	if (word.starts_with("`")) word = word[1..];
+	return word.len && "aeio".contains_char(word[0]) ? "an" : "a";
+}
 
 fn String or_nothing(String types) => types.len ? types : "nothing";
 

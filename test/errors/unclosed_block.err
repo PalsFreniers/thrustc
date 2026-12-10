@@ -1,4 +1,6 @@
-[ERROR] test/errors/unclosed_block.thrt:1:29 => unclosed block
+[ERROR E0201] test/errors/unclosed_block.thrt:1:29 => the `go` block is never closed
     1 | fn main -> int as 0 if true go 1 _
       |                             ^~
+[HELP] close it with `end`, every block ends with one
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0201`.

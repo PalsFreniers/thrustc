@@ -1,4 +1,6 @@
-[ERROR] test/errors/let_outside.thrt:1:1 => `let` is only allowed inside a function
+[ERROR E0204] test/errors/let_outside.thrt:1:1 => `let` is only allowed inside a function
     1 | let int a in a end
       | ^~~
+[HELP] move it into the body of a function, between `as` and `end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0204`.

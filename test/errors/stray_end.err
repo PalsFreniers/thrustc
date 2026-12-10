@@ -1,4 +1,6 @@
-[ERROR] test/errors/stray_end.thrt:1:25 => `end` does not close any block
+[ERROR E0208] test/errors/stray_end.thrt:1:25 => `end` does not close any block
     1 | fn main -> int as 0 end end
       |                         ^~~
+[HELP] remove it, or look for the block that ended earlier than you meant
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0208`.

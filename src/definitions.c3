@@ -539,8 +539,7 @@ fn void Parser.define_type(&self, Token* keyword)
 {
 	self.top_level(keyword);
 	Symbol* source = self.type_expr(self.expect_type(keyword));
-	Token* as_keyword = self.expect(keyword, KEYWORD, "`as` keyword");
-	if (as_keyword.keyword != AS) fail(as_keyword, NONE, "expected keyword `as` but found `%s`", as_keyword.text);
+	Token* as_keyword = self.expect_as(keyword, "type");
 	Token* name = self.expect(as_keyword, WORD, "type name");
 	self.check_new(name);
 	Symbol copy = *source;
@@ -561,12 +560,27 @@ fn void Parser.define_type(&self, Token* keyword)
 	self.symbols.set(name.text, copy);
 }
 
+fn Token* Parser.expect_as(&self, Token* keyword, String what)
+{
+	Token*? found = self.next();
+	if (try found) if (found.kind == KEYWORD && found.keyword == AS) return found;
+	if (catch found)
+	{
+		report(keyword, EXPECTED_AS, "expected keyword `as` but found nothing");
+	}
+	else
+	{
+		report(found, EXPECTED_AS, "expected keyword `as` but found `%s`", found.text);
+	}
+	help("write it as `%s <type> as <name>`", what);
+	abort_compilation();
+}
+
 fn void Parser.define_alias(&self, Token* keyword)
 {
 	self.top_level(keyword);
 	Symbol* source = self.type_expr(self.expect_type(keyword));
-	Token* as_keyword = self.expect(keyword, KEYWORD, "`as` keyword");
-	if (as_keyword.keyword != AS) fail(as_keyword, NONE, "expected keyword `as` but found `%s`", as_keyword.text);
+	Token* as_keyword = self.expect_as(keyword, "alias");
 	Token* name = self.expect(as_keyword, WORD, "alias name");
 	self.check_new(name);
 	Symbol copy = *source;
@@ -678,7 +692,7 @@ fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* n
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) fail(name, NONE, "the file ended inside the signature of `%s`, `%s` is missing", name.text, last.word);
+		if (catch popped) fail(name, UNFINISHED_SIGNATURE, "the file ended inside the signature of `%s`, `%s` is missing", name.text, last.word);
 		Token* token = popped;
 		switch (is_type_start(token) ? TokenKind.WORD : token.kind)
 		{
@@ -692,20 +706,35 @@ fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* n
 				if (side == &signature.ins) params.push({ self.expect(token, WORD, "parameter name"), type });
 			case KEYWORD:
 				if (token.keyword == last) return signature;
-				if (token.keyword != ARROW) fail(token, NONE, "unexpected keyword `%s` in function signature", token.text);
-				if (side == &signature.outs) fail(token, NONE, "keyword `->` cannot be used multiple times in a function signature");
+				if (token.keyword != ARROW) self.bad_signature(token, last, "unexpected keyword `%s` in function signature", token.text);
+				if (side == &signature.outs) self.bad_signature(token, last, "keyword `->` cannot be used multiple times in a function signature");
 				side = &signature.outs;
 			default:
-				fail(token, NONE, "only parameters, `->` and `%s` are allowed in a function signature", last.word);
+				self.bad_signature(token, last, "only parameters, `->` and `%s` are allowed in a function signature", last.word);
 		}
 	}
+}
+
+fn void Parser.bad_signature(&self, Token* token, Keyword last, String fmt, args...) @noreturn
+{
+	report(token, SIGNATURE_SYNTAX, fmt, ...args);
+	help("a signature lists typed parameters, then `->` and the result types, then `%s`: `fn add int a int b -> int as`", last.word);
+	abort_compilation();
 }
 
 fn Token* Parser.function_name(&self, Token* keyword)
 {
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, WORD, "function name");
-	foreach (c : name.text) if (!c.is_alnum() && c != '_') fail(name, NONE, "function names can only contain alphanumerical characters or `_`");
+	foreach (c : name.text)
+	{
+		if (c.is_alnum() || c == '_') continue;
+		report(name, FUNCTION_NAME, "function names can only contain letters, digits and `_`");
+		char[] renamed = mem::talloc_array(char, name.text.len);
+		foreach (i, d : name.text) renamed[i] = d.is_alnum() ? d : '_';
+		help("rename it, for example `%s`", (String)renamed);
+		abort_compilation();
+	}
 	self.check_new(name);
 	return name;
 }
@@ -860,7 +889,7 @@ struct Binding
 *>
 fn void Parser.bindings(&self, Token* keyword)
 {
-	if (!self.current) fail(keyword, NONE, "`%s` is only allowed inside a function", keyword.text);
+	if (!self.current) self.function_only(keyword);
 	List{Binding} names;
 	long total;
 	while (true)

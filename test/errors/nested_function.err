@@ -1,5 +1,7 @@
-[ERROR] test/errors/nested_function.thrt:1:19 => `fn` is not allowed inside a function
+[ERROR E0203] test/errors/nested_function.thrt:1:19 => `fn` is not allowed inside a function
     1 | fn main -> int as fn inner as end 0 end
       |                   ^~
 [NOTE] test/errors/nested_function.thrt:1:4 => the function `main` starts here
+[HELP] declare it outside of the function, before it or after its `end`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0203`.

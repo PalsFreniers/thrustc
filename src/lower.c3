@@ -216,9 +216,14 @@ fn void Lowerer.jump(&self, sz ip, Op* op)
 fn void Lowerer.go(&self, sz ip, Op* op)
 {
 	Cell? popped = self.stack.pop();
-	if (catch popped) fail(op.token, NONE, "not enough arguments for the `go` keyword");
+	if (catch popped) fail(op.token, GO_CONDITION, "`go` needs a `bool` condition on the stack, but the stack is empty");
 	Cell condition = popped;
-	if (condition.type != BOOL) fail(op.token, NONE, "invalid argument for the `go` condition: expected `bool` but got `%s`", condition.type.label());
+	if (condition.type != BOOL)
+	{
+		report(op.token, GO_CONDITION, "the condition of `go` must be a `bool` but it is %s `%s`", article(condition.type.label()), condition.type.label());
+		help("compare the value to get a `bool`, for example `0 !=`");
+		abort_compilation();
+	}
 	if (condition.known)
 	{
 		if (condition.value == 0) self.jump(ip, op);

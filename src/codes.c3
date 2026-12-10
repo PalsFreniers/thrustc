@@ -30,6 +30,21 @@ enum Code : ushort (String id)
 	PACK_ALIGNMENT         { "E0119" },
 	EXPANSION_LIMIT_VALUE  { "E0120" },
 	EXPANSION_LIMIT        { "E0121" },
+	// Syntax and blocks: doc/pages/*/errors/syntax.md
+	UNCLOSED_BLOCK         { "E0201" },
+	EXPECTED_TOKEN         { "E0202" },
+	TOP_LEVEL_ONLY         { "E0203" },
+	FUNCTION_ONLY          { "E0204" },
+	MISPLACED_KEYWORD      { "E0205" },
+	GO_WITHOUT_CONDITION   { "E0206" },
+	BRANCH_WITHOUT_GO      { "E0207" },
+	UNMATCHED_END          { "E0208" },
+	BLOCK_WITHOUT_GO       { "E0209" },
+	GO_CONDITION           { "E0210" },
+	EXPECTED_AS            { "E0211" },
+	UNFINISHED_SIGNATURE   { "E0212" },
+	SIGNATURE_SYNTAX       { "E0213" },
+	FUNCTION_NAME          { "E0214" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -44,9 +59,10 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
+	(String)$embed("../doc/pages/en/errors/syntax.md"),
 };
 
 <*
