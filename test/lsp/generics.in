@@ -1,8 +1,11 @@
 {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
-{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt", "languageId": "thrust", "version": 1, "text": "fn max[T] T a T b -> T as if a b > go a else b end end\nfn main -> int as\n  3 7 max[int] _\n  0\nend\n"}}}
-{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 2, "character": 7}}}
-{"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 2, "character": 11}}}
-{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 0, "character": 29}}}
-{"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 2, "character": 7}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt", "languageId": "thrust", "version": 1, "text": "struct Pair[A,B] A first B second end\nfn max[T] T a T b -> T as if a b > go a else b end end\nfn main -> int as\n  3 7 max[int] _\n  1 2 let Pair[int,int] p in p.second end _\n  0\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 3, "character": 7}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 3, "character": 11}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 1, "character": 29}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 3, "character": 7}}}
+{"jsonrpc": "2.0", "id": 20, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 4, "character": 11}}}
+{"jsonrpc": "2.0", "id": 21, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 4, "character": 11}}}
+{"jsonrpc": "2.0", "id": 22, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generics.thrt"}, "position": {"line": 4, "character": 31}}}
 {"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
 {"jsonrpc": "2.0", "method": "exit"}

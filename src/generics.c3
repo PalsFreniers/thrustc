@@ -27,7 +27,10 @@ struct Instance
 	Token*      origin;
 }
 
-fn void Parser.generic_function(&self, Token* keyword, Token* name, Pending* pending)
+<*
+ `fn name[T]`, `struct Name[T]` or `union Name[T]`: the parameters and the words up to the matching `end`.
+*>
+fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* pending)
 {
 	sz open = name.text.index_of_char('[')!!;
 	Token* base = self.renamed(name, name.text[:open]);
@@ -74,7 +77,7 @@ fn void Parser.generic_function(&self, Token* keyword, Token* name, Pending* pen
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) unclosed_definition(base, "expected `end` at the end of the function");
+		if (catch popped) unclosed_definition(base, string::tformat("expected `end` at the end of the %s", what_generic(keyword)));
 		Token* token = popped;
 		if (token.kind == KEYWORD)
 		{
@@ -99,14 +102,25 @@ fn void Parser.generic_function(&self, Token* keyword, Token* name, Pending* pen
 		}
 		generic.words.push(token);
 	}
-	if (!found) fail(base, SIGNATURE_SYNTAX, "the generic function `%s` has no `as` between its signature and its body", base.text);
 	DString header;
 	header.tinit();
-	header.appendf("fn %s", name.text);
-	foreach (word : generic.words.array_view()[:generic.body - 1]) header.appendf(" %s", word.text);
-	self.symbols.set(base.text, { .kind = GENERIC, .token = base, .name = base.text, .text = header.str_view(), .deprecated = pending.deprecated });
+	header.appendf("%s %s", keyword.text, name.text);
+	if (keyword.keyword == FUNCTION)
+	{
+		if (!found) fail(base, SIGNATURE_SYNTAX, "the generic function `%s` has no `as` between its signature and its body", base.text);
+		foreach (word : generic.words.array_view()[:generic.body - 1]) header.appendf(" %s", word.text);
+	}
+	else
+	{
+		// The members of a struct or a union are all its words.
+		generic.body = 0;
+	}
+	SymbolKind kind = keyword.keyword == FUNCTION ? GENERIC : GENERIC_TYPE;
+	self.symbols.set(base.text, { .kind = kind, .token = base, .name = base.text, .text = header.str_view(), .deprecated = pending.deprecated });
 	self.generics.set(base.text, generic);
 }
+
+fn String what_generic(Token* keyword) => keyword.keyword == FUNCTION ? "function" : keyword.text;
 
 fn bool is_identifier(String text)
 {
@@ -134,18 +148,70 @@ fn Function*? Parser.generic_use(&self, Token* token)
 	String base = token.text[:open];
 	Symbol*? symbol = self.lookup(base);
 	if (catch symbol) return NOT_FOUND~;
-	if (symbol.kind != GENERIC)
-	{
-		report(token, NOT_GENERIC, "`%s` is %s %s, it takes no types", base, article(symbol.kind.label), symbol.kind.label);
-		if (symbol.token) note(symbol.token.loc, "`%s` is defined here", base);
-		help("remove `%s`", token.text[open..]);
-		abort_compilation();
-	}
+	// A generic struct names a type, which is no word of code.
+	if (symbol.kind == GENERIC_TYPE) return NOT_FOUND~;
+	if (symbol.kind != GENERIC) not_generic(token, base, symbol, token.text[open..]);
 	self.deprecation(token, symbol);
 	Generic* generic = self.generics.get(base)!!;
-	String list = token.text[open + 1..];
+	Symbol*[] arguments;
+	String name = self.instance_name(token, 0, token.text, open, generic, &arguments);
+	if (catch self.symbols.get_ref(name)) self.instantiate(token, generic, name, arguments);
+	Symbol* instance = self.symbols.get_ref(name)!!;
+	// The hover shows the instance, with its types; its definition is the generic function.
+	self.refer(token, instance, 0, base.len);
+	return instance.function;
+}
+
+<*
+ The type that `text`, at byte `start` of the word, names when it has the form `Pair[int,ptr(int)]`:
+ an instance of a generic struct or union, made the first time; not found when `text` is not of this form.
+*>
+fn Symbol*? Parser.generic_type(&self, Token* token, sz start, String text)
+{
+	sz? open = text.index_of_char('[');
+	if (catch open) return NOT_FOUND~;
+	if (!open) return NOT_FOUND~;
+	String base = text[:open];
+	Symbol*? symbol = self.lookup(base);
+	if (catch symbol) return NOT_FOUND~;
+	if (symbol.kind == GENERIC) not_a_type(token, base, symbol);
+	if (symbol.kind != GENERIC_TYPE) not_generic(token, base, symbol, text[open..]);
+	self.deprecation(token, symbol);
+	Generic* generic = self.generics.get(base)!!;
+	Symbol*[] arguments;
+	String name = self.instance_name(token, start, text, open, generic, &arguments);
+	if (catch self.symbols.get_ref(name)) self.instantiate_type(token, generic, name, arguments);
+	Symbol* instance = self.symbols.get_ref(name)!!;
+	self.refer(token, instance, start, open);
+	return instance;
+}
+
+fn bool Parser.names_generic_type(&self, String text)
+{
+	sz? open = text.index_of_char('[');
+	if (catch open) return false;
+	Symbol*? symbol = self.lookup(text[:open]);
+	return @ok(symbol) && symbol!!.kind == GENERIC_TYPE;
+}
+
+fn void not_generic(Token* token, String base, Symbol* symbol, String types) @noreturn
+{
+	report(token, NOT_GENERIC, "`%s` is %s %s, it takes no types", base, article(symbol.kind.label), symbol.kind.label);
+	if (symbol.token) note(symbol.token.loc, "`%s` is defined here", base);
+	help("remove `%s`", types);
+	abort_compilation();
+}
+
+<*
+ The name of the instance that `text` gives, `max[int]` or `Pair[int,ptr(int)]`, whose `[` is at `open`;
+ its types go to `arguments`.
+*>
+fn String Parser.instance_name(&self, Token* token, sz start, String text, sz open, Generic* generic, Symbol*[]* arguments)
+{
+	String base = text[:open];
+	String list = text[open + 1..];
 	if (!list.ends_with("]") || list.len == 1) bad_type_arguments(token, "the types must be between `[` and `]`, separated by commas");
-	Symbol*[] arguments = self.type_arguments(token, open + 1, list[:list.len - 1]);
+	*arguments = self.type_arguments(token, start + open + 1, list[:list.len - 1]);
 	if (arguments.len != generic.parameters.len())
 	{
 		report(token, TYPE_ARGUMENT_COUNT, "`%s` takes %d type%s but %d %s given", base, generic.parameters.len(), generic.parameters.len() == 1 ? "" : "s", arguments.len, arguments.len == 1 ? "is" : "are");
@@ -156,13 +222,9 @@ fn Function*? Parser.generic_use(&self, Token* token)
 	DString name;
 	name.tinit();
 	name.appendf("%s[", base);
-	foreach (i, argument : arguments) name.appendf(i ? ",%s" : "%s", spelled(argument.type));
+	foreach (i, argument : *arguments) name.appendf(i ? ",%s" : "%s", spelled(argument.type));
 	name.append_char(']');
-	if (catch self.symbols.get_ref(name.str_view())) self.instantiate(token, generic, name.str_view(), arguments);
-	Symbol* instance = self.symbols.get_ref(name.str_view())!!;
-	// The hover shows the instance, with its types; its definition is the generic function.
-	self.refer(token, instance, 0, base.len);
-	return instance.function;
+	return name.str_view();
 }
 
 fn void bad_type_arguments(Token* token, String message) @noreturn
@@ -202,6 +264,7 @@ fn Symbol* Parser.type_argument(&self, Token* token, sz start, String text)
 		Symbol* inner = self.type_argument(token, start + constructor.len + 1, text[constructor.len + 1:text.len - constructor.len - 2]);
 		return constructor == "ptr" ? self.symbol_of(pointer_to(inner.type)) : self.slice_symbol(inner);
 	}
+	if (try instance = self.generic_type(token, start, text)) return instance;
 	if (!is_identifier(text)) bad_type_arguments(token, string::tformat("`%s` is not a type", text));
 	Symbol*? symbol = self.lookup(text);
 	if (catch symbol) self.unknown_type(token, text, " in the types");
@@ -246,14 +309,7 @@ fn String spelled(DataType type)
 *>
 fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Symbol*[] arguments)
 {
-	if (use.depth >= generic.limit)
-	{
-		report(use, INSTANTIATION_LIMIT, "the generic function `%s` exceeded the instantiation limit (it is nested %d times)", generic.name.text, use.depth);
-		help("a generic function that instantiates itself with new types never ends; if the depth is wanted, raise the limit with `#pragma expansion_limit` or `-E`");
-		abort_compilation();
-	}
-	Token* origin = mem::tnew(Token, *use);
-	origin.instance = true;
+	Token* origin = instance_origin(use, generic);
 	Function* function = mem::tnew(Function, {
 		.token = generic.name.expanded_from(origin), .name = name,
 		.internal = generic.pending.internal, .inline_mode = generic.pending.inline_mode,
@@ -269,6 +325,50 @@ fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Sym
 	self.unbind(mark);
 	self.symbols.set(name, { .kind = FUNCTION, .token = generic.name, .name = name, .function = function, .text = header.str_view(), .deprecated = generic.pending.deprecated });
 	self.instances.push(instance);
+}
+
+fn Token* instance_origin(Token* use, Generic* generic)
+{
+	if (use.depth >= generic.limit)
+	{
+		String what = what_generic(generic.keyword);
+		report(use, INSTANTIATION_LIMIT, "the generic %s `%s` exceeded the instantiation limit (it is nested %d times)", what, generic.name.text, use.depth);
+		help("a generic %s that instantiates itself with new types never ends; if the depth is wanted, raise the limit with `#pragma expansion_limit` or `-E`", what);
+		abort_compilation();
+	}
+	Token* origin = mem::tnew(Token, *use);
+	origin.instance = true;
+	return origin;
+}
+
+<*
+ A struct or a union is made at its first use: its size is needed right away.
+*>
+fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name, Symbol*[] arguments)
+{
+	Token* origin = instance_origin(use, generic);
+	sz mark = self.bind(generic, arguments);
+	self.push_buffer(with_end(generic, generic.words.array_view(), origin));
+	if (generic.keyword.keyword == STRUCT)
+	{
+		self.struct_members(generic.name, name, &generic.pending);
+	}
+	else
+	{
+		self.union_members(generic.name, name, &generic.pending);
+	}
+	self.unbind(mark);
+}
+
+<*
+ Copies of `words` and of the last `end` of `generic`, from its instance at `origin`.
+*>
+fn Token*[] with_end(Generic* generic, Token*[] words, Token* origin)
+{
+	Token*[] copies = mem::talloc_array(Token*, words.len + 1);
+	foreach (i, word : words) copies[i] = word.expanded_from(origin);
+	copies[words.len] = generic.end.expanded_from(origin);
+	return copies;
 }
 
 fn Token*[] expanded(Token*[] words, Token* origin)
@@ -340,18 +440,14 @@ fn bool Parser.next_instance(&self)
 	self.start_function(generic.keyword.expanded_from(instance.origin), instance.function);
 	self.program.functions.push(instance.function);
 	self.bind_parameters(instance.function, &instance.params);
-	Token*[] body = expanded(generic.words.array_view()[generic.body..], instance.origin);
-	Token*[] words = mem::talloc_array(Token*, body.len + 1);
-	words[:body.len] = body[..];
-	words[body.len] = generic.end.expanded_from(instance.origin);
-	self.push_buffer(words);
+	self.push_buffer(with_end(generic, generic.words.array_view()[generic.body..], instance.origin));
 	return true;
 }
 
 fn void Parser.generic_without_types(&self, Token* token, Symbol* symbol) @noreturn
 {
 	Generic* generic = self.generics.get(symbol.name)!!;
-	report(token, GENERIC_WITHOUT_TYPES, "the generic function `%s` needs its types", token.text);
+	report(token, GENERIC_WITHOUT_TYPES, "the generic %s `%s` needs its types", what_generic(generic.keyword), token.text);
 	note(generic.name.loc, "`%s` is declared here", token.text);
 	DString example;
 	example.tinit();

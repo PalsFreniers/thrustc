@@ -120,9 +120,18 @@ fn void Parser.union_type(&self, Token* keyword)
 	self.reject_pragmas(&pending, keyword, false, false, true);
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, WORD, "union name");
+	if (name.text.contains("[")) return self.generic_declaration(keyword, name, &pending);
 	self.check_new(name);
-	self.symbols.set(name.text, { .kind = TYPE, .token = name, .name = name.text, .align = 1 });
-	Symbol* type = self.lookup(name.text)!!;
+	self.union_members(name, name.text, &pending);
+}
+
+<*
+ The members of the union `text` up to `end`, `name` being where it is declared.
+*>
+fn void Parser.union_members(&self, Token* name, String text, Pending* pending)
+{
+	self.symbols.set(text, { .kind = TYPE, .token = name, .name = text, .align = 1 });
+	Symbol* type = self.symbols.get_ref(text)!!;
 	type.type = structure_of(type, UNION);
 	type.members.push({ "", type.type, 0 });
 	long size;

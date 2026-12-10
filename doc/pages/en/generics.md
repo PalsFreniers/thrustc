@@ -18,8 +18,21 @@ A type is written as in the casts: a name (a built-in type, a struct, an enum, a
 
 Each list of types compiles the function once, as a separate function named with its types, such as `max[int]`. Two lists that name the same types share it: `max[int]` and `max[int64]` are the same function on 64 bits targets. The instances are compiled after the file, so they see every name of the program.
 
+## Generic structs and unions
+
+```text
+struct <name>[<parameter>,…] <members> end
+union <name>[<parameter>,…] <members> end
+```
+
+declare a family of types. `Pair[int,float64]` is a type wherever a type is written: parameters, bindings, members, `alloc`, `sizeof`, casts such as `@ptr(Pair[int,int])`, the words `,Pair[int,int].first` and `.Pair[int,int].first`, and the types of other instances, such as `swap[Pair[int,int],int]`. A generic struct is never used without its types.
+
+@example generic_types
+
+An instance is made at its first use, since its size is needed right away: its members see the names declared before that use. A member can be a pointer to the instance itself, such as `ptr Node[T]`, but not the instance itself, whose size would be infinite. A generic function can take and give instances that use its parameters, such as `Pair[A,B]`.
+
 ## Checks
 
 At the declaration, the compiler checks the type parameters and the blocks of the function. The rest is checked for each instance, as if the function were written with its types: `a b >` must be valid for the types given. An error in an instance shows where the instance comes from, with a note `instantiated from max[int]`. A generic function that is never used is not checked further. `static_assert` with `istype` can require a type.
 
-A generic function can use other generic functions, and itself with other types. The nesting of instances is limited like the expansions of macros, by the limit of the file that declares the function (see `-E` and `#pragma expansion_limit`).
+A generic function can use other generic functions, and itself with other types. The nesting of instances, of functions and of types, is limited like the expansions of macros, by the limit of the file that declares the generic (see `-E` and `#pragma expansion_limit`).

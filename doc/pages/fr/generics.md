@@ -18,8 +18,21 @@ Un type s'écrit comme dans les casts : un nom (un type intégré, une struct, u
 
 Chaque liste de types compile la fonction une fois, comme une fonction à part nommée avec ses types, par exemple `max[int]`. Deux listes qui désignent les mêmes types la partagent : `max[int]` et `max[int64]` sont la même fonction sur les cibles 64 bits. Les instances sont compilées après le fichier, donc elles voient tous les noms du programme.
 
+## Structs et unions génériques
+
+```text
+struct <nom>[<paramètre>,…] <membres> end
+union <nom>[<paramètre>,…] <membres> end
+```
+
+déclarent une famille de types. `Pair[int,float64]` est un type partout où un type s'écrit : paramètres, bindings, membres, `alloc`, `sizeof`, casts comme `@ptr(Pair[int,int])`, les mots `,Pair[int,int].first` et `.Pair[int,int].first`, et les types d'autres instances, comme `swap[Pair[int,int],int]`. Une struct générique ne s'utilise jamais sans ses types.
+
+@example generic_types
+
+Une instance est créée à sa première utilisation, puisque sa taille sert tout de suite : ses membres voient les noms déclarés avant cette utilisation. Un membre peut être un pointeur vers l'instance elle-même, comme `ptr Node[T]`, mais pas l'instance elle-même, dont la taille serait infinie. Une fonction générique peut prendre et rendre des instances qui utilisent ses paramètres, comme `Pair[A,B]`.
+
 ## Vérifications
 
 À la déclaration, le compilateur vérifie les paramètres de type et les blocs de la fonction. Le reste est vérifié pour chaque instance, comme si la fonction était écrite avec ses types : `a b >` doit être valide pour les types donnés. Une erreur dans une instance montre d'où vient l'instance, avec une note `instantiated from max[int]`. Une fonction générique jamais utilisée n'est pas vérifiée davantage. `static_assert` avec `istype` peut exiger un type.
 
-Une fonction générique peut utiliser d'autres fonctions génériques, et elle-même avec d'autres types. L'imbrication des instances est limitée comme les expansions des macros, par la limite du fichier qui déclare la fonction (voir `-E` et `#pragma expansion_limit`).
+Une fonction générique peut utiliser d'autres fonctions génériques, et elle-même avec d'autres types. L'imbrication des instances, de fonctions comme de types, est limitée comme les expansions des macros, par la limite du fichier qui déclare la générique (voir `-E` et `#pragma expansion_limit`).

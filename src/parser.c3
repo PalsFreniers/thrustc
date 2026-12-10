@@ -12,6 +12,7 @@ enum SymbolKind : char (String label)
 	CONST    { "constant" },
 	TYPE     { "type" },
 	GENERIC  { "generic function" },
+	GENERIC_TYPE { "generic type" },
 }
 
 struct Member
@@ -340,8 +341,10 @@ fn void Parser.unknown_type(&self, Token* token, String name, String where = "")
 
 fn Symbol* Parser.type_named(&self, Token* name)
 {
+	if (try instance = self.generic_type(name, 0, name.text)) return instance;
 	Symbol*? symbol = self.lookup(name.text);
 	if (catch symbol) self.unknown_type(name, name.text);
+	if (symbol.kind == GENERIC_TYPE) self.generic_without_types(name, symbol);
 	if (symbol.kind != TYPE) not_a_type(name, name.text, symbol);
 	self.refer(name, symbol);
 	return symbol;
@@ -458,6 +461,7 @@ fn void Parser.word(&self, Token* token)
 			}
 		case TYPE:     self.unknown_word(token);
 		case GENERIC:  self.generic_without_types(token, symbol);
+		case GENERIC_TYPE: self.unknown_word(token);
 	}
 }
 

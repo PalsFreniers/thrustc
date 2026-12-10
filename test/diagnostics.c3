@@ -211,3 +211,5 @@ fn void generic_functions_need_their_types() @test => expect_diagnostic("generic
 fn void errors_in_an_instance_show_where_it_comes_from() @test => expect_diagnostic("generic_instance");
 fn void instantiation_is_limited() @test => expect_diagnostic("generic_limit");
 fn void type_parameters_are_distinct() @test => expect_diagnostic("generic_parameters");
+fn void generic_structs_need_their_types() @test => expect_diagnostic("generic_type_without_types");
+fn void generic_structs_cannot_contain_themselves() @test => expect_diagnostic("generic_recursive_struct");

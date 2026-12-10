@@ -1,10 +1,10 @@
 # Génériques
 
-Les erreurs des fonctions génériques : leurs paramètres de type, et les types donnés à leurs instances, voir [Génériques](generics).
+Les erreurs des fonctions, structs et unions génériques : leurs paramètres de type, et les types donnés à leurs instances, voir [Génériques](generics).
 
-## E1001: fonction générique sans ses types
+## E1001: générique sans ses types
 
-Une fonction générique s'utilise par une instance, avec ses types entre crochets. Les types ne sont jamais devinés d'après la pile.
+Une fonction, une struct ou une union générique s'utilise par une instance, avec ses types entre crochets : `max[int]`, `Pair[int,int]`. Les types ne sont jamais devinés d'après la pile.
 
 ```thrust
 fn max[T] T a T b -> T as if a b > go a else b end end
@@ -36,7 +36,7 @@ fn main -> int as 3 7 max[int] end
 
 ## E1003: types donnés à un nom qui n'est pas générique
 
-Seule une fonction générique prend des types entre crochets.
+Seule une fonction, une struct ou une union générique prend des types entre crochets.
 
 ```thrust
 fn double int n -> int as n 2 * end
@@ -118,7 +118,7 @@ fn main -> int as 3 7 max[int] end
 
 ## E1008: limite d'instanciation dépassée
 
-Une fonction générique qui s'utilise elle-même avec de nouveaux types, comme `ptr(T)` à partir de `T`, crée une nouvelle instance à chaque niveau et ne finit jamais. La profondeur est limitée comme les expansions des macros, par la limite du fichier qui déclare la fonction.
+Une fonction générique qui s'utilise elle-même avec de nouveaux types, comme `ptr(T)` à partir de `T`, crée une nouvelle instance à chaque niveau et ne finit jamais ; de même pour une struct générique dont un membre pointe vers une telle instance. La profondeur est limitée comme les expansions des macros, par la limite du fichier qui déclare la générique.
 
 ```thrust
 fn deep[T] T a -> T as 0 @ptr(T) deep[ptr(T)] _ a end

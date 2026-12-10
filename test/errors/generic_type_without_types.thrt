@@ -1,0 +1,5 @@
+struct Pair[A,B] A first B second end
+
+fn main -> int as
+  1 2 let Pair p in 0 end
+end

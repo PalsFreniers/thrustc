@@ -1,0 +1,26 @@
+addin "io"
+
+struct Pair[A,B] A first B second end
+
+// A node points to the next one: a pointer to the instance itself.
+struct Node[T] T value ptr Node[T] next end
+
+fn swap[A,B] Pair[A,B] p -> Pair[B,A] as p.second p.first end
+
+fn count[T] ptr Node[T] list -> int as
+  0 list during dup null != go
+    let int n ptr Node[T] node in n 1 + node ,Node[T].next end
+  end _
+end
+
+alloc Node[int] first end
+alloc Node[int] second end
+
+fn main -> int as
+  1 2 swap[int,int] let Pair[int,int] p in p.first print p.second print end
+  sizeof Pair[int,uint8] print
+  10 first .Node[int].value  second first .Node[int].next
+  20 second .Node[int].value  null second .Node[int].next
+  first count[int] print
+  0
+end

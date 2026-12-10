@@ -1,0 +1,38 @@
+addin "std"
+
+struct Pair[A,B] A first B second end
+union Bits[T] T value uint8 low end
+struct Node[T] T value ptr Node[T] next end
+#pragma pack
+struct Tight[T] int8 tag T value end
+#pragma pack 2
+union Packed[T] int8 a T b alloc uint8 c 9 end end
+struct Box[T] Pair[T,T] both alloc T more 2 end end
+
+fn swap[A,B] Pair[A,B] p -> Pair[B,A] as p.second p.first end
+fn length[T] ptr Node[T] list -> int as
+  0 list during dup null != go
+    let int n ptr Node[T] node in n 1 + node ,Node[T].next end
+  end _
+end
+
+alloc Node[int] a end
+alloc Node[int] b end
+
+fn main -> int as
+  1 2.5 let Pair[int,float64] p in p.first dump p.second @int dump end
+  3 4 swap[int,int] let Pair[int,int] q in q.first dump q.second dump end
+  sizeof Pair[int,uint8] dump
+  sizeof Bits[int] dump
+  sizeof Box[int] dump
+  sizeof Node[int] dump
+  sizeof Tight[int] dump
+  sizeof Tight[int16] dump
+  sizeof Packed[int] dump
+  sizeof Packed[int8] dump
+  10 a .Node[int].value  b a .Node[int].next
+  20 b .Node[int].value  null b .Node[int].next
+  a length[int] dump
+  0 @ptr(Pair[int,int]) _
+  0
+end

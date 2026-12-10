@@ -438,11 +438,14 @@ fn sz utf16_length(String text)
 *>
 fn String Parser.about(&self, Symbol* symbol)
 {
-	String name = symbol.token ? symbol.token.text : symbol.name;
+	// An instance is named with its types, `Pair[int,int]`; an `alloc` has only its token.
+	String name = symbol.name.len || !symbol.token ? symbol.name : symbol.token.text;
 	switch (symbol.kind)
 	{
 		case GENERIC:
 			return code_block(symbol.text, "generic function, compiled for each list of types");
+		case GENERIC_TYPE:
+			return code_block(symbol.text, "generic type, made for each list of types");
 		case FUNCTION:
 			return code_block(symbol.text.len ? symbol.text : string::tformat("fn %s", name), string::tformat("stack: `%s`", stack_effect(&symbol.function.signature)));
 		case MACRO:
@@ -662,6 +665,7 @@ fn void Parser.complete(&self, String typed, Loc place)
 		{
 			case FUNCTION: kind = 3;
 			case GENERIC:  kind = 3;
+			case GENERIC_TYPE: kind = 22;
 			case MACRO:    kind = 15;
 			case CONST:    kind = 21;
 			case MEMORY:   kind = 6;

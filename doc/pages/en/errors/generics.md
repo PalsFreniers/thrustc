@@ -1,10 +1,10 @@
 # Generics
 
-The errors of generic functions: their type parameters, and the types given to their instances, see [Generics](generics).
+The errors of generic functions, structs and unions: their type parameters, and the types given to their instances, see [Generics](generics).
 
-## E1001: generic function without its types
+## E1001: generic without its types
 
-A generic function is used through an instance, with its types between brackets. The types are never guessed from the stack.
+A generic function, struct or union is used through an instance, with its types between brackets: `max[int]`, `Pair[int,int]`. The types are never guessed from the stack.
 
 ```thrust
 fn max[T] T a T b -> T as if a b > go a else b end end
@@ -36,7 +36,7 @@ fn main -> int as 3 7 max[int] end
 
 ## E1003: types given to a name that is not generic
 
-Only a generic function takes types between brackets.
+Only a generic function, struct or union takes types between brackets.
 
 ```thrust
 fn double int n -> int as n 2 * end
@@ -118,7 +118,7 @@ fn main -> int as 3 7 max[int] end
 
 ## E1008: instantiation limit exceeded
 
-A generic function that uses itself with new types, such as `ptr(T)` from `T`, creates a new instance at each level and never ends. The depth is limited like the expansions of macros, by the limit of the file that declares the function.
+A generic function that uses itself with new types, such as `ptr(T)` from `T`, creates a new instance at each level and never ends; so does a generic struct with a member that points to such an instance. The depth is limited like the expansions of macros, by the limit of the file that declares the generic.
 
 ```thrust
 fn deep[T] T a -> T as 0 @ptr(T) deep[ptr(T)] _ a end

@@ -1,0 +1,3 @@
+struct Bad[T] T value Bad[T] inner end
+
+fn main -> int as sizeof Bad[int] end

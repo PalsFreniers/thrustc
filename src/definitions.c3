@@ -560,9 +560,18 @@ fn void Parser.struct_type(&self, Token* keyword)
 	self.reject_pragmas(&pending, keyword, false, false, true);
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, WORD, "struct name");
+	if (name.text.contains("[")) return self.generic_declaration(keyword, name, &pending);
 	self.check_new(name);
-	self.symbols.set(name.text, { .kind = TYPE, .token = name, .name = name.text, .is_struct = true, .align = 1 });
-	Symbol* type = self.lookup(name.text)!!;
+	self.struct_members(name, name.text, &pending);
+}
+
+<*
+ The members of the struct `text` up to `end`, `name` being where it is declared.
+*>
+fn void Parser.struct_members(&self, Token* name, String text, Pending* pending)
+{
+	self.symbols.set(text, { .kind = TYPE, .token = name, .name = text, .is_struct = true, .align = 1 });
+	Symbol* type = self.symbols.get_ref(text)!!;
 	type.type = structure_of(type);
 	// The size stays 0 until `end`: a member of size 0 is the struct itself.
 	long size;
@@ -719,7 +728,8 @@ fn Symbol* Parser.type_expr(&self, Token* first)
 	if (catch next) return symbol;
 	if (next.kind == KEYWORD && next.keyword == FUNCTION) return self.symbol_of(pointer_to(self.type_expr(next).type));
 	Symbol*? pointee = next.kind == WORD ? self.lookup(next.text) : MISSING~;
-	if (catch pointee) return self.unread_type(next, symbol);
+	// `ptr Pair[int,int]` points to an instance, which may not exist yet.
+	if (catch pointee) return next.kind == WORD && self.names_generic_type(next.text) ? self.symbol_of(pointer_to(self.type_expr(next).type)) : self.unread_type(next, symbol);
 	if (pointee.kind != TYPE) return self.unread_type(next, symbol);
 	return self.symbol_of(pointer_to(self.type_expr(next).type));
 }
@@ -758,7 +768,7 @@ fn DataType Parser.cast_type(&self, Token* token)
 	String name = token.text[1..];
 	bool pointer = name.starts_with("ptr(") && name.ends_with(")");
 	if (pointer) name = name[4..name.len - 2];
-	Symbol*? symbol = self.lookup(name);
+	Symbol*? symbol = self.generic_type(token, pointer ? 5 : 1, name) ?? self.lookup(name);
 	if (catch symbol) self.unknown_type(token, name, " in the cast");
 	self.refer(token, symbol, pointer ? 5 : 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
@@ -845,7 +855,7 @@ fn void Parser.function(&self, Token* keyword)
 	{
 		// An instance has no name of its own to export.
 		self.reject_pragmas(&pending, keyword, false, true);
-		return self.generic_function(keyword, name, &pending);
+		return self.generic_declaration(keyword, name, &pending);
 	}
 	self.reject_pragmas(&pending, keyword, true, true);
 	Function* function = self.open_function(keyword, name, &pending);
