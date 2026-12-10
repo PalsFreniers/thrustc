@@ -87,6 +87,14 @@ fn deep int n -> option::Option[option::Option[int]] as
 end
 fn deeper int n -> option::Option[int] as n deep try try o::some[int] end
 
+// A function pointer.
+alias fn int -> int end as Op
+fn twice int n -> int as n 2 * end
+fn find int n -> option::Option[Op] as
+  if n 0 > go addrof twice @Op option::some[Op] else option::none[Op] end
+end
+fn found int n -> option::Option[Op] as n find try option::some[Op] end
+
 // An `alloc` is filled with zeros: a `none`.
 alloc option::Option[int] slot end
 alloc int numbers 3 end
@@ -125,5 +133,8 @@ fn main -> int as
   3 deeper :is_none @int dump
   0 deeper :is_none @int dump
   slot , :is_none @int dump
+  21 1 found unwrap funcall dump
+  0 found :is_none @int dump
+  5 addrof twice @Op 0 found :or funcall dump
   0
 end
