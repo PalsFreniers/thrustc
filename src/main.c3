@@ -1,5 +1,5 @@
 module thrust;
-import std::io, std::io::file, std::io::path, std::os, std::os::env, std::os::process, std::collections;
+import std::io, std::io::file, std::io::path, std::os, std::os::env, std::os::process, std::collections, libc;
 
 const int DEFAULT_EXPANSION_LIMIT = 1000;
 
@@ -188,8 +188,6 @@ fn int compile(Options* options, String source, String[] program_args)
 fn int main(String[] args)
 {
 	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .error_limit = DEFAULT_ERROR_LIMIT, .entry = "main", .optimize = "-O0" };
-	options.include_paths.push("./lib");
-	if (try home = env::get_home_dir(tmem)) options.include_paths.push(string::tformat("%s/.local/lib/thrust", home));
 	Cli cli = { .args = args[1..] };
 	while (cli.more())
 	{
@@ -261,6 +259,9 @@ fn int main(String[] args)
 			break;
 		}
 	}
+	// After the directories of `-I`.
+	String home = env::get_home_dir(tmem) ?? "";
+	foreach (directory : library_paths(executable_path(args[0]) ?? "", home)) options.include_paths.push(directory);
 	if (options.lsp)
 	{
 		if (cli.more()) usage_error(string::tformat("unknown option `%s` for `--lsp`", cli.next()));
@@ -313,4 +314,32 @@ fn int main(String[] args)
 		default:
 			usage_error(string::tformat("unknown subcommand `%s`", subcommand));
 	}
+}
+
+<*
+ Where `addin` looks for the standard library after the directories of `-I`: `lib` next to the
+ compiler, then the system and the user installations.
+*>
+fn String[] library_paths(String executable, String home)
+{
+	List{String} paths;
+	paths.tinit();
+	if (executable.contains("/")) paths.push(string::tformat("%s/lib", executable.path_tdirname()!!));
+	paths.push("/usr/lib/thrust");
+	if (home.len) paths.push(string::tformat("%s/.local/lib/thrust", home));
+	return paths.array_view();
+}
+
+<*
+ The path of the running compiler: `/proc/self/exe` where it exists, else the name it was started with.
+*>
+fn String? executable_path(String started)
+{
+	$if !env::WIN32:
+		char[4096] buffer;
+		sz length = libc::readlink("/proc/self/exe", &buffer, (int)buffer.len);
+		if (length > 0) return ((String)buffer[:length]).tcopy();
+	$endif
+	if (!started.contains("/")) return NOT_FOUND~;
+	return started;
 }

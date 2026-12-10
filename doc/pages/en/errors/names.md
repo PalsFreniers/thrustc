@@ -120,7 +120,7 @@ fn main -> int as 0 end
 
 ## E0308: included file not found
 
-`addin "name"` includes `name.thrt`. A name that starts with `.` is relative to the including file, the others are searched in the directories given with `-I`. The note lists the directories that were searched.
+`addin "name"` includes `name.thrt`. A name that starts with `.` is relative to the including file, the others are searched in the directories given with `-I`, then in the standard library (see [Command line](cli)). The note lists the directories that were searched.
 
 ```thrust
 addin "./missing"

@@ -9,7 +9,30 @@ fn Options default_options(String target = "linux-x64")
 {
 	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .error_limit = DEFAULT_ERROR_LIMIT, .entry = "main", .optimize = "-O0", .target = target };
 	options.include_paths.push(string::tformat("%s/lib", PROGRAMS));
+	options.include_paths.push(standard_library());
 	return options;
+}
+
+bool library_copied;
+
+<*
+ The standard library as the compiler finds it next to itself: `lib` copied to `build/lib`, once.
+*>
+fn String standard_library()
+{
+	if (library_copied) return "build/lib";
+	library_copied = true;
+	(void)path::mkdir("build/lib", true);
+	if (try entries = path::ls(tmem, path::tnew("lib")!!))
+	{
+		foreach (entry : entries)
+		{
+			String name = entry.basename();
+			if (!name.ends_with(FILE_EXT)) continue;
+			file::save(string::tformat("build/lib/%s", name), file::load_temp(string::tformat("lib/%s", name))!!)!!;
+		}
+	}
+	return "build/lib";
 }
 
 fn Program parse_text(String source, String target = "linux-x64", Options* extra = null)
@@ -135,4 +158,14 @@ fn String read_text(String path)
 	char[]? data = file::load_temp(path);
 	if (catch data) return "";
 	return (String)data;
+}
+
+fn void the_standard_library_comes_after_the_include_paths() @test
+{
+	String[] paths = library_paths("/opt/thrust/bin/thrust", "/home/me");
+	test::eq(paths.len, 3);
+	test::eq(paths[0], "/opt/thrust/bin/lib");
+	test::eq(paths[1], "/usr/lib/thrust");
+	test::eq(paths[2], "/home/me/.local/lib/thrust");
+	test::eq(library_paths("thrust", "").len, 1);
 }

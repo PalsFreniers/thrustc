@@ -120,7 +120,7 @@ fn main -> int as 0 end
 
 ## E0308: fichier inclus introuvable
 
-`addin "nom"` inclut `nom.thrt`. Un nom qui commence par `.` est relatif au fichier qui l'inclut, les autres sont cherchés dans les répertoires donnés avec `-I`. La note liste les répertoires parcourus.
+`addin "nom"` inclut `nom.thrt`. Un nom qui commence par `.` est relatif au fichier qui l'inclut, les autres sont cherchés dans les répertoires donnés avec `-I`, puis dans la bibliothèque standard (voir [Ligne de commande](cli)). La note liste les répertoires parcourus.
 
 ```thrust
 addin "./missing"

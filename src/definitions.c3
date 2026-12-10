@@ -1002,7 +1002,7 @@ fn void Parser.include(&self, Token* keyword)
 		report(name, INCLUDE_NOT_FOUND, "file `%s%s` not found", name.str, FILE_EXT);
 		String[] directories = name.str.starts_with(".") ? { name.loc.file.path_tdirname()!! } : self.search_paths;
 		note({}, "searched in: %s", string::tjoin(directories, ", "));
-		help("a path that starts with `.` is relative to the file that includes it, the others are searched in the directories given with `-I`");
+		help("a path that starts with `.` is relative to the file that includes it, the others are searched in the directories given with `-I`, then in the standard library");
 		abort_compilation();
 	}
 	String canonical = canonical_path(found);

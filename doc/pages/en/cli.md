@@ -14,7 +14,7 @@ The options of `-c` come **before** the file: everything after the file is given
 
 | Option | Effect |
 | --- | --- |
-| `-I <path>` | Adds a directory where `addin` looks for files. |
+| `-I <path>` | Adds a directory where `addin` looks for files. After them, `addin` looks in the standard library: `lib` next to the compiler, then `/usr/lib/thrust`, then `~/.local/lib/thrust`. |
 | `-D<name>` | Defines a name for `#ifdef` and `#ifndef`. |
 | `-E <limit>` | Limits the expansions of macros and includes (default 1000). |
 | `-debug` | Adds debug information, with the values of the bindings. |
