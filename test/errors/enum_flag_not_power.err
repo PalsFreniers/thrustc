@@ -1,0 +1,1 @@
+test/errors/enum_flag_not_power.thrt:1:33: ERROR: the value of the flag `BOTH` must be a power of two, combine flags with a `const`

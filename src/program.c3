@@ -1,0 +1,135 @@
+module thrust;
+import std::collections;
+
+const sz NO_ADDR = -1;
+const sz LATE_ADDR = -2;
+
+enum OpKind : char (String label)
+{
+	PUSH          { "push" },
+	PUSH_STR      { "push str" },
+	PUSH_CSTR     { "push cstr" },
+	PUSH_MEM      { "push mem" },
+	PUSH_LOCAL    { "push local" },
+	PUSH_BINDING  { "push binding" },
+	BIND          { "bind" },
+	SPILL         { "spill" },
+	SPILL_ADDR    { "spill address" },
+	PACK          { "pack" },
+	RESTORE       { "restore" },
+	SLICE         { "slice" },
+	RANGE         { "range" },
+	VIEW          { "view" },
+	AT_OPEN       { "at" },
+	INDEX         { "index" },
+	PUSH_FN       { "push function" },
+	FUNCALL       { "funcall" },
+	EXPECT        { "expect" },
+	MEMBER        { "member" },
+	MEMBER_ADDR   { "member address" },
+	CAST          { "cast" },
+	TYPEIS        { "typeis" },
+	STATIC_ASSERT { "static assert" },
+	INTRINSIC     { "intrinsic" },
+	IF            { "if" },
+	ELIF          { "elif" },
+	ELSE          { "else" },
+	END           { "end" },
+	WHILE         { "while" },
+	DO            { "do" },
+	FUNCTION      { "func" },
+	FRAME         { "stack frame" },
+	RETURN        { "return" },
+	CALL          { "call" },
+}
+
+struct Variable
+{
+	String name;
+	Token* token;
+	long   offset;
+	long   size;
+	Symbol* type;
+}
+
+struct Constant
+{
+	String   name;
+	Token*   token;
+	DataType type;
+	long     value;
+}
+
+struct Function
+{
+	Token*         token;
+	String         name;
+	sz             addr;
+	sz             last;
+	Signature      signature;
+	bool           external;
+	bool           internal;
+	String         export_name;
+	InlineMode     inline_mode;
+	List{Variable} locals;
+}
+
+enum StepKind : char
+{
+	VALUE,
+	APPLY,
+	QUERY,
+}
+
+<*
+ One operation of a compile time expression that has to wait for the lowering
+ of its function, because it asks for the type of an `any` binding.
+*>
+struct Step
+{
+	StepKind  kind;
+	Cell      cell;
+	Intrinsic intrinsic;
+	DataType  type;
+	Token*    token;
+	long      binding;
+	Symbol*   query;
+}
+
+struct Op
+{
+	OpKind    kind;
+	Token*    token;
+	long      operand;
+	DataType  type;
+	Intrinsic intrinsic;
+	String    text;
+	Function* function;
+	long      depth;
+	long      count;
+	uint      group;
+	Symbol*   symbol;
+	Symbol*   subject;
+	Step[]    steps;
+	long[]    indices;
+	Symbol*[] bound;
+}
+
+struct Program
+{
+	List{Op}        ops;
+	List{Function*} functions;
+	List{Variable}  globals;
+	List{Constant}  constants;
+	List{Operator}  operators;
+	long            memory;
+	long            word;
+	String          entry;
+	List{String}    link_args;
+}
+
+fn Function* Program.find(&self, String name)
+{
+	foreach (function : self.functions) if (function.name == name) return function;
+	return null;
+}

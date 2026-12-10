@@ -1,0 +1,1 @@
+test/errors/union_empty.thrt:1:7: ERROR: cannot create an empty union

@@ -1,0 +1,25 @@
+addin "std"
+
+fn main -> int as
+  1 5 6 9
+  let int a int b int c in
+    a dump b dump c dump
+    a b a
+  end
+  dump dump dump dump
+  7 8 9 peek any a any b any c in a dump b dump c dump end
+  dump dump dump
+  1 2 let int x in
+    x dump
+    3 let int x in x dump end
+    x dump
+    let int y in y dump end
+  end
+  0 during dup 3 < go
+    dup let int i in i i * dump end
+    1 +
+  end _
+  true peek bool flag in flag ! @int dump end _
+  7 @ptr let ptr p in p @int dump end
+  0
+end

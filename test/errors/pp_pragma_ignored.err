@@ -1,0 +1,1 @@
+test/errors/pp_pragma_ignored.thrt:1:9: WARNING: the pragmas before this are ignored: they apply to `fn`, `extern`, `define`, `const` and `struct` declarations

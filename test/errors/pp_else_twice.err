@@ -1,0 +1,1 @@
+test/errors/pp_else_twice.thrt:3:1: ERROR: `#else` after `#else`

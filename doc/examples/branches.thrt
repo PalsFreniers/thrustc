@@ -1,0 +1,17 @@
+addin "io"
+
+fn grade int score -> int as
+  if score 90 >= go 1
+  elif score 70 >= go 2
+  elif score 50 >= go 3
+  else 4
+  end
+end
+
+fn main -> int as
+  95 grade print
+  75 grade print
+  10 grade print
+  if 2 1 > go "bigger\n" puts end
+  0
+end

@@ -1,0 +1,1 @@
+test/errors/float_bits.thrt:1:27: ERROR: invalid argument types for the `&` intrinsic: got `float64 float64`

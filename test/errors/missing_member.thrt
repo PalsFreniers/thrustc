@@ -1,0 +1,2 @@
+struct P int x end
+fn main -> int as offsetof P y end

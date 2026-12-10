@@ -1,0 +1,2 @@
+define m 1 end
+fn main -> int as 1 let any a in static_assert "m has no type" istype m int end end 0 end

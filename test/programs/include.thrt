@@ -1,0 +1,9 @@
+addin "std"
+addin "extra"
+addin "extra"
+addin "./sub/value"
+
+fn main -> int as
+  EXTRA RELATIVE + extra_double dump
+  0
+end

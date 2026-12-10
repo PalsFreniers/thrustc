@@ -1,0 +1,1 @@
+test/errors/array_negative_index.thrt:3:32: ERROR: the index -1 is out of the bounds of an array of 4 elements

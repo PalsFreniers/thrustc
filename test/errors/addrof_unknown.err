@@ -1,0 +1,1 @@
+test/errors/addrof_unknown.thrt:1:26: ERROR: `addrof` needs a parameter, a member, or a function, `missing` is none of those

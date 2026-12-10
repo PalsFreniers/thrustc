@@ -1,0 +1,1 @@
+test/errors/pp_string_size.thrt:2:11: ERROR: memory size must be an integer but it is of type `str`

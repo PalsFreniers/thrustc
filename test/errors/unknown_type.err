@@ -1,0 +1,1 @@
+test/errors/unknown_type.thrt:1:9: ERROR: unknown type name `float`

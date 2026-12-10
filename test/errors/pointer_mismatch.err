@@ -1,0 +1,1 @@
+test/errors/pointer_mismatch.thrt:5:7: ERROR: invalid argument types for the `=` intrinsic: got `ptr int ptr uint8`

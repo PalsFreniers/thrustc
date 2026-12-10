@@ -1,0 +1,1 @@
+test/errors/nominal_implicit.thrt:5:19: ERROR: expected type `Meters` but got `int`

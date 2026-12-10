@@ -1,0 +1,1 @@
+test/errors/warning_enum_signed.thrt:1:11: WARNING: the flags of an enum are unsigned, `int8` is used as `uint8`

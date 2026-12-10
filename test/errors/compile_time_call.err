@@ -1,0 +1,1 @@
+test/errors/compile_time_call.thrt:2:11: ERROR: function `f` cannot be interpreted at compile time

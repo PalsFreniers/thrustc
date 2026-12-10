@@ -1,0 +1,1 @@
+test/errors/static_assert_state.thrt:1:34: ERROR: `offset` and `reset` cannot be used in an assertion about the type of an `any` binding

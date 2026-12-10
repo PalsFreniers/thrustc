@@ -1,0 +1,3 @@
+const NAME "hello" end
+alloc any buffer NAME end
+fn main -> int as 0 end

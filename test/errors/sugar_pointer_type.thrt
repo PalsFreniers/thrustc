@@ -1,0 +1,3 @@
+alloc uint8 byte end
+
+fn main -> int as byte ,int _ 0 end

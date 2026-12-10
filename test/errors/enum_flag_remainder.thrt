@@ -1,0 +1,3 @@
+enum flag uint8 Mode READ WRITE end
+
+fn main -> int as Mode::READ Mode::WRITE * _ 0 end

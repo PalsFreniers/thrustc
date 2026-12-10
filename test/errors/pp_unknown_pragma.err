@@ -1,0 +1,1 @@
+test/errors/pp_unknown_pragma.thrt:1:9: WARNING: unknown pragma `colour`

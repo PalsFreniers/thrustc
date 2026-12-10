@@ -1,0 +1,1 @@
+test/errors/assertion.thrt:1:1: ERROR: static assertion failed: must be small

@@ -1,0 +1,6 @@
+struct Cell int value end
+alias ptr Cell as Link
+struct Chain ptr Link next end
+alloc Chain chain end
+
+fn main -> int as chain ,Chain.next.value _ 0 end

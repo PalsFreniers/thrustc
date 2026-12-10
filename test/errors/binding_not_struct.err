@@ -1,0 +1,1 @@
+test/errors/binding_not_struct.thrt:1:34: ERROR: binding `a` is not a struct

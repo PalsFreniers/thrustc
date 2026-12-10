@@ -1,0 +1,1 @@
+test/errors/float_to_int_implicit.thrt:3:19: ERROR: expected type `int` but got `float64`

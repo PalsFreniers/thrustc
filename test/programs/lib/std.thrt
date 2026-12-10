@@ -1,0 +1,29 @@
+addin "sys"
+
+define puts 1 SYS_WRITE call3 _ end
+
+define digit
+  let int v in
+    v 10 % '0' + text.data pos , + .8
+    pos , 1 - pos .
+    v 10 /
+  end
+end
+
+fn print_uint int n -> as
+  alloc uint8 text 24 end
+  alloc int pos end
+  '\n' text.data 23 + .8
+  22 pos .
+  n digit
+  during dup 0 != go digit end _
+  23 pos , - text.data pos , + 1 + 1 SYS_WRITE call3 _
+end
+
+define dump let int v in v print_uint end end
+
+fn print_int int n -> as
+  if n 0 < go "-" puts 0 n - else n end print_uint
+end
+
+define dumps let int v in v print_int end end

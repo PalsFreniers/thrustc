@@ -1,0 +1,12 @@
+addin "io"
+
+struct Point int x int y end
+
+fn main -> int as
+  3 4 let Point p in p.x p.y * print end
+  2.5 let any value in
+    static_assert "inferred" istype value float64 end
+    value 2 * @int print
+  end
+  0
+end

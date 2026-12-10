@@ -1,0 +1,1 @@
+test/errors/condition_type.thrt:1:26: ERROR: invalid argument for the `go` condition: expected `bool` but got `int`

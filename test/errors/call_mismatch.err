@@ -1,0 +1,1 @@
+test/errors/call_mismatch.thrt:4:19: ERROR: expected type `ptr` but got `int`

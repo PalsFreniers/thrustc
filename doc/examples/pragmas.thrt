@@ -1,0 +1,13 @@
+addin "io"
+
+#pragma deprecated "use `twice`"
+fn double int n -> int as n 2 * end
+
+#pragma inline
+fn twice int n -> int as n n + end
+
+fn main -> int as
+  4 twice print
+  4 double print
+  0
+end

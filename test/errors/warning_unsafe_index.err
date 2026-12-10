@@ -1,0 +1,1 @@
+test/errors/warning_unsafe_index.thrt:3:31: WARNING: the index 4 is out of the bounds of an array of 4 elements

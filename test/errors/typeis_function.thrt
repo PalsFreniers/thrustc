@@ -1,0 +1,3 @@
+fn f as end
+static_assert "f has no type" istype f int end
+fn main -> int as 0 end

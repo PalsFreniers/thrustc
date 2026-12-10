@@ -1,0 +1,1 @@
+test/errors/enum_flag_remainder.thrt:3:42: ERROR: invalid argument types for the `*` intrinsic: got `Mode Mode`

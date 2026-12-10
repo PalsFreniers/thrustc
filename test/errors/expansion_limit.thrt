@@ -1,0 +1,2 @@
+define loop loop end
+fn main -> int as loop 0 end

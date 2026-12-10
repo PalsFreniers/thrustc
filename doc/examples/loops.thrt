@@ -1,0 +1,10 @@
+addin "io"
+
+fn main -> int as
+  // Counts from 0 to 4: the condition runs before every turn.
+  0 during dup 5 < go
+    dup print
+    1 +
+  end _
+  0
+end

@@ -1,0 +1,1 @@
+test/errors/union_mismatch.thrt:5:28: ERROR: the values on the stack are none of the members of `Word`: `uint32 bits`, `float32 real`

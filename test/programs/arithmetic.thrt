@@ -1,0 +1,39 @@
+addin "std"
+
+alloc any buf 16 end
+
+fn main -> int as
+  2 3 + dump
+  10 4 - dump
+  6 7 * dump
+  100 7 / dump
+  100 7 % dump
+  1 4 << dump
+  256 4 >> dump
+  12 10 & dump
+  12 10 | dump
+  12 10 ^ dump
+  0 ~ 1 + dump
+  3 9 [-] dump
+  3 9 [+] dump
+  1 2 < @int dump
+  2 1 < @int dump
+  3 3 = @int dump
+  3 3 != @int dump
+  3 3 >= @int dump
+  3 3 =< @int dump
+  4 3 > @int dump
+  true ! @int dump
+  false ! @int dump
+  true false | @int dump
+  true false & @int dump
+  true true ^ @int dump
+  buf 8 + buf - dump
+  buf 8 + @int buf @int - dump
+  0xff dump
+  0b101 dump
+  0o17 dump
+  0d12 dump
+  'A' dump
+  0
+end

@@ -1,0 +1,2 @@
+addin "pp_unclosed"
+fn main -> int as 0 end

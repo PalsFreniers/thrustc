@@ -1,0 +1,4 @@
+alias int as Meters
+const A 1 end
+static_assert "alias" istype A Meters end
+fn main -> int as 0 end

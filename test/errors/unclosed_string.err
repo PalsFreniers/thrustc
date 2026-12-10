@@ -1,0 +1,1 @@
+test/errors/unclosed_string.thrt:1:19: ERROR: unclosed string literal

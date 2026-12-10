@@ -1,0 +1,1 @@
+test/errors/binding_member.thrt:2:32: ERROR: binding `p` has no member `zz`

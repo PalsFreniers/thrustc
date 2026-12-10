@@ -1,0 +1,2 @@
+struct P int x end
+fn main -> int as 1 let P p in p.zz _ end 0 end

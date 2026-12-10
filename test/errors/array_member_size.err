@@ -1,0 +1,1 @@
+test/errors/array_member_size.thrt:1:22: ERROR: an array member holds at most 4096 elements, use a pointer for more

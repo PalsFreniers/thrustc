@@ -1,0 +1,266 @@
+module thrust;
+import std::io, std::io::file, std::io::path, std::os, std::os::env, std::os::process, std::collections;
+
+const int DEFAULT_EXPANSION_LIMIT = 1000;
+
+struct Options
+{
+	bool         debug;
+	bool         silent;
+	bool         run;
+	bool         flow_graph;
+	bool         library;
+	bool         shared;
+	bool         unsafe_arrays;
+	int          expansion_limit;
+	String       output;
+	String       entry;
+	bool         entry_set;
+	String       target;
+	String       optimize;
+	List{String} defines;
+	List{String} include_paths;
+	List{String} link_args;
+}
+
+struct Cli
+{
+	String[] args;
+	sz       pos;
+}
+
+fn bool Cli.more(&self) => self.pos < self.args.len;
+
+fn String Cli.next(&self) => self.args[self.pos++];
+
+fn String Cli.value(&self, String flag, String what)
+{
+	if (!self.more()) usage_error(string::tformat("no %s is provided for `%s`", what, flag));
+	return self.next();
+}
+
+fn void usage()
+{
+	io::printn(
+		"Usage: thrust [OPTIONS] <SUBCOMMAND> [ARGS]\n"
+		"  OPTIONS:\n"
+		"    -debug                Enable debug mode.\n"
+		"    -I <path>             Add the path to the include search list\n"
+		"    -E <expansion-limit>  Macro and include expansion limit. (Default 1000)\n"
+		"    -D<name>              Define a name for #ifdef and #ifndef\n"
+		"    --target-list         Print the available targets and exit.\n"
+		"  SUBCOMMAND:\n"
+		"    -c [OPTIONS] <file>  Compile the program\n"
+		"      OPTIONS:\n"
+		"        -r                  Run the program after successful compilation\n"
+		"        -o <file|dir>       Customize the output path\n"
+		"        -s                  Silent mode. Don't print any info about compilation phases.\n"
+		"        -cf                 Dump the control flow graph of the program in a dot format.\n"
+		"        -static             Build a static library instead of an executable\n"
+		"        -shared             Build a shared library instead of an executable\n"
+		"        -e <entry>          Customize the entry function (Default main)\n"
+		"        -z <arg>            Pass an extra argument to the linker\n"
+		"        --target <target>   Compile for another target (see --target-list)\n"
+		"        --unsafe-arrays     Do not check the bounds of arrays when the program runs\n"
+		"        -O0 .. -O5          Optimization level (Default -O0)\n"
+		"        -Osize, -Oz         Optimize for size, -Oz for tiny code\n"
+		"        -Ofast              Highest optimization, same as -O5\n"
+		"    help                  Print this help to stdout and exit with 0 code"
+	);
+}
+
+fn void usage_error(String message) @noreturn
+{
+	usage();
+	io::eprintfn("[ERROR] %s", message);
+	os::exit(1);
+}
+
+fn String quote(String arg)
+{
+	foreach (c : arg) if (!c.is_alnum() && !"@%+=:,./-_".contains_char(c)) return string::tformat("'%s'", arg.treplace("'", "'\"'\"'"));
+	return arg.len ? arg : "''";
+}
+
+fn void run_command(Options* options, String[] command)
+{
+	if (!options.silent)
+	{
+		DString line;
+		line.init(tmem);
+		foreach (i, part : command)
+		{
+			if (i) line.append_char(' ');
+			line.append(quote(part));
+		}
+		io::printfn("[CMD] %s", line.str_view());
+	}
+	int? code = process::run(command, SpawnOptions.INHERIT_STDIO);
+	if (catch err = code) die("cannot run `%s`: %s", command[0], err);
+	if (code != 0) os::exit(code);
+}
+
+fn String output_base(Options* options, String source)
+{
+	String name = source.file_tbasename()!!.strip_suffix(FILE_EXT);
+	String dir = source.path_tdirname()!!;
+	if (options.output)
+	{
+		if (file::is_dir(options.output))
+		{
+			dir = options.output;
+		}
+		else
+		{
+			name = options.output.file_tbasename()!!;
+			dir = options.output.path_tdirname()!!;
+		}
+	}
+	return string::tformat("%s/%s", dir, name);
+}
+
+fn String optimization_flag(String flag)
+{
+	switch (flag)
+	{
+		case "-Osize": return "-Os";
+		case "-Ofast": return "-O5";
+		case "-Os": case "-Oz": case "-O0": case "-O1": case "-O2": case "-O3": case "-O4": case "-O5": return flag;
+		default: return "";
+	}
+}
+
+fn void build(Options* options, Target* target, String ll, String base)
+{
+	String objects = string::tformat("%s.obj", base);
+	List{String} command;
+	command.push_all({ "c3c", "-q", options.optimize, "--use-stdlib=no", "--no-entry", "--obj-out", objects });
+	command.push("--link-libc=no");
+	if (options.target.len) command.push_all({ "--target", options.target });
+	foreach (arg : options.link_args) command.push_all({ "-z", arg });
+	if (!options.library) command.push("--reloc=none");
+	if (target.arch == RISCV32) command.push("--riscv-cpu=rvimac");
+	if (options.library) command.push_all({ "--no-headers", "--header-output", objects });
+	String verb = options.library ? (options.shared ? "dynamic-lib" : "static-lib") : "compile";
+	command.push_all({ "-o", base, verb, ll });
+	run_command(options, command.array_view());
+	if (try objects_path = path::tnew(objects)) (void)path::rmtree(objects_path);
+}
+
+fn int compile(Options* options, String source, String[] program_args)
+{
+	String target_name = options.target.len ? options.target : host_target_name();
+	Target* target = find_target(target_name);
+	if (!target) usage_error(string::tformat("unknown target `%s`, see --target-list", target_name));
+	if (options.run && !options.library && target_name != host_target_name()) die("cannot run a program built for the target `%s`", target_name);
+	String base = output_base(options, source);
+	Program program = parse_file(source, options, target);
+	foreach (arg : program.link_args) options.link_args.push(arg);
+	if (options.flow_graph)
+	{
+		String dot = string::tformat("%s.dot", base);
+		if (!options.silent) io::printfn("[INFO] Generating %s", dot);
+		file::save(dot, (char[])flow_graph(&program))!!;
+		run_command(options, { "dot", "-Tsvg", "-O", dot });
+	}
+	if (!options.library) check_entry(&program, program.entry);
+	String ll = string::tformat("%s.ll", base);
+	if (!options.silent) io::printfn("[INFO] Generating %s", ll);
+	file::save(ll, (char[])generate(&program, options, target))!!;
+	build(options, target, ll, base);
+	if (!options.run || options.library) return 0;
+	List{String} execution;
+	execution.push(base);
+	execution.push_all(program_args);
+	run_command(options, execution.array_view());
+	return 0;
+}
+
+fn int main(String[] args)
+{
+	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .entry = "main", .optimize = "-O0" };
+	options.include_paths.push("./lib");
+	if (try home = env::get_home_dir(tmem)) options.include_paths.push(string::tformat("%s/.local/lib/thrust", home));
+	Cli cli = { .args = args[1..] };
+	while (cli.more())
+	{
+		String flag = cli.next();
+		if (flag == "-debug")
+		{
+			options.debug = true;
+		}
+		else if (flag.starts_with("-D"))
+		{
+			String name = flag[2..];
+			if (!name.len) usage_error("no name is provided for `-D`");
+			foreach (c : name) if (!c.is_alnum() && c != '_') usage_error(string::tformat("`-D` takes a plain name without a value, got `%s`", name));
+			options.defines.push(name);
+		}
+		else if (flag == "--target-list")
+		{
+			print_targets();
+			return 0;
+		}
+		else if (flag == "-I")
+		{
+			options.include_paths.push(cli.value(flag, "path"));
+		}
+		else if (flag == "-E")
+		{
+			int? limit = cli.value(flag, "value").to_int();
+			if (catch limit) usage_error("the value of `-E` must be an integer");
+			options.expansion_limit = limit;
+		}
+		else
+		{
+			cli.pos--;
+			break;
+		}
+	}
+	if (options.debug) io::printn("[INFO] Debug mode is enabled");
+	if (!cli.more()) usage_error("no subcommand is provided");
+	String subcommand = cli.next();
+	switch (subcommand)
+	{
+		case "help":
+			usage();
+			return 0;
+		case "-c":
+			String source;
+			while (cli.more() && !source.len)
+			{
+				String flag = cli.next();
+				switch (flag)
+				{
+					case "-r":      options.run = true;
+					case "-s":      options.silent = true;
+					case "-cf":     options.flow_graph = true;
+					case "-static": options.library = true;
+					case "-shared":
+						options.library = true;
+						options.shared = true;
+					case "-o":       options.output = cli.value(flag, "argument");
+					case "-z":       options.link_args.push(cli.value(flag, "argument"));
+					case "-e":
+						options.entry = cli.value(flag, "entry function");
+						options.entry_set = true;
+					case "--target": options.target = cli.value(flag, "target");
+					case "--unsafe-arrays": options.unsafe_arrays = true;
+					default:
+						String level = optimization_flag(flag);
+						if (level.len)
+						{
+							options.optimize = level;
+						}
+						else
+						{
+							source = flag;
+						}
+				}
+			}
+			if (!source.len) usage_error("no input file is provided for the compilation");
+			return compile(&options, source, cli.args[cli.pos..]);
+		default:
+			usage_error(string::tformat("unknown subcommand %s", subcommand));
+	}
+}

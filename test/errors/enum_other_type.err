@@ -1,0 +1,1 @@
+test/errors/enum_other_type.thrt:4:41: ERROR: invalid argument types for the `=` intrinsic: got `Shade Color`

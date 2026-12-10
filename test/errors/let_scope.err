@@ -1,0 +1,1 @@
+test/errors/let_scope.thrt:1:38: ERROR: unknown word `a`

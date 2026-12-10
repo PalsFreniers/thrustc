@@ -1,0 +1,7 @@
+#if false
+ignored
+  lines "with
+an unclosed string
+#end
+unknown
+fn main -> int as 0 end

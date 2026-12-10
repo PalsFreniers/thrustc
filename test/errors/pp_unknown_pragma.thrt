@@ -1,0 +1,2 @@
+#pragma colour "blue"
+fn main -> int as 0 end

@@ -1,0 +1,3 @@
+fn take float32 x as end
+
+fn main -> int as 1.0e300 take 0 end

@@ -1,0 +1,16 @@
+addin "std"
+
+fn main -> int as
+  "hello\n" puts
+  "tab\there\n" puts
+  "quote\"back\\\n" puts
+  "\x41\102\n" puts
+  "" puts
+  "cs"C ,8 dump
+  "cs"C 2 + ,8 dump
+  'a' dump '\n' dump '\'' dump '\\' dump
+  "multi
+line\n" puts
+  !?! puts "\n" puts
+  0
+end

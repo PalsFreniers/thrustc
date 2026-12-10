@@ -1,0 +1,23 @@
+addin "io"
+
+struct Node ptr Node next int value end
+
+alloc Node nodes 3 end
+
+fn total ptr Node node -> int as
+  0 node during dup null @ptr(Node) != go
+    let int sum ptr Node n in sum n.value + n.next end
+  end _
+end
+
+fn main -> int as
+  0 during dup 3 < go
+    let int i in
+      i 1 + 10 * at nodes i end .Node.value
+      if i 2 < go at nodes i 1 + end else null @ptr(Node) end at nodes i end .Node.next
+      i 1 +
+    end
+  end _
+  at nodes 0 end total print
+  0
+end

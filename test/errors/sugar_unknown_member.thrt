@@ -1,0 +1,4 @@
+struct Vec int x int y end
+alloc Vec v end
+
+fn main -> int as v ,Vec.z _ 0 end

@@ -1,0 +1,2 @@
+fn take float n -> int as 0 end
+fn main -> int as 0 end

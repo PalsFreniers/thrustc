@@ -1,0 +1,12 @@
+addin "io"
+
+type int as Meters
+alias int as Count
+
+fn walk Meters distance -> Meters as distance 2 @Meters + end
+
+fn main -> int as
+  5 @Meters walk @int print     // a literal needs a cast to be `Meters`
+  3 let Count n in n 1 + print end // an alias is the same type
+  0
+end

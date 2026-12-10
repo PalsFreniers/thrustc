@@ -1,0 +1,15 @@
+addin "io"
+
+fn main -> int as
+  42 print            // decimal
+  0x2A print          // hexadecimal
+  0b101010 print      // binary
+  0o52 print          // octal
+  'A' print           // a character is its code
+  '\n' print
+  2.5 2.0 * @int print
+  "a string\n" puts   // `str`: a length and the bytes
+  "c string"C ,8 print // `ptr uint8` to bytes ending with 0
+  true @int print
+  0
+end

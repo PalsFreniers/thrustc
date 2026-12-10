@@ -1,0 +1,2 @@
+static_assert "must be small" 5 3 < end
+fn main -> int as 0 end

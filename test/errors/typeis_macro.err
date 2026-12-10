@@ -1,0 +1,1 @@
+test/errors/typeis_macro.thrt:2:71: ERROR: `m` is a macro and has no type

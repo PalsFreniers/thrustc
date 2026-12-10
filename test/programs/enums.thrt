@@ -1,0 +1,110 @@
+addin "std"
+
+enum uint8 Color
+  RED
+  GREEN
+  BLUE const 10 end
+  LIME
+  TEAL const 1 end
+end
+
+enum uint8 Wrap
+  FIRST const 254 end
+  SECOND
+  THIRD
+  FOURTH
+  FIFTH const 2 end
+  SIXTH const 255 end
+  SEVENTH
+end
+
+enum int8 Signed
+  LOW const -128 end
+  MID const 126 end
+  HIGH
+  NEXT
+end
+
+enum any Size SMALL MEDIUM LARGE end
+
+enum flag uint8 Mode
+  READ
+  WRITE
+  EXEC const 8 end
+  HIDDEN
+  APPEND const 2 end
+  SYNC
+end
+
+alias Color as Paint
+type Color as Shade
+
+const SPAN Color::BLUE @int Color::RED @int - end
+const ALL Mode::READ Mode::WRITE + Mode::EXEC + end
+
+static_assert "sizes" sizeof Color 1 = sizeof Size sizeof uint = & end
+static_assert "alias" Color::RED Paint::RED = end
+static_assert "compare" Color::GREEN Color::BLUE < end
+static_assert "flags" ALL Mode::WRITE & Mode::WRITE = end
+static_assert "removed" ALL Mode::WRITE - Mode::WRITE & 0 @Mode = end
+
+#ifdef Color::RED
+const FOUND 1 end
+#else
+const FOUND 0 end
+#end
+
+fn describe Color color -> int as color @int end
+
+fn has Mode value Mode flag -> bool as value flag & flag = end
+
+fn add Mode value Mode flag -> Mode as value flag + end
+
+fn main -> int as
+  Color::RED describe dump
+  Color::GREEN describe dump
+  Color::BLUE describe dump
+  Color::LIME describe dump
+  Color::TEAL describe dump
+
+  Wrap::FIRST @int dump
+  Wrap::SECOND @int dump
+  Wrap::THIRD @int dump
+  Wrap::FOURTH @int dump
+  Wrap::FIFTH @int dump
+  Wrap::SIXTH @int dump
+  Wrap::SEVENTH @int dump
+
+  Signed::LOW @int dumps
+  Signed::HIGH @int dumps
+  Signed::NEXT @int dumps
+
+  Size::SMALL @int dump
+  Size::LARGE @int dump
+
+  Mode::READ @int dump
+  Mode::WRITE @int dump
+  Mode::EXEC @int dump
+  Mode::HIDDEN @int dump
+  Mode::APPEND @int dump
+  Mode::SYNC @int dump
+  ALL @int dump
+
+  Mode::READ Mode::EXEC add let Mode both in
+    both Mode::READ has @int dump
+    both Mode::WRITE has @int dump
+    both Mode::EXEC - Mode::EXEC has @int dump
+    both ~ @int dump
+    both Mode::WRITE | @int dump
+    both Mode::READ ^ @int dump
+  end
+
+  Color::RED Color::GREEN = @int dump
+  Color::RED Color::RED = @int dump
+  Color::GREEN Color::BLUE < @int dump
+  Color::GREEN Paint::GREEN = @int dump
+  Shade::RED @int dump
+  SPAN dump
+  FOUND dump
+  0
+end

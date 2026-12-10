@@ -1,0 +1,1 @@
+test/errors/typeis_unknown.thrt:1:50: ERROR: unknown word `nowhere`

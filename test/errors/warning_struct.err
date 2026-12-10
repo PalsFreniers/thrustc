@@ -1,0 +1,1 @@
+test/errors/warning_struct.thrt:3:69: WARNING: `V` and `W` are different names for the same type and are treated as equal

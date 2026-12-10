@@ -1,0 +1,1 @@
+test/errors/bad_character.thrt:1:19: ERROR: only a single byte is allowed inside of a character literal

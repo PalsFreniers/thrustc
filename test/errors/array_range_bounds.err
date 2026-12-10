@@ -1,0 +1,1 @@
+test/errors/array_range_bounds.thrt:3:19: ERROR: the bound 5 is out of the bounds of an array of 4 elements

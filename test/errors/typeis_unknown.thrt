@@ -1,0 +1,1 @@
+fn main -> int as static_assert "missing" istype nowhere int end 0 end

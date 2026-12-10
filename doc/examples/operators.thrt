@@ -1,0 +1,17 @@
+addin "io"
+
+struct Vec int x int y end
+type int as Cents
+
+operator + Vec a Vec b -> Vec as a.x b.x + a.y b.y + end
+operator = Vec a Vec b -> bool as a.x b.x = a.y b.y = & end
+operator strict * Cents price int count -> Cents as price @int count * @Cents end
+
+fn main -> int as
+  1 2 let Vec a in 10 20 let Vec b in
+    a b + let Vec c in c.x print c.y print end
+    a a = @int print
+  end end
+  250 @Cents 3 * @int print
+  0
+end

@@ -1,0 +1,3 @@
+fn mix int32 a uint32 b -> int as a b + _ 0 end
+
+fn main -> int as 0 end

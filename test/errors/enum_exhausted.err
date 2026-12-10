@@ -1,0 +1,1 @@
+test/errors/enum_exhausted.thrt:1:38: ERROR: no value is left for the enumerator `I`

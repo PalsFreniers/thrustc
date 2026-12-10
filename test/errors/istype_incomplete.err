@@ -1,0 +1,1 @@
+test/errors/istype_incomplete.thrt:1:43: ERROR: expected type name to be a word but found a keyword

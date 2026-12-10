@@ -1,0 +1,30 @@
+addin "io"
+
+alloc int values 6 end
+
+fn swap_if ptr int a ptr int b as
+  if a , b , > go
+    a , b , a . b .
+  end
+end
+
+fn sort array int items as
+  items.len @int during dup 1 > go
+    let int last in
+      0 during dup last 1 - < go
+        let int i in at items i end at items i 1 + end swap_if i 1 + end
+      end _
+      last 1 -
+    end
+  end _
+end
+
+fn main -> int as
+  5 2 9 1 7 3 let int a int b int c int d int e int f in
+    a at values 0 end . b at values 1 end . c at values 2 end .
+    d at values 3 end . e at values 4 end . f at values 5 end .
+  end
+  values sort
+  values.range [ : : -1 ] print print print print print print   // the first element ends on top
+  0
+end

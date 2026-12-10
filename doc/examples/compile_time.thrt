@@ -1,0 +1,17 @@
+addin "io"
+
+struct Header int16 kind int32 size end
+
+const HEADER_BYTES sizeof Header end
+const LIMIT 1 20 << end
+
+static_assert "the header is 8 bytes" HEADER_BYTES 8 = end
+static_assert "a float constant" 1.5 2 * 3.0 = end
+
+fn main -> int as
+  LIMIT print
+  1 let any n in
+    if istype n int go "an int\n" puts end
+  end
+  0
+end

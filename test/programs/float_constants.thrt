@@ -1,0 +1,21 @@
+addin "std"
+const RATIO 3.0 2.0 / end
+const FLAG RATIO 1.5 = end
+const NARROW 0.5 @float32 end
+const TOTAL 2 RATIO * end
+static_assert "ratio" RATIO 1.5 = end
+static_assert "narrow" NARROW 0.5 = end
+static_assert "nan" nan nan != end
+static_assert "sat" 1e30 @int 0 > end
+#if RATIO 1.0 >
+const BIG 1 end
+#else
+const BIG 0 end
+#end
+fn main -> int as
+  BIG dump
+  TOTAL 1000.0 * @int dump
+  FLAG @int dump
+  1.0 0.0 / +inf = @int dump
+  0
+end

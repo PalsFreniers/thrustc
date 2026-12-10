@@ -1,0 +1,3 @@
+#pragma deprecated "use other"
+alloc any x 8 end
+fn main -> int as 0 end

@@ -1,0 +1,8 @@
+union Word uint32 bits float32 real end
+
+fn take Word w as end
+
+fn main -> int as
+  1 @uint8 take
+  0
+end

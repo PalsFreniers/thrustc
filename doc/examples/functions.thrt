@@ -1,0 +1,13 @@
+addin "io"
+
+// Two parameters and two results: the last one is on top of the stack.
+fn divmod int a int b -> int int as
+  a b / a b %
+end
+
+fn init as "init runs before main\n" puts end
+
+fn main -> int as
+  17 5 divmod print print
+  0
+end

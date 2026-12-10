@@ -1,0 +1,3 @@
+const NAME "hello" end
+static_assert "wrong" NAME "world" = end
+fn main -> int as 0 end

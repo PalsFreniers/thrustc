@@ -1,0 +1,14 @@
+addin "io"
+
+fn first_divisor int n -> int as
+  2 during dup n < go
+    if n <+> % 0 = go ret end
+    1 +
+  end
+end
+
+fn main -> int as
+  91 first_divisor print
+  13 first_divisor print
+  0
+end

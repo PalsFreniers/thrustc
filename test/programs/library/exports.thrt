@@ -1,0 +1,10 @@
+addin "sys"
+
+#pragma export "thrust_add"
+fn add int a int b -> int as a b + end
+
+#pragma internal
+fn hidden int a -> int as a end
+
+#pragma noinline
+fn visible int a -> int as a hidden end

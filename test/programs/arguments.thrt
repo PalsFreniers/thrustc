@@ -1,0 +1,7 @@
+addin "std"
+
+fn main -> int as
+  #c dump
+  #v sizeof ptr + ,int @ptr ,8 dump
+  0
+end

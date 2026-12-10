@@ -1,0 +1,1 @@
+test/errors/sugar_double_pointer.thrt:6:25: ERROR: member `next` of type `Chain` has no members

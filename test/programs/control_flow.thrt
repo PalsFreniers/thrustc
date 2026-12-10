@@ -1,0 +1,38 @@
+addin "std"
+
+fn classify int n -> int as
+  if n 10 < go 1
+  elif n 20 < go 2
+  elif n 30 < go 3
+  else 4
+  end
+end
+
+fn early int n -> int as
+  if n 0 = go 100 ret end
+  n
+end
+
+fn main -> int as
+  5 classify dump
+  15 classify dump
+  25 classify dump
+  99 classify dump
+  0 early dump
+  7 early dump
+  if true go 1 dump end
+  if false go 2 dump end
+  if false go 3 dump else 4 dump end
+  0 during dup 4 < go dup dump 1 + end _
+  0 during dup 2 < go
+    let int i in
+      0 during dup 2 < go
+        let int j in i 10 * j + dump j end
+        1 +
+      end _
+      i
+    end
+    1 +
+  end _
+  0
+end

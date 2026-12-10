@@ -1,0 +1,3 @@
+const NAME "hello" end
+static_assert "cast" NAME @int 0 = end
+fn main -> int as 0 end

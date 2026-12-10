@@ -1,0 +1,1 @@
+test/errors/array_range_zero_step.thrt:3:19: ERROR: the step of a range cannot be 0

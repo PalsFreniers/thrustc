@@ -1,0 +1,3 @@
+addin "std"
+
+fn run -> int as 7 dump 0 end

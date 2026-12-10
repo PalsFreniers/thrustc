@@ -1,0 +1,1 @@
+test/errors/let_duplicate.thrt:1:37: ERROR: binding `a` is declared twice

@@ -1,0 +1,3 @@
+struct Big alloc int values 5000 end end
+
+fn main -> int as 0 end

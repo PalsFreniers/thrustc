@@ -1,0 +1,2 @@
+test/errors/static_assert_macro.thrt:1:32: ERROR: static assertion failed: must be an int
+test/errors/static_assert_macro.thrt:2:38: NOTE: expanded from `wants_int`

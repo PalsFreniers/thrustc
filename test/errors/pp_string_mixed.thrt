@@ -1,0 +1,3 @@
+const NAME "hello" end
+static_assert "mixed" NAME 1 = end
+fn main -> int as 0 end

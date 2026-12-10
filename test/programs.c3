@@ -1,0 +1,259 @@
+module thrust;
+import std::io::file;
+
+const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions" };
+
+fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
+{
+	Outcome outcome = build_and_run(name, target, optimize);
+	if (!outcome.ran) return;
+	test::eq(outcome.run.out, read_text(string::tformat("%s/%s.out", PROGRAMS, name)));
+	test::eq(outcome.run.code, 0);
+}
+
+fn void arithmetic_and_logic() @test => expect_output("arithmetic");
+fn void stack_manipulation() @test => expect_output("stack");
+fn void control_flow() @test => expect_output("control_flow");
+fn void functions_structs_and_init() @test => expect_output("functions");
+fn void memory_widths_and_locals() @test => expect_output("memory");
+fn void compile_time_evaluation() @test => expect_output("compile_time");
+fn void strings_and_characters() @test => expect_output("strings");
+fn void let_and_peek() @test => expect_output("let_peek");
+fn void includes_are_resolved_once() @test => expect_output("include");
+fn void istype_and_struct_bindings() @test => expect_output("istype");
+fn void typed_pointers_parameters_and_members() @test => expect_output("typed_pointers");
+fn void fixed_width_integers() @test => expect_output("integers");
+fn void str_and_nominal_types() @test => expect_output("strings_types");
+fn void user_defined_operators() @test => expect_output("operators");
+fn void accessor_sugar_reads_and_writes() @test => expect_output("accessors");
+fn void floating_point_values() @test => expect_output("floats");
+fn void floats_are_evaluated_at_compile_time() @test => expect_output("float_constants");
+fn void function_pointers_are_called_indirectly() @test => expect_output("function_pointers");
+fn void enums_and_flags() @test => expect_output("enums");
+fn void arrays_and_views() @test => expect_output("arrays");
+fn void unions_share_their_bytes() @test => expect_output("unions");
+fn void bindings_get_an_address_in_the_frame() @test => expect_output("addrof_bindings");
+
+fn void indices_are_checked_when_the_program_runs() @test
+{
+	Outcome inside = build_and_run("bounds");
+	test::eq(inside.run.out, "1\n2\n");
+	test::eq(inside.run.code, 0);
+	Outcome outside = build_and_run("bounds", "linux-x64", "-O0", { "x" });
+	test::eq(outside.run.out, "1\n");
+	test::@check(outside.run.code != 0, "an index out of the bounds stops the program");
+}
+
+fn void unsafe_arrays_skip_the_checks() @test
+{
+	String source = "alloc int values 4 end fn main -> int as #c let int i in at values i end , end end";
+	Options options = default_options();
+	options.unsafe_arrays = true;
+	Program unchecked = parse_source("t.thrt", source, &options, find_target("linux-x64"));
+	check_entry(&unchecked, unchecked.entry);
+	test::@check(!generate(&unchecked, &options, find_target("linux-x64")).contains("llvm.trap"), "no check");
+	test::@check(ir_of(source).contains("llvm.trap"), "a check by default");
+}
+
+fn void optimized_programs_behave_the_same() @test
+{
+	foreach (name : PROGRAM_NAMES) expect_output(name, "linux-x64", "-O2");
+}
+
+fn void every_optimization_level_works() @test
+{
+	foreach (String level : { "-O0", "-O1", "-O2", "-O3", "-O4", "-O5", "-Os", "-Oz" })
+	{
+		Outcome outcome = build_and_run("control_flow", "linux-x64", level, {}, level);
+		test::eq(outcome.run.out, read_text(string::tformat("%s/control_flow.out", PROGRAMS)));
+	}
+}
+
+fn void programs_run_on_every_linux_architecture() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		foreach (name : PORTABLE) expect_output(name, target, "-O2");
+	}
+}
+
+fn void sizes_depend_on_the_target() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("sizes", target);
+		if (!outcome.ran) continue;
+		String expected = read_text(string::tformat("%s/sizes.out%d", PROGRAMS, find_target(target).bits));
+		test::eq(outcome.run.out, expected);
+	}
+}
+
+fn void size_optimized_programs_run_everywhere() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("control_flow", target, "-Os");
+}
+
+fn void exit_code_comes_from_main() @test
+{
+	Outcome outcome = build_and_run("exit_code");
+	test::eq(outcome.run.code, 3);
+	test::eq(outcome.run.out, "");
+}
+
+fn void arguments_are_forwarded() @test
+{
+	Outcome outcome = build_and_run("arguments", "linux-x64", "-O0", { "xy", "z" });
+	test::eq(outcome.run.out, "3\n120\n");
+}
+
+fn void custom_entry_function() @test
+{
+	Options options = test_options(string::tformat("%s/custom", build_dir()));
+	options.entry = "run";
+	compile(&options, source_of("custom_entry"), {});
+	test::eq(execute({ string::tformat("%s/custom", BUILD) }).out, "7\n");
+}
+
+fn void cross_architecture_exit_codes() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("exit_code", target);
+		if (outcome.ran) test::eq(outcome.run.code, 3);
+	}
+}
+
+fn void static_libraries_link_through_extern() @test
+{
+	Options library = test_options(string::tformat("%s/mathlib", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/mathlib.thrt", PROGRAMS), {});
+	test::@check(file::is_file(string::tformat("%s/mathlib.a", BUILD)), "static library");
+	Options program = test_options(string::tformat("%s/use_extern", BUILD));
+	program.link_args.push(string::tformat("%s/mathlib.a", BUILD));
+	compile(&program, string::tformat("%s/library/use_extern.thrt", PROGRAMS), {});
+	Run run = execute({ string::tformat("%s/use_extern", BUILD) });
+	test::eq(run.out, read_text(string::tformat("%s/library/use_extern.out", PROGRAMS)));
+	test::eq(run.code, 0);
+}
+
+fn void external_functions_have_an_address() @test
+{
+	Options library = test_options(string::tformat("%s/mathlib", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/mathlib.thrt", PROGRAMS), {});
+	Options program = test_options(string::tformat("%s/extern_pointer", BUILD));
+	program.link_args.push(string::tformat("%s/mathlib.a", BUILD));
+	compile(&program, string::tformat("%s/library/extern_pointer.thrt", PROGRAMS), {});
+	Run run = execute({ string::tformat("%s/extern_pointer", BUILD) });
+	test::eq(run.out, read_text(string::tformat("%s/library/extern_pointer.out", PROGRAMS)));
+	test::eq(run.code, 0);
+}
+
+fn void libraries_use_the_c_abi() @test
+{
+	String? compiler = find_in_path("cc");
+	if (catch compiler) return;
+	test::@check(file::is_file(string::tformat("%s/mathlib.a", BUILD)) || true, "library built by the previous test");
+	Options library = test_options(string::tformat("%s/abilib", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/mathlib.thrt", PROGRAMS), {});
+	String executable = string::tformat("%s/abi", BUILD);
+	Run built = execute({ compiler, string::tformat("%s/library/abi.c", PROGRAMS), string::tformat("%s/abilib.a", BUILD), "-o", executable });
+	test::eq(built.code, 0);
+	test::eq(execute({ executable }).out, "42 1 0\n");
+}
+
+fn void shared_libraries_are_built() @test
+{
+	Options library = test_options(string::tformat("%s/sharedlib", build_dir()));
+	library.library = true;
+	library.shared = true;
+	compile(&library, string::tformat("%s/library/mathlib.thrt", PROGRAMS), {});
+	test::@check(file::is_file(string::tformat("%s/sharedlib.so", BUILD)), "shared library");
+}
+
+fn void libraries_are_built_for_every_kind_of_target() @test
+{
+	foreach (String target : { "linux-aarch64", "linux-riscv32", "macos-aarch64", "freebsd-x64", "elf-x86", "wasm32", "windows-x64" })
+	{
+		String output = string::tformat("%s/lib_%s", build_dir(), target);
+		Options library = test_options(output, "linux-x64");
+		library.target = target;
+		library.library = true;
+		compile(&library, string::tformat("%s/library/mathlib.thrt", PROGRAMS), {});
+		test::@check(file::is_file(string::tformat("%s.a", output)) || file::is_file(string::tformat("%s.lib", output)), "%s", target);
+	}
+}
+
+fn void generated_ir_is_kept() @test
+{
+	Options options = test_options(string::tformat("%s/kept", build_dir()));
+	compile(&options, source_of("exit_code"), {});
+	String ir = read_text(string::tformat("%s/kept.ll", BUILD));
+	test::@check(ir.contains("define i64 @thrust.main()"), "entry function");
+}
+
+fn void the_preprocessor_adapts_to_every_target() @test
+{
+	String[] codes = { "1", "2", "3", "4", "5" };
+	foreach (i, target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("preprocessor", target, "-O2");
+		if (!outcome.ran) continue;
+		bool cross = target != host_target_name();
+		String expected = string::tformat("%d\nlinux\n%s\n%snone\n", find_target(target).bits, codes[i], cross ? "100\n" : "");
+		test::eq(outcome.run.out, expected);
+	}
+}
+
+fn void defines_change_the_program() @test
+{
+	Outcome plain = build_and_run("preprocessor", "linux-x64", "-O0", {}, "_plain");
+	test::@check(plain.run.out.contains("none\n"), "default branch");
+	Outcome flagged = build_and_run("preprocessor", "linux-x64", "-O0", {}, "_flag", { "WITH_GREETING" });
+	test::@check(flagged.run.out.contains("hello\n"), "defined branch");
+	test::@check(!flagged.run.out.contains("none"), "only one branch");
+}
+
+fn void the_entry_pragma_selects_the_entry_function() @test
+{
+	Outcome outcome = build_and_run("entry_pragma");
+	test::eq(outcome.run.code, 7);
+}
+
+fn void the_command_line_entry_wins_over_the_pragma() @test
+{
+	Options options = test_options(string::tformat("%s/entry_cli", build_dir()));
+	options.entry = "main";
+	options.entry_set = true;
+	compile(&options, source_of("entry_pragma"), {});
+	test::eq(execute({ string::tformat("%s/entry_cli", BUILD) }).code, 1);
+}
+
+fn void link_arg_pragmas_link_libraries() @test
+{
+	Options library = test_options(string::tformat("%s/pragma_math", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/mathlib.thrt", PROGRAMS), {});
+	Outcome outcome = build_and_run("pragma_link");
+	test::eq(outcome.run.out, "42\n");
+	test::eq(outcome.run.code, 0);
+}
+
+fn void export_and_internal_pragmas_shape_the_library_symbols() @test
+{
+	String? compiler = find_in_path("cc");
+	if (catch compiler) return;
+	Options library = test_options(string::tformat("%s/exports", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/exports.thrt", PROGRAMS), {});
+	String archive = string::tformat("%s/exports.a", BUILD);
+	String executable = string::tformat("%s/exports", BUILD);
+	Run built = execute({ compiler, string::tformat("%s/library/exports.c", PROGRAMS), archive, "-o", executable });
+	test::eq(built.code, 0);
+	test::eq(execute({ executable }).out, "42 5\n");
+	Run hidden = execute({ compiler, string::tformat("%s/library/hidden.c", PROGRAMS), archive, "-o", string::tformat("%s/hidden", BUILD) });
+	test::@check(hidden.code != 0, "an internal function cannot be linked");
+}

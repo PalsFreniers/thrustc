@@ -1,0 +1,1 @@
+test/errors/enum_arithmetic.thrt:3:32: ERROR: invalid argument types for the `+` intrinsic: got `Color int`

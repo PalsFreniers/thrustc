@@ -1,0 +1,2 @@
+struct P int x int y end
+fn main -> int as 1 let P p in end 0 end

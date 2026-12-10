@@ -1,0 +1,1 @@
+test/errors/operator_unary_strict.thrt:3:17: ERROR: `strict` has no meaning for the unary operator `~`

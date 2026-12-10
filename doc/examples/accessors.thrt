@@ -1,0 +1,20 @@
+addin "io"
+
+struct Vec int x int y end
+struct Body Vec pos bool alive end
+
+alloc Body body end
+
+fn main -> int as
+  3 body .Body.pos.x
+  4 body .Body.pos.y
+  true body .Body.alive
+  body ,Body.pos.x body ,Body.pos.y + print
+  body ,Body.pos * print
+  body.alive @int print        // a member of an alloc
+  body let ptr Body b in
+    9 addrof b.pos.x .
+    b.pos.x print
+  end
+  0
+end

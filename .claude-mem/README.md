@@ -1,0 +1,9 @@
+# Mémoire locale de Claude — projet thrust
+
+Lire ce fichier en début de session, puis les fichiers utiles ci-dessous.
+Un fichier par sujet. Mettre à jour plutôt que dupliquer.
+
+- [projet.md](projet.md) — ce qu'est thrust, architecture du compilateur, fichier par fichier
+- [workflow.md](workflow.md) — compiler, tester, conventions des tests et de la doc
+- [preferences.md](preferences.md) — façon de travailler voulue par l'utilisateur (À LIRE)
+- [journal.md](journal.md) — ce qui a été fait, session par session (dates absolues)

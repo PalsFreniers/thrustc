@@ -1,0 +1,1 @@
+test/errors/enum_flag_zero.thrt:1:22: ERROR: the value of the flag `NONE` must be a power of two, combine flags with a `const`

@@ -1,0 +1,1 @@
+test/errors/missing_member.thrt:2:30: ERROR: member `y` does not exist in the struct

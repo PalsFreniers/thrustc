@@ -1,0 +1,11 @@
+build/
+*.ll
+*.obj
+*.dot
+*.svg
+# compilations manuelles laissées dans test/errors
+test/errors/*
+!test/errors/*.thrt
+!test/errors/*.err
+!test/errors/*.out*
+!test/errors/*/

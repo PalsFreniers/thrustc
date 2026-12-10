@@ -1,0 +1,3 @@
+enum flag uint8 Mode A B C D E F G H I end
+
+fn main -> int as 0 end

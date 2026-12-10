@@ -1,0 +1,1 @@
+test/errors/pp_pragma_conflict.thrt:2:9: ERROR: `#pragma noinline` conflicts with `#pragma inline`

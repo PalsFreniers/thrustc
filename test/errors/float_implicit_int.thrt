@@ -1,0 +1,3 @@
+fn take float64 x as end
+
+fn main -> int as 1 take 0 end

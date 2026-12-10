@@ -1,0 +1,5 @@
+struct Vec int x int y end
+
+operator strict ~ Vec v -> Vec as v.x v.y end
+
+fn main -> int as 0 end

@@ -1,0 +1,20 @@
+addin "io"
+
+#ifdef VERBOSE
+define log puts end
+#else
+define log _ _ end
+#end
+
+fn main -> int as
+  "hidden unless -DVERBOSE\n" log
+  #if BITS 64 =
+  "64 bits\n" puts
+  #else
+  "32 bits\n" puts
+  #end
+  #if OS "linux" =
+  "on Linux\n" puts
+  #end
+  0
+end

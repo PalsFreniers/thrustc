@@ -1,0 +1,1 @@
+test/errors/pp_string_mixed.thrt:2:30: ERROR: invalid argument types for the `=` intrinsic: got `str int`

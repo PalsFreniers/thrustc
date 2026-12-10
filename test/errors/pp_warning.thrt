@@ -1,0 +1,2 @@
+#warning "be careful"
+fn main -> int as 0 end

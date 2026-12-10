@@ -1,0 +1,19 @@
+addin "std"
+struct Vec int x int y end
+fn main -> int as
+  5 let int n in
+    addrof n let ptr int p in p , 1 + p . end
+    n dump
+  end
+  1 2 peek Vec v in
+    10 addrof v.y .
+    v.x dump v.y dump
+  end
+  + dump
+  7 @int16 true let any a any flag in
+    addrof a let ptr int16 p in p , 2 * p . end
+    addrof flag let ptr bool f in false f . end
+    a @int dump flag @int dump
+  end
+  0
+end

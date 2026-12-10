@@ -1,0 +1,3 @@
+enum flag int8 Mode READ end
+
+fn main -> int as Mode::READ @int8 _ 0 end

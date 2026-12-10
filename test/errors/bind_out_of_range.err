@@ -1,0 +1,1 @@
+test/errors/bind_out_of_range.thrt:2:7: ERROR: cannot bind a `int` as a `uint8`

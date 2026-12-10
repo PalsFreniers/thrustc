@@ -1,0 +1,1 @@
+test/errors/pp_else_orphan.thrt:1:1: ERROR: `#else` without a matching `#if`

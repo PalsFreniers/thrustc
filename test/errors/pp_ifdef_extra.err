@@ -1,0 +1,1 @@
+test/errors/pp_ifdef_extra.thrt:1:10: ERROR: unexpected token after the name in `#ifdef`

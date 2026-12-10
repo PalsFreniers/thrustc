@@ -1,0 +1,1 @@
+test/errors/operator_dot_strict.thrt:1:10: ERROR: the operator `.` must be `strict`: `operator strict . T value ptr T target as ... end`

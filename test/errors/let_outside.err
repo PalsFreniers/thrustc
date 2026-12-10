@@ -1,0 +1,1 @@
+test/errors/let_outside.thrt:1:1: ERROR: `let` is only allowed inside a function

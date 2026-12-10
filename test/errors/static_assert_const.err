@@ -1,0 +1,1 @@
+test/errors/static_assert_const.thrt:2:1: ERROR: static assertion failed: A must be a pointer

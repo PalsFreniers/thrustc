@@ -1,0 +1,5 @@
+addin "sys"
+
+fn add int a int b -> int as a b + end
+fn both int a int b -> int int as a b end
+fn is_big int a -> bool as a 100 > end

@@ -1,0 +1,1 @@
+test/errors/fn_to_ptr.thrt:4:26: ERROR: expected type `ptr` but got `fn int -> int end`

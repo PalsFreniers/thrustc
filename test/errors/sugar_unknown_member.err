@@ -1,0 +1,1 @@
+test/errors/sugar_unknown_member.thrt:4:21: ERROR: type `Vec` has no member `z`

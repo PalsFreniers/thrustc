@@ -1,0 +1,2 @@
+define wants_int peek any v in static_assert "must be an int" istype v int end end end
+fn main -> int as 1 wants_int _ null wants_int _ 0 end

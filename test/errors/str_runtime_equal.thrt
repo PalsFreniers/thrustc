@@ -1,0 +1,4 @@
+fn main -> int as
+  "a" "b" = _
+  0
+end

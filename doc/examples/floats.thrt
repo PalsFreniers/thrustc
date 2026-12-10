@@ -1,0 +1,13 @@
+addin "io"
+
+fn average float64 a float64 b -> float64 as a b + 2 / end
+
+fn main -> int as
+  3.0 4.0 average 100 * @int print
+  1 4 @float64 / 1000 * @int print   // int + float gives float
+  0.1 @float32 @float64 1e9 * @int print
+  1e30 @int8 @int print              // saturates: 127
+  nan @int print                     // NaN gives 0
+  nan nan = @int print               // IEEE comparison
+  0
+end

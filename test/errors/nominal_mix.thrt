@@ -1,0 +1,5 @@
+type int as Meters
+
+fn grow Meters m -> int as m 1 + _ 0 end
+
+fn main -> int as 0 end

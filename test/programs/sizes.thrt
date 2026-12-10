@@ -1,0 +1,11 @@
+addin "std"
+
+struct P int a bool b ptr c end
+
+fn main -> int as
+  sizeof int dump
+  sizeof ptr dump
+  sizeof bool dump
+  sizeof P dump
+  0
+end

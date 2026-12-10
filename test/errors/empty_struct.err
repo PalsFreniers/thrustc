@@ -1,0 +1,1 @@
+test/errors/empty_struct.thrt:1:8: ERROR: cannot create an empty structure

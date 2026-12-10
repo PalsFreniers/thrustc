@@ -1,0 +1,1 @@
+doc/examples/bounds_error.thrt:4:15: ERROR: the index 4 is out of the bounds of an array of 4 elements

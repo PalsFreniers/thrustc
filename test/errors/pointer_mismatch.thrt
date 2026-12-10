@@ -1,0 +1,7 @@
+alloc int a end
+alloc uint8 b end
+
+fn main -> int as
+  a b = _
+  0
+end

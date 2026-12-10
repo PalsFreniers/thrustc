@@ -1,0 +1,6 @@
+addin "io"
+
+fn main -> int as
+  "Hello, thrust!\n" puts
+  0
+end

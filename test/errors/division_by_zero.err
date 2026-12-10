@@ -1,0 +1,1 @@
+test/errors/division_by_zero.thrt:1:15: ERROR: division by zero in a compile time expression

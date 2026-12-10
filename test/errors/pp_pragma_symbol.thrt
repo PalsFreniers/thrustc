@@ -1,0 +1,2 @@
+#pragma export "a b"
+fn main -> int as 0 end

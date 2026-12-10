@@ -1,0 +1,1 @@
+test/errors/float_implicit_narrow.thrt:3:19: ERROR: expected type `float32` but got `float64`

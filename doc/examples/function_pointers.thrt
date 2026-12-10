@@ -1,0 +1,15 @@
+addin "io"
+
+alias fn int -> int end as Unary
+
+fn double int n -> int as n 2 * end
+fn square int n -> int as n n * end
+
+fn apply_twice Unary f int x -> int as x f funcall f funcall end
+
+fn main -> int as
+  addrof double 5 apply_twice print
+  addrof square 3 apply_twice print
+  addrof double addrof square = @int print
+  0
+end

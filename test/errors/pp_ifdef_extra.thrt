@@ -1,0 +1,3 @@
+#ifdef A B
+#end
+fn main -> int as 0 end

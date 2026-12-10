@@ -1,0 +1,4 @@
+#if ARCH "x64" =
+#error "x64 is not supported"
+#end
+fn main -> int as 0 end

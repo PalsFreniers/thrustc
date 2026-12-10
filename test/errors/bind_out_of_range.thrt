@@ -1,0 +1,4 @@
+fn main -> int as
+  300 let uint8 x in x _ end
+  0
+end

@@ -1,0 +1,1 @@
+test/errors/let_untyped.thrt:1:27: ERROR: unknown type name `a`

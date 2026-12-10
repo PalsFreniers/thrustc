@@ -1,0 +1,3 @@
+alloc int n end
+
+fn main -> int as n ,int.x _ 0 end

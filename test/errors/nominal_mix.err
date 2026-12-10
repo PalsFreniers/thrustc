@@ -1,0 +1,1 @@
+test/errors/nominal_mix.thrt:3:32: ERROR: invalid argument types for the `+` intrinsic: got `Meters int`

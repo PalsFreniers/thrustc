@@ -1,0 +1,1 @@
+test/errors/union_ambiguous.thrt:7:37: ERROR: the values on the stack can be the member `two` or `pair` of `Both`, cast them

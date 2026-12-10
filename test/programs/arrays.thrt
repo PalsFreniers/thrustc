@@ -1,0 +1,57 @@
+addin "std"
+
+struct Vec int x int y end
+struct Grid alloc int cells 4 end int tag end
+struct Path alloc Vec points 3 end end
+
+const SIZE 2 3 * end
+
+alloc int numbers SIZE end
+alloc Grid grid end
+alloc Path path end
+
+fn sum array int values -> int as
+  0 0 during dup values.len @int < go
+    let int total int i in
+      total at values i end , + i 1 +
+    end
+  end _
+end
+
+fn grid_sum Grid g -> int as g.cells.* + + + g.tag + end
+
+fn first_two array int values -> int int as values.view [ : 2 ] let array int head in head.data , head.data 1 + , end end
+
+fn main -> int as
+  0 during dup SIZE < go
+    let int i in i 10 * at numbers i end . i 1 + end
+  end _
+
+  numbers.len @int dump
+  numbers sum dump
+  numbers.* + + + + + dump
+  numbers.range [ 1 : 4 ] + + dump
+  numbers.range [ -2 : ] + dump
+  numbers.range [ : : 2 ] + + dump
+  numbers.range [ : : -1 ] dump _ _ _ _ dump
+  numbers.view [ 2 : 5 ] sum dump
+  numbers.view [ 2 : 5 ] let array int part in part.len @int dump end
+  numbers first_two + dump
+
+  grid let ptr Grid g in
+    5 at g.cells 1 end .
+    6 at g.cells 2 end .
+    7 at g.cells 3 end .
+    9 addrof g.tag .
+    g.cells sum dump
+  end
+  grid , grid_sum dump
+
+  path let ptr Path p in
+    1 2 at p.points 0 end .
+    3 4 at p.points 2 end .
+    at p.points 2 end , + dump
+    p.points _ @int dump
+  end
+  0
+end

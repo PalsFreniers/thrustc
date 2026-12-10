@@ -1,0 +1,14 @@
+addin "io"
+
+fn fizzbuzz int n as
+  if n 15 % 0 = go "FizzBuzz\n" puts
+  elif n 3 % 0 = go "Fizz\n" puts
+  elif n 5 % 0 = go "Buzz\n" puts
+  else n print
+  end
+end
+
+fn main -> int as
+  1 during dup 15 <= go dup fizzbuzz 1 + end _
+  0
+end

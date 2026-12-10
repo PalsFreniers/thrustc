@@ -1,0 +1,13 @@
+addin "io"
+
+fn widen int8 small -> int as small end
+
+fn main -> int as
+  -5 @int8 widen print        // widening keeps the value
+  300 @uint8 @int print       // casting wraps: 44
+  250 @uint8 10 @uint8 + @int print  // arithmetic wraps: 4
+  -1 @uint8 @int print        // 255
+  200 @uint8 let uint8 b in b 2 / @int print end
+  sizeof int16 print
+  0
+end

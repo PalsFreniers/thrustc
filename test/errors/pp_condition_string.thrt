@@ -1,0 +1,3 @@
+#if ARCH 1 =
+#end
+fn main -> int as 0 end

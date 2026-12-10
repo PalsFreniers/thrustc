@@ -1,0 +1,1 @@
+test/errors/stray_in.thrt:1:19: ERROR: keyword `in` is only supported in `let` and `peek` bindings

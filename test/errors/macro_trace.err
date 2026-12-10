@@ -1,0 +1,3 @@
+test/errors/macro_trace.thrt:1:12: ERROR: unknown word `foo`
+test/errors/macro_trace.thrt:2:13: NOTE: expanded from `bad`
+test/errors/macro_trace.thrt:3:19: NOTE: expanded from `wrap`

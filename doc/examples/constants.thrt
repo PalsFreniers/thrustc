@@ -1,0 +1,16 @@
+addin "io"
+
+const WIDTH 80 end
+const AREA WIDTH 25 * end
+
+// `offset` gives the counter then adds its argument to it, `reset` gives it and sets it to 0.
+const RED   1 offset end
+const GREEN 1 offset end
+const BLUE  1 offset end
+const COUNT reset end
+
+fn main -> int as
+  AREA print
+  RED print GREEN print BLUE print COUNT print
+  0
+end

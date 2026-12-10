@@ -1,0 +1,1 @@
+test/errors/sign_mismatch.thrt:1:39: ERROR: invalid argument types for the `+` intrinsic: got `int32 uint32`

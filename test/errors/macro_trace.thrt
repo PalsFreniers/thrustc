@@ -1,0 +1,3 @@
+define bad foo end
+define wrap bad end
+fn main -> int as wrap 0 end

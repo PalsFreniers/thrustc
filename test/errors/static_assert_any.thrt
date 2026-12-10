@@ -1,0 +1,1 @@
+fn main -> int as 1 let any a in static_assert "a must be a bool" istype a bool end end 0 end

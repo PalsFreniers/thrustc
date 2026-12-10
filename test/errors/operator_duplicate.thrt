@@ -1,0 +1,6 @@
+type int as Meters
+
+operator + Meters a bool b -> Meters as a end
+operator strict + bool a Meters b -> Meters as b end
+
+fn main -> int as 0 end

@@ -1,0 +1,1 @@
+test/errors/operator_comma_form.thrt:1:10: ERROR: the operator `,` must have the form `operator , ptr T name -> T as ... end`

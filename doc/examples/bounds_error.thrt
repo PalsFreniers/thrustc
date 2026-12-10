@@ -1,0 +1,6 @@
+alloc int values 4 end
+
+fn main -> int as
+  at values 4 end , _
+  0
+end

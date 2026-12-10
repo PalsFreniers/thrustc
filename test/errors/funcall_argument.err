@@ -1,0 +1,1 @@
+test/errors/funcall_argument.thrt:3:19: ERROR: expected type `int` but got `bool`

@@ -1,0 +1,5 @@
+type fn int -> int end as Callback
+
+fn double int n -> int as n 2 * end
+
+fn main -> int as addrof double let Callback c in end 0 end

@@ -1,0 +1,4 @@
+#pragma entry run
+
+fn main -> int as 1 end
+fn run -> int as 7 end

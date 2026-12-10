@@ -1,0 +1,1 @@
+test/errors/str_runtime_equal.thrt:2:11: ERROR: invalid argument types for the `=` intrinsic: got `uint ptr uint8`

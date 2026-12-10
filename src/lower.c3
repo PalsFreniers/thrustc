@@ -1,0 +1,544 @@
+module thrust;
+import std::collections, std::os, std::math;
+
+alias TypeList = List{DataType};
+
+macro clone(list)
+{
+	$Typeof(*list) copy;
+	copy.add_all(list);
+	return copy;
+}
+
+fn bool same_types(Stack* a, Stack* b)
+{
+	if (a.len() != b.len()) return false;
+	foreach (i, cell : *a) if (cell.type != (*b)[i].type) return false;
+	return true;
+}
+
+fn bool stack_converts(Stack* stack, TypeList* types, int word)
+{
+	if (stack.len() != types.len()) return false;
+	foreach (i, cell : *stack) if (!convertible(cell, (*types)[i], word)) return false;
+	return true;
+}
+
+fn String with_nul(String text)
+{
+	DString out;
+	out.init(tmem);
+	out.append(text);
+	out.append_char(0);
+	return out.str_view();
+}
+
+fn String lower_function(Unit* unit, Function* function)
+{
+	Lowerer lowerer = { .unit = unit, .function = function, .bits = unit.target.bits, .word_type = unit.word_type };
+	lowerer.body.init(tmem);
+	lowerer.states.init(tmem);
+	lowerer.bindings.init(tmem);
+	lowerer.spills.init(tmem);
+	lowerer.slot_set.init(tmem);
+	sz file = unit.file_node(function.token.loc.file);
+	sz type = unit.node("!DISubroutineType(types: !{null})");
+	lowerer.scope_file = file;
+	lowerer.scope = unit.node(string::tformat(
+		"distinct !DISubprogram(name: \"%s\", scope: !%d, file: !%d, line: %d, type: !%d, scopeLine: %d, spFlags: DISPFlagDefinition, unit: !0)",
+		function.name, file, file, function.token.loc.line, type, function.token.loc.line));
+	lowerer.frame = unit.program.ops[function.addr].operand;
+	foreach (i, parameter : function.signature.ins) lowerer.stack.push({ parameter, 0, false, function.token, string::tformat("%%p%d", i), function.signature.in_groups[i] });
+	lowerer.reachable = true;
+	lowerer.run();
+	return lowerer.assemble();
+}
+
+fn void Lowerer.at(&self, Token* token)
+{
+	self.location = string::tformat(", !dbg !%d", self.unit.location_node(token, self.scope, self.scope_file));
+}
+
+fn String Lowerer.slot(&self, sz depth, DataType type)
+{
+	String name = string::tformat("%%s%d.%s", depth, self.ir_type(type));
+	if (!self.slot_set.has_key(name))
+	{
+		self.slot_set.set(name, true);
+		self.slots.push(string::tformat("  %s = alloca %s\n", name, self.ir_type(type)));
+	}
+	return name;
+}
+
+fn void Lowerer.spill(&self)
+{
+	foreach (depth, cell : self.stack) self.ins("store %s %s, ptr %s", self.ir_type(cell.type), cell.ir, self.slot(depth, cell.type));
+}
+
+fn void Lowerer.reload(&self)
+{
+	foreach (depth, &cell : self.stack)
+	{
+		cell.ir = self.def("load %s, ptr %s", self.ir_type(cell.type), self.slot(depth, cell.type));
+		cell.known = false;
+	}
+}
+
+fn void Lowerer.record_edge(&self, sz target, Token* token, bool back)
+{
+	if (try known = self.states.get_ref(target))
+	{
+		if (same_types(known, &self.stack)) return;
+		Token* join = self.unit.program.ops[target].token;
+		if (back)
+		{
+			report(token, "loops are not allowed to alter the types and amount of elements on the stack");
+		}
+		else
+		{
+			report(join, "the stack differs between the branches that join here");
+		}
+		note(join.loc, "expected elements: %s", describe_stack(known));
+		note(token.loc, "actual elements: %s", describe_stack(&self.stack));
+		os::exit(1);
+	}
+	self.states.set(target, clone(&self.stack));
+}
+
+fn void Lowerer.branch(&self, sz target, Token* token, bool back)
+{
+	self.record_edge(target, token, back);
+	self.spill();
+	self.ins("br label %%L%d", target);
+}
+
+fn void Lowerer.enter_label(&self, sz ip, Op* op)
+{
+	if (self.reachable)
+	{
+		self.branch(ip, op.token, false);
+	}
+	else if (try pending = self.states.get_ref(ip))
+	{
+		self.stack = clone(pending);
+		self.reachable = true;
+	}
+	else
+	{
+		return;
+	}
+	self.body.appendf("L%d:\n", ip);
+	self.reload();
+	if (op.kind == WHILE) self.states.set(ip, clone(&self.stack));
+}
+
+fn void Lowerer.run(&self)
+{
+	Program* program = self.unit.program;
+	HashMap{sz, bool} targets;
+	targets.init(tmem);
+	for (sz ip = self.function.addr + 1; ip <= self.function.last; ip++)
+	{
+		Op* op = &program.ops[ip];
+		switch (op.kind)
+		{
+			case DO: case ELIF: case ELSE: targets.set(op.operand, true);
+			case END: if (op.operand != ip + 1) targets.set(op.operand, true);
+			default: break;
+		}
+	}
+	for (sz ip = self.function.addr + 1; ip <= self.function.last; ip++)
+	{
+		Op* op = &program.ops[ip];
+		self.at(op.token);
+		if (op.kind == WHILE || targets.has_key(ip)) self.enter_label(ip, op);
+		if (self.reachable) self.lower_op(ip, op);
+	}
+}
+
+fn void Lowerer.lower_op(&self, sz ip, Op* op)
+{
+	Stack* stack = &self.stack;
+	switch (op.kind)
+	{
+		case PUSH:
+			stack.push(known_cell(op.type, op.operand, op.token, self.bits));
+		case PUSH_STR:
+			stack.push(known_cell(UINT, op.text.len, op.token, self.bits));
+			stack.push({ pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(op.text)), 0 });
+			self.stack[self.stack.len() - 1].group = (uint)STR_TYPE + 1;
+			self.stack[self.stack.len() - 2].group = (uint)STR_TYPE + 1;
+		case PUSH_CSTR:
+			stack.push({ pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(with_nul(op.text))), 0 });
+		case PUSH_MEM:
+			String address = op.operand == 0 ? "@mem" : string::tformat("getelementptr (i8, ptr @mem, i64 %d)", op.operand);
+			stack.push({ op.type, 0, false, op.token, address, 0 });
+		case PUSH_LOCAL:
+			stack.push({ op.type, 0, false, op.token, self.address("%frame", op.operand), 0 });
+		case BIND:          self.bind(op);
+		case SPILL:         self.spill_parameter(op);
+		case SPILL_ADDR:    self.spill_address(op);
+		case EXPECT:        self.expect_pointer(op);
+		case PACK:          self.pack_bindings(op);
+		case RESTORE:       self.restore();
+		case SLICE:         self.slice(op);
+		case RANGE:         self.range(op);
+		case VIEW:          self.view(op);
+		case AT_OPEN:       break;
+		case INDEX:         self.index(op);
+		case PUSH_FN:       stack.push({ op.type, 0, false, op.token, string::tformat("@%s", self.unit.symbol(op.function)), 0 });
+		case FUNCALL:       self.funcall(op);
+		case MEMBER: case MEMBER_ADDR: self.member(op);
+		case CAST:          apply(stack, CAST, op.token, self.bits, self, op.type);
+		case PUSH_BINDING:  self.push_binding(op);
+		case TYPEIS:        self.type_is(op);
+		case STATIC_ASSERT: self.static_assert(op);
+		case INTRINSIC:     if (!self.call_operator(op)) apply(stack, op.intrinsic, op.token, self.bits, self);
+		case CALL:          self.call(op);
+		case DO:            self.go(ip, op);
+		case ELIF: case ELSE:
+			self.jump(ip, op);
+		case END:
+			if (op.operand != ip + 1) self.jump(ip, op);
+		case RETURN:        self.return_values(op);
+		default:            break;
+	}
+}
+
+fn void Lowerer.jump(&self, sz ip, Op* op)
+{
+	self.branch(op.operand, op.token, op.operand <= ip);
+	self.reachable = false;
+}
+
+fn void Lowerer.go(&self, sz ip, Op* op)
+{
+	Cell? popped = self.stack.pop();
+	if (catch popped) fail(op.token, "not enough arguments for the `go` keyword");
+	Cell condition = popped;
+	if (condition.type != BOOL) fail(op.token, "invalid argument for the `go` condition: expected `bool` but got `%s`", condition.type.label());
+	if (condition.known)
+	{
+		if (condition.value == 0) self.jump(ip, op);
+		return;
+	}
+	self.record_edge(op.operand, op.token, false);
+	self.spill();
+	self.ins("br i1 %s, label %%T%d, label %%L%d", condition.ir, ip, op.operand);
+	self.body.appendf("T%d:\n", ip);
+}
+
+fn void Lowerer.bind(&self, Op* op)
+{
+	Stack* stack = &self.stack;
+	if (stack.len() < op.depth + op.count) fail(op.token, "not enough arguments for the `%s` keyword", op.token.text);
+	Stack bound;
+	for (long i = 0; i < op.count; i++)
+	{
+		Cell cell = (*stack)[stack.len() - op.depth - op.count + i];
+		String name = op.text;
+		if (op.symbol)
+		{
+			Member member = op.symbol.members[i];
+			if (!convertible(cell, member.type, self.bits)) fail(op.token, "cannot bind a `%s` as a `%s`", cell.type.label(), member.type.label());
+			cell = cast_cell(self, cell, member.type, self.bits);
+			if (op.symbol.is_struct) name = string::tformat("%s.%s", op.text, member.name);
+		}
+		self.declare_value(name, cell, op.token);
+		bound.push(cell);
+	}
+	self.bindings.set(op.operand, bound);
+}
+
+fn void Lowerer.expect_pointer(&self, Op* op)
+{
+	Cell? popped = self.stack.pop();
+	if (catch popped) fail(op.token, "not enough arguments for `%s`", op.token.text);
+	Cell cell = popped;
+	if (!cell.type.is_pointer() || (cell.type != op.type && cell.type != PTR)) fail(op.token, "`%s` needs a `%s` but got `%s`, use a cast", op.token.text, op.type.label(), cell.type.label());
+	cell.type = op.type;
+	self.stack.push(cell);
+}
+
+<*
+ A parameter is copied to the frame when its address is taken, or when its type has a `.` operator:
+ the copy is made through that operator, which is only known once the whole program is parsed.
+*>
+fn void Lowerer.spill_parameter(&self, Op* op)
+{
+	if (!op.symbol) return self.spill_any(op);
+	DataType pointer = pointer_to(op.symbol.type);
+	long offset = op.operand;
+	Operator* custom = self.unit.program.accessor(STORE_T, pointer);
+	bool inside = custom && custom.function == self.function;
+	if (offset == NO_ADDR)
+	{
+		if (!custom || inside || op.depth) return;
+		self.frame = align_up(self.frame, math::min(op.symbol.align, MEMORY_ALIGNMENT));
+		offset = self.frame;
+		self.frame += op.symbol.size;
+	}
+	Stack*? cells = self.bindings.get_ref(op.count);
+	if (catch cells) fail(op.token, "parameter `%s` is not available here", op.token.text);
+	self.write(cells.array_view(), { pointer, 0, false, op.token, self.address("%frame", offset), 0 }, op.token, inside);
+	if (op.operand != NO_ADDR) self.spills.set(op.count, op);
+}
+
+<*
+ The type of an `any` binding is only known here, so is the size of its copy.
+*>
+fn void Lowerer.spill_any(&self, Op* op)
+{
+	if (op.operand != LATE_ADDR) return;
+	Cell cell = (*self.bindings.get_ref(op.count)!!)[0];
+	long size = cell.type.bytes(self.bits / 8);
+	self.frame = align_up(self.frame, math::min(cell.type.align(self.bits / 8), MEMORY_ALIGNMENT));
+	Op* copy = mem::tnew(Op, *op);
+	copy.operand = self.frame;
+	copy.symbol = mem::tnew(Symbol, { .kind = TYPE, .type = cell.type, .size = size });
+	copy.symbol.members.push({ "", cell.type, 0 });
+	self.frame += size;
+	self.store_cell(cell, "%frame", copy.operand);
+	self.spills.set(op.count, copy);
+}
+
+fn void Lowerer.spill_address(&self, Op* op)
+{
+	Op*? spill = self.spills.get(op.operand);
+	if (catch spill) fail(op.token, "binding `%s` is not available here", op.token.text);
+	self.stack.push({ pointer_to(spill.symbol.type), 0, false, op.token, self.address("%frame", spill.operand), 0 });
+}
+
+<*
+ Reads the member at `operand` through the pointer on the stack, or pushes its address.
+*>
+fn void Lowerer.member(&self, Op* op)
+{
+	Cell? popped = self.stack.pop();
+	if (catch popped) fail(op.token, "not enough arguments to reach a member");
+	Cell pointer = popped;
+	if (!pointer.type.is_pointer()) fail(op.token, "expected a pointer to reach a member but got `%s`", pointer.type.label());
+	if (op.kind == MEMBER_ADDR)
+	{
+		self.stack.push({ op.type, 0, false, op.token, self.address(pointer.ir, op.operand), 0 });
+		return;
+	}
+	self.read({ pointer_to(op.type), 0, false, op.token, self.address(pointer.ir, op.operand), 0 }, op.token);
+}
+
+fn void Lowerer.declare_value(&self, String name, Cell cell, Token* token)
+{
+	Unit* unit = self.unit;
+	sz file = unit.file_node(token.loc.file);
+	sz variable = unit.node(string::tformat("!DILocalVariable(name: \"%s\", scope: !%d, file: !%d, line: %d, type: !%d)",
+		name, self.scope, file, token.loc.line, unit.basic_node(cell.type)));
+	self.ins("call void @llvm.dbg.value(metadata %s %s, metadata !%d, metadata !DIExpression())", self.ir_type(cell.type), cell.ir, variable);
+}
+
+<*
+ A parameter whose address is taken lives in the frame: reading it reads the frame, so that the writes made
+ through its address are seen.
+*>
+fn void Lowerer.push_binding(&self, Op* op)
+{
+	if (try spill = self.spills.get(op.operand))
+	{
+		for (long i = 0; i < op.count; i++)
+		{
+			Member member = spill.symbol.members[op.depth + i];
+			self.stack.push(self.load_cell(member.type, "%frame", spill.operand + member.offset, op.token));
+			self.stack[self.stack.len() - 1].group = op.group;
+		}
+		return;
+	}
+	Stack*? cells = self.bindings.get_ref(op.operand);
+	if (catch cells) fail(op.token, "binding `%s` is not available here", op.token.text);
+	for (long i = 0; i < op.count; i++)
+	{
+		self.stack.push((*cells)[op.depth + i]);
+		self.stack[self.stack.len() - 1].group = op.group;
+	}
+}
+
+fn bool Lowerer.has_type(&self, Symbol* subject, long binding, Symbol* query, Token* token)
+{
+	TypeList types;
+	String name;
+	if (subject)
+	{
+		foreach (member : subject.members) types.push(member.type);
+		name = subject.name;
+	}
+	else
+	{
+		Stack*? cells = self.bindings.get_ref(binding);
+		if (catch cells) fail(token, "binding `%s` is not available here", token.text);
+		foreach (cell : *cells) types.push(cell.type);
+		name = types[0].label();
+	}
+	return type_matches(&types, name, query, token);
+}
+
+fn void Lowerer.type_is(&self, Op* op)
+{
+	self.stack.push(known_cell(BOOL, (long)self.has_type(op.subject, op.operand, op.symbol, op.token), op.token, self.bits));
+}
+
+<*
+ Replays an assertion that had to wait for the types inferred for `any` bindings.
+*>
+fn void Lowerer.static_assert(&self, Op* op)
+{
+	Stack stack;
+	foreach (step : op.steps)
+	{
+		switch (step.kind)
+		{
+			case VALUE: stack.push(step.cell);
+			case APPLY:
+				self.reject_operator(&stack, step.intrinsic, step.token);
+				apply(&stack, step.intrinsic, step.token, self.bits, null, step.type);
+			case QUERY: stack.push(known_cell(BOOL, (long)self.has_type(null, step.binding, step.query, step.token), step.token, self.bits));
+		}
+	}
+	if (stack.len() != 1 || !stack[0].known) fail(op.token, "the assertion is not a compile time condition");
+	if (stack[0].value == 0) fail(op.token, "static assertion failed: %s", op.text);
+}
+
+fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, String name)
+{
+	Cell[] arguments = mem::talloc_array(Cell, signature.ins.len());
+	for (sz i = signature.ins.len() - 1; i >= 0; i--)
+	{
+		if (signature.ins[i].is_union()) self.pack(self.stack.len(), signature.ins[i], token);
+		Cell? cell = self.stack.pop();
+		if (catch cell) fail(token, "not enough arguments for `%s`, expected: %s", name, describe_types(&signature.ins));
+		if (!convertible(cell, signature.ins[i], self.bits)) fail(cell.token, "expected type `%s` but got `%s`", signature.ins[i].label(), cell.type.label());
+		arguments[i] = cast_cell(self, cell, signature.ins[i], self.bits);
+	}
+	return arguments;
+}
+
+fn void Lowerer.call(&self, Op* op)
+{
+	Function* callee = op.function;
+	self.emit_call(callee, self.pop_arguments(&callee.signature, op.token, callee.name), op.token);
+}
+
+<*
+ `funcall`: the function pointer is on top of the stack, its arguments are below it.
+*>
+fn void Lowerer.funcall(&self, Op* op)
+{
+	Cell? popped = self.stack.pop();
+	if (catch popped) fail(op.token, "not enough arguments for `funcall`");
+	Cell target = popped;
+	if (!target.type.base().is_function()) fail(op.token, "`funcall` needs a function pointer but got `%s`", target.type.label());
+	Signature* signature = &target.type.base().info().signature;
+	self.emit_indirect_call(string::tformat("%s", target.ir), signature, self.pop_arguments(signature, op.token, target.type.label()), op.token);
+}
+
+fn void Lowerer.emit_call(&self, Function* callee, Cell[] arguments, Token* token)
+{
+	self.emit_indirect_call(string::tformat("@%s", self.unit.symbol(callee)), &callee.signature, arguments, token);
+	Signature* signature = &callee.signature;
+	foreach (i, group : signature.out_groups) self.stack[self.stack.len() - signature.outs.len() + i].group = group;
+}
+
+fn void Lowerer.emit_indirect_call(&self, String target, Signature* signature, Cell[] arguments, Token* token)
+{
+	Unit* unit = self.unit;
+	DString list;
+	list.init(tmem);
+	foreach (i, cell : arguments) list.appendf("%s%s %s", i ? ", " : "", unit.parameter_type(cell.type), cell.ir);
+	String call = string::tformat("call %s %s(%s)", unit.return_type(signature), target, list.str_view());
+	switch (signature.outs.len())
+	{
+		case 0:
+			self.ins("%s", call);
+		case 1:
+			self.stack.push({ signature.outs[0], 0, false, token, self.def("%s", call), 0 });
+		default:
+			String aggregate = self.def("%s", call);
+			foreach (i, type : signature.outs) self.stack.push({ type, 0, false, token, self.def("extractvalue %s %s, %d", unit.struct_type(signature), aggregate, i), 0 });
+	}
+}
+
+<*
+ A user defined operator that accepts the types on the stack replaces the intrinsic.
+*>
+fn bool Lowerer.call_operator(&self, Op* op)
+{
+	Program* program = self.unit.program;
+	if (program.operators.len() == 0 || !overloadable(op.intrinsic)) return false;
+	OperatorMatch found = program.find_operator(op.intrinsic, &self.stack);
+	if (!found.operator) return false;
+	Operator* operator = found.operator;
+	Cell[] segment = mem::talloc_array(Cell, operator.cells);
+	for (sz i = segment.len - 1; i >= 0; i--) segment[i] = self.stack.pop()!!;
+	Cell[] arguments = segment;
+	if (found.reversed)
+	{
+		long first_cells = operator.params[1].members.len();
+		long second_cells = operator.params[0].members.len();
+		arguments = mem::talloc_array(Cell, operator.cells);
+		for (long i = 0; i < second_cells; i++) arguments[i] = segment[first_cells + i];
+		for (long i = 0; i < first_cells; i++) arguments[second_cells + i] = segment[i];
+	}
+	self.emit_call(operator.function, arguments, op.token);
+	return true;
+}
+
+fn void Lowerer.return_values(&self, Op* op)
+{
+	Signature* signature = &self.function.signature;
+	self.pack_all(signature.outs.array_view(), op.token);
+	if (!stack_converts(&self.stack, &signature.outs, self.bits))
+	{
+		report(op.token, "unexpected data on the stack at the end of function `%s`", self.function.name);
+		note(op.token.loc, "expected: %s", describe_types(&signature.outs));
+		foreach (cell : self.stack) note(cell.token.loc, "found `%s` here", cell.type.label());
+		os::exit(1);
+	}
+	foreach (i, &cell : self.stack) *cell = cast_cell(self, *cell, signature.outs[i], self.bits);
+	self.reachable = false;
+	switch (signature.outs.len())
+	{
+		case 0:
+			self.ins("ret void");
+		case 1:
+			self.ins("ret %s %s", self.ir_type(signature.outs[0]), self.stack[0].ir);
+		default:
+			String type = self.unit.struct_type(signature);
+			String aggregate = "undef";
+			foreach (i, cell : self.stack) aggregate = self.def("insertvalue %s %s, %s %s, %d", type, aggregate, self.ir_type(cell.type), cell.ir, i);
+			self.ins("ret %s %s", type, aggregate);
+	}
+}
+
+fn String Lowerer.assemble(&self)
+{
+	Unit* unit = self.unit;
+	Function* function = self.function;
+	DString out;
+	out.init(tmem);
+	DString parameters;
+	parameters.init(tmem);
+	foreach (i, type : function.signature.ins) parameters.appendf("%s%s %%p%d", i ? ", " : "", unit.parameter_type(type), i);
+	String attribute = function.inline_mode == ALWAYS ? " alwaysinline" : (function.inline_mode == NEVER ? " noinline" : "");
+	out.appendf("define %s%s @%s(%s)%s !dbg !%d {\nentry:\n", function.internal ? "internal " : "", unit.return_type(&function.signature), unit.symbol(function), parameters.str_view(), attribute, self.scope);
+	if (self.frame > 0) out.appendf("  %%frame = alloca [%d x i8], align %d\n", self.frame, MEMORY_ALIGNMENT);
+	foreach (slot : self.slots) out.append(slot);
+	foreach (variable : function.locals)
+	{
+		sz file = unit.file_node(variable.token.loc.file);
+		sz type = variable.type ? unit.type_node(variable.type) : unit.bytes_node(variable.size);
+		sz node = unit.node(string::tformat("!DILocalVariable(name: \"%s\", scope: !%d, file: !%d, line: %d, type: !%d)", variable.name, self.scope, file, variable.token.loc.line, type));
+		sz location = unit.location_node(variable.token, self.scope, self.scope_file);
+		out.appendf("  call void @llvm.dbg.declare(metadata ptr %%frame, metadata !%d, metadata !DIExpression(DW_OP_plus_uconst, %d)), !dbg !%d\n", node, variable.offset, location);
+	}
+	out.append("  br label %start\nstart:\n");
+	out.append(self.body.str_view());
+	out.append("}\n\n");
+	return out.str_view();
+}

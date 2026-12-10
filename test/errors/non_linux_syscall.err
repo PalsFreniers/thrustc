@@ -1,0 +1,1 @@
+test/errors/non_linux_syscall.thrt:1:27: ERROR: the `call3` intrinsic is only available on Linux targets

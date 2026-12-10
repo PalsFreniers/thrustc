@@ -1,0 +1,9 @@
+addin "io"
+
+fn shout str text as text puts "!\n" puts end
+
+fn main -> int as
+  "hello" shout
+  "hello" let str s in s.len @int print s.data ,8 print end
+  0
+end

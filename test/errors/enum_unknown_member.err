@@ -1,0 +1,1 @@
+test/errors/enum_unknown_member.thrt:3:19: ERROR: the enum `Color` has no enumerator `MAUVE`

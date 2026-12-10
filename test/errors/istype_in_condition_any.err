@@ -1,0 +1,1 @@
+test/errors/istype_in_condition_any.thrt:2:12: ERROR: the type of `a` is only known when the function is compiled, only `static_assert` and the code can ask for it

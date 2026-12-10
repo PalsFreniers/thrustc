@@ -1,0 +1,2 @@
+static_assert "dup has no type" istype dup int end
+fn main -> int as 0 end

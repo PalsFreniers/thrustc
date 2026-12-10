@@ -1,0 +1,4 @@
+define .int .64 end
+define .ptr .64 end
+fn take ptr p int n -> int as n end
+fn main -> int as 1 2 take end

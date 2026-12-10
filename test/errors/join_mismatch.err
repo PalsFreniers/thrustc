@@ -1,0 +1,3 @@
+test/errors/join_mismatch.thrt:2:45: ERROR: the stack differs between the branches that join here
+test/errors/join_mismatch.thrt:2:45: NOTE: expected elements: 
+test/errors/join_mismatch.thrt:2:45: NOTE: actual elements: int

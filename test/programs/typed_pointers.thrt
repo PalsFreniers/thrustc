@@ -1,0 +1,47 @@
+addin "std"
+
+struct Vec int x int y end
+struct Node ptr Node next int value end
+
+alloc int count end
+alloc Vec origin end
+alloc int numbers 4 end
+alloc Node first end
+alloc Node second end
+
+fn sum_vec Vec v -> int as v.x v.y + end
+
+fn bump int n -> int as
+  addrof n let ptr int p in
+    p , 1 + p .
+  end
+  n
+end
+
+fn x_of ptr Vec p -> int as p.x end
+
+fn set_y ptr Vec p int value as
+  value addrof p.y .
+end
+
+fn main -> int as
+  5 bump dump
+  7 count .
+  count , dump
+  3 4 origin .
+  origin , sum_vec dump
+  origin x_of dump
+  origin 9 set_y
+  origin let ptr Vec o in o.y dump end
+
+  10 numbers.data .
+  20 numbers.data 1 + .
+  30 numbers.data 2 + .
+  numbers.data 2 + , dump
+  numbers.data 2 + numbers.data - dump
+
+  55 second let ptr Node s in addrof s.value . end
+  second first let ptr Node f in addrof f.next . end
+  first let ptr Node f in f.next.value dump end
+  0
+end

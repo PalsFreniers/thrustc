@@ -1,0 +1,13 @@
+addin "io"
+
+enum uint8 Color RED GREEN BLUE const 10 end PURPLE end
+
+fn is_warm Color c -> bool as c Color::RED = end
+
+fn main -> int as
+  Color::GREEN @int print
+  Color::PURPLE @int print
+  Color::RED is_warm @int print
+  sizeof Color print
+  0
+end

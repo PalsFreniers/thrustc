@@ -1,0 +1,5 @@
+struct Vec int x int y end
+
+operator < Vec a Vec b -> int as 0 end
+
+fn main -> int as 0 end

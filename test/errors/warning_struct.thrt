@@ -1,0 +1,3 @@
+struct V int a int b end
+struct W int c int d end
+fn main -> int as 1 2 let V v in static_assert "same layout" istype v W end end 0 end

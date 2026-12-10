@@ -1,0 +1,1 @@
+test/errors/pp_condition_type.thrt:1:1: ERROR: the condition of `#if` must be a bool but it is of type `int`

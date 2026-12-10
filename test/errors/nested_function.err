@@ -1,0 +1,2 @@
+test/errors/nested_function.thrt:1:19: ERROR: `fn` is not allowed inside a function
+test/errors/nested_function.thrt:1:4: NOTE: current function starting here

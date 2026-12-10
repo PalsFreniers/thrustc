@@ -1,0 +1,3 @@
+enum flag uint8 Mode NONE const 0 end end
+
+fn main -> int as 0 end

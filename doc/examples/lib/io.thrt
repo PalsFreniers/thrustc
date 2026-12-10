@@ -1,0 +1,31 @@
+// Output helpers for the examples of the documentation, on Linux.
+#if ARCH "x64" =
+const SYS_WRITE 1 end
+#elif ARCH "x86" =
+const SYS_WRITE 4 end
+#else
+const SYS_WRITE 64 end
+#end
+
+// Writes a `str` (or any length and address) to the standard output.
+define puts 1 SYS_WRITE call3 _ end
+
+// Prints an unsigned number on its own line.
+fn print_uint uint value as
+  alloc uint8 text 21 end
+  '\n' at text 20 end .
+  value 20
+  during
+    let uint v int i in
+      v 10 % '0' + @uint8 at text i 1 - end .
+      v 10 / i 1 -
+    end
+    <+> 0 !=
+  go end
+  let uint v int i in text.view [ i : ] puts end
+end
+
+// Prints a signed number on its own line.
+fn print int value as
+  if value 0 < go "-" puts 0 value - else value end @uint print_uint
+end

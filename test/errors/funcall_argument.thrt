@@ -1,0 +1,3 @@
+fn double int n -> int as n 2 * end
+
+fn main -> int as true addrof double funcall _ 0 end

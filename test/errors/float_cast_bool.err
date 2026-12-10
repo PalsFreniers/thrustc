@@ -1,0 +1,1 @@
+test/errors/float_cast_bool.thrt:1:19: ERROR: cannot cast a `float64` to a `bool`

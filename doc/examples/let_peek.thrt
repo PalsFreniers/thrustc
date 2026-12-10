@@ -1,0 +1,10 @@
+addin "io"
+
+fn main -> int as
+  1 2 3 let int a int b int c in
+    a print b print c print   // c takes the top of the stack
+  end
+  10 20 peek int x int y in x y + print end
+  + print                     // the values are still there: 30
+  0
+end

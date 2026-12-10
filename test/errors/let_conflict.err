@@ -1,0 +1,2 @@
+test/errors/let_conflict.thrt:2:29: ERROR: redefinition of already existing macro `taken`
+test/errors/let_conflict.thrt:1:8: NOTE: the first definition is located here

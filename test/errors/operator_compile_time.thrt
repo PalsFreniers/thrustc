@@ -1,0 +1,7 @@
+type int as Meters
+
+operator + Meters a bool b -> Meters as a end
+
+const TOTAL 1 @Meters true + end
+
+fn main -> int as 0 end

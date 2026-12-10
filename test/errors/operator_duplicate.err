@@ -1,0 +1,1 @@
+test/errors/operator_duplicate.thrt:4:17: ERROR: the operator `+` is already defined for these types

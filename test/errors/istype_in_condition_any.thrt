@@ -1,0 +1,4 @@
+fn main -> int as 1 let any a in
+#if istype a int
+#end
+end 0 end

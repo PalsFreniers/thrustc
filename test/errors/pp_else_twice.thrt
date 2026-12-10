@@ -1,0 +1,5 @@
+#if false
+#else
+#else
+#end
+fn main -> int as 0 end

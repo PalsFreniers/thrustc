@@ -1,0 +1,7 @@
+addin "io"
+
+// Pushes 6 and 7, multiplies them, then prints the result.
+fn main -> int as
+  6 7 * print
+  0
+end

@@ -1,0 +1,2 @@
+#pragma deprecated 5
+fn main -> int as 0 end

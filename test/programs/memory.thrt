@@ -1,0 +1,19 @@
+addin "std"
+
+alloc any g 16 end
+
+fn main -> int as
+  0x1122334455667788 g .64
+  g ,8 dump
+  g ,16 dump
+  g ,32 dump
+  g ,64 @int dump
+  g 1 + ,8 dump
+  255 g 8 + .8 g 8 + ,8 dump
+  65535 g 8 + .16 g 8 + ,16 dump
+  4294967295 g 8 + .32 g 8 + ,32 dump
+  alloc any local 8 end
+  99 local .64
+  local ,64 @int dump
+  0
+end

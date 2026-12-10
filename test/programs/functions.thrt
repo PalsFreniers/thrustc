@@ -1,0 +1,28 @@
+addin "std"
+
+struct Point int x int y end
+
+alloc int ready end
+
+fn init as 41 ready . end
+
+fn fact int n -> int as
+  if n 1 <= go 1 else n n 1 - fact * end
+end
+
+fn fib int n -> int as
+  if n 2 < go n else n 1 - fib n 2 - fib + end
+end
+
+fn sub3 int a int b int c -> int as a b - c - end
+
+fn sum Point pt -> int as pt.x pt.y + end
+
+fn main -> int as
+  10 fact dump
+  10 fib dump
+  10 3 2 sub3 dump
+  3 4 sum dump
+  ready , 1 + dump
+  0
+end

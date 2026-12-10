@@ -1,0 +1,1 @@
+fn main -> int as 5 let any n in static_assert "n" reset 0 = istype n int & end end 0 end

@@ -1,0 +1,3 @@
+enum uint8 Color RED end
+
+fn main -> int as Color::MAUVE _ 0 end

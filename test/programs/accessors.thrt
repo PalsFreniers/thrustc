@@ -1,0 +1,40 @@
+addin "std"
+
+struct Vec int x int y end
+struct Body Vec pos Vec vel bool alive end
+struct Node ptr Node next int value end
+
+alias ptr int as IntPtr
+
+alloc Body body end
+alloc Node first end
+alloc Node second end
+alloc int n end
+alloc any raw 16 end
+alloc IntPtr slot end
+
+fn main -> int as
+  7 n .int
+  n ,int dump
+
+  42 raw .int
+  raw ,int dump
+
+  1 2 body @ptr(Vec) .Vec
+  body @ptr(Vec) ,Vec dump dump
+  5 body .Body.pos.x
+  body ,Body.pos.x dump
+  body ,Body.pos dump dump
+  true body .Body.alive
+  body ,Body.alive @int dump
+
+  9 second .Node.value
+  second first .Node.next
+  first ,Node.next.value dump
+  8 first .Node.next.value
+  second ,Node.value dump
+
+  n slot .IntPtr
+  slot ,IntPtr , dump
+  0
+end

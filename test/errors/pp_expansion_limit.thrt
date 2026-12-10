@@ -1,0 +1,3 @@
+#pragma expansion_limit 3
+define loop loop end
+fn main -> int as loop 0 end

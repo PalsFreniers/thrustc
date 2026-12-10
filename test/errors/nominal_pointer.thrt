@@ -1,0 +1,5 @@
+type ptr int as Handle
+
+fn read Handle h as h , _ end
+
+fn main -> int as 0 end

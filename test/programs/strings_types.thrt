@@ -1,0 +1,48 @@
+addin "std"
+
+type int as Meters
+type uint8 as Letter
+type ptr int as Handle
+struct Vec int x int y end
+type Vec as Point
+
+const GREETING "hello" end
+
+fn show str s as s.len @int dump s.len s.data 1 SYS_WRITE call3 _ "\n" puts end
+
+fn length str s -> uint as s.len end
+
+fn add Meters a Meters b -> Meters as a b + end
+
+fn farther Meters a Meters b -> bool as a b > end
+
+fn double Meters m -> Meters as m 2 @Meters * end
+
+fn at_x ptr Point p -> int as p.x end
+
+alloc Point corner end
+
+fn set_point ptr Point p int x int y as
+  x addrof p.x .
+  y addrof p.y .
+end
+
+fn main -> int as
+  "hello" show
+  "sixteen chars!!!" length @int dump
+  GREETING show
+
+  3 @Meters 4 @Meters add @int dump
+  3 @Meters 4 @Meters farther @int dump
+  4 @Meters 3 @Meters farther @int dump
+  21 @Meters double @int dump
+  65 @Letter @uint8 @int dump
+  1 @Meters 3 << @int dump
+
+  corner 5 7 set_point
+  corner at_x dump
+  sizeof str dump
+  sizeof Meters dump
+  sizeof Point dump
+  0
+end

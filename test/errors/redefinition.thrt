@@ -1,0 +1,3 @@
+define twice dup + end
+define twice 2 end
+fn main -> int as 0 end

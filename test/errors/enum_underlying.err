@@ -1,0 +1,1 @@
+test/errors/enum_underlying.thrt:1:6: ERROR: the type of an enum must be an integer type, not `bool`

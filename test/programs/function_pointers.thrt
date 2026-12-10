@@ -1,0 +1,49 @@
+addin "std"
+
+alias fn int -> int end as Unary
+type fn int int -> int end as Binary
+struct Handler Unary run int tag end
+
+alloc Handler handler end
+alloc fn int -> int end slot end
+
+fn double int n -> int as n 2 * end
+fn square int n -> int as n n * end
+fn add int a int b -> int as a b + end
+fn noop as end
+fn pair int a -> int int as a a 1 + end
+
+fn apply fn int -> int end f int x -> int as x f funcall end
+
+fn compose Unary f Unary g int x -> int as x g funcall f funcall end
+
+fn choose bool first -> Unary as
+  if first go addrof double else addrof square end
+end
+
+fn main -> int as
+  3 addrof double funcall dump
+  addrof square 4 apply dump
+  addrof double addrof square 5 compose dump
+  true choose let Unary f in 6 f funcall dump end
+  false choose let Unary f in 6 f funcall dump end
+
+  7 8 addrof add @Binary funcall dump
+  addrof noop funcall
+  9 addrof pair funcall dump dump
+
+  addrof double handler .Handler.run
+  4 handler .Handler.tag
+  handler ,Handler.tag handler ,Handler.run funcall dump
+
+  addrof square slot .
+  slot , let Unary g in 5 g funcall dump end
+
+  addrof double addrof double = @int dump
+  addrof double addrof square = @int dump
+  addrof double addrof square != @int dump
+  addrof double @ptr 0 @ptr = @int dump
+  0 @Unary 0 @Unary = @int dump
+  sizeof Unary sizeof ptr = @int dump
+  0
+end

@@ -1,0 +1,5 @@
+struct Header int16 kind int32 size end
+
+static_assert "the header must be 6 bytes" sizeof Header 6 = end
+
+fn main -> int as 0 end

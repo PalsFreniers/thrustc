@@ -1,0 +1,4 @@
+enum uint8 Color RED end
+type Color as Shade
+
+fn main -> int as Shade::RED Color::RED = _ 0 end

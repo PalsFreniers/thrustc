@@ -1,0 +1,42 @@
+addin "std"
+
+struct Point int x int y end
+struct Line Point from Point to end
+alias int as Meters
+const SIZE 4 end
+alloc any buffer 8 end
+
+static_assert "const is int" istype SIZE int end
+static_assert "alloc is ptr" istype buffer ptr end
+
+define show
+  peek any v in
+    if istype v int go "int\n" puts
+    elif istype v ptr go "ptr\n" puts
+    elif istype v bool go "bool\n" puts
+    end
+  end
+end
+
+fn length Point p -> int as
+  static_assert "param is a Point" istype p Point end
+  p.x p.y +
+end
+
+fn main -> int as
+  5 show _ buffer show _ true show _
+  3 4 let Point q in
+    q.y dump q.x dump
+    q dump dump
+  end
+  1 2 3 4 peek Line l in l.to.y dump l.from.x dump l.to dump dump end
+  dump dump dump dump
+  3 4 length dump
+  7 let any n in
+    static_assert "n is an int" istype n int end
+    static_assert "n is not a pointer" istype n ptr ! end
+    if istype n int go 1 dump end
+    if istype n ptr go n ,int dump end
+  end
+  0
+end

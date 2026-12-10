@@ -1,0 +1,1 @@
+test/errors/stray_go.thrt:1:26: ERROR: `go` is not preceded by `if`, `during` or `elif`

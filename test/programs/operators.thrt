@@ -1,0 +1,55 @@
+addin "std"
+
+type int as Meters
+type int as Counter
+struct Vec int x int y end
+struct Point int x int y end
+struct Stats Counter hits int total end
+
+alloc int stores end
+alloc Counter hits end
+alloc Stats stats end
+
+operator + Meters a int b -> Meters as a @int b + @Meters end
+
+operator + Vec a Vec b -> Vec as a.x b.x + a.y b.y + end
+
+operator strict - Vec a Vec b -> Vec as a.x b.x - a.y b.y - end
+
+operator = Vec a Vec b -> bool as a.x b.x = a.y b.y = & end
+
+operator ~ Vec v -> Vec as 0 v.x - 0 v.y - end
+
+operator , ptr Counter p -> Counter as p @ptr(int) , 1000 + @Counter end
+
+operator strict . Counter v ptr Counter p as
+  stores , 1 + stores .
+  v @int 1 + p @ptr(int) .
+end
+
+fn show Counter c as c @int dump end
+
+fn main -> int as
+  5 @Meters 3 + @int dump
+  3 @Meters 5 + @int dump
+
+  1 2 let Vec a in 10 20 let Vec b in
+    a b + let Vec sum in sum.x dump sum.y dump end
+    b a - let Vec diff in diff.x dump diff.y dump end
+    a ~ let Vec negated in negated.x dumps negated.y dumps end
+    a a = @int dump
+    a b = @int dump
+  end end
+
+  5 @Counter hits .
+  hits , @int dump
+  stats let ptr Stats s in
+    7 @Counter addrof s.hits .
+    s.hits @int dump
+  end
+  3 @Counter hits .Counter
+  hits ,Counter @int dump
+  9 @Counter show
+  stores , dump
+  0
+end

@@ -1,0 +1,1 @@
+test/errors/array_zero_size.thrt:1:11: ERROR: memory size must be at least 1

@@ -1,0 +1,18 @@
+addin "io"
+
+union Word
+  uint32 bits
+  float32 real
+  alloc uint8 bytes 4 end
+end
+
+fn bits_of float32 value -> uint32 as value let Word w in w.bits end end
+
+fn main -> int as
+  1.0 @float32 bits_of @int print     // 0x3f800000
+  0x01020304 @uint32 let Word w in
+    w.bytes.* @int print @int print @int print @int print
+  end
+  sizeof Word print
+  0
+end

@@ -1,0 +1,68 @@
+addin "std"
+
+type float64 as Seconds
+struct Sample float32 x float64 y end
+
+alloc Sample sample end
+alloc float64 slot end
+
+const HALF 0.5 end
+const SCALE 1000.0 end
+
+fn scaled float64 value -> int as value SCALE * @int end
+
+fn show float64 value as value scaled dumps end
+
+fn average float64 a float64 b -> float64 as a b + 2 / end
+
+fn narrow float32 value as value 1000 * @int dumps end
+
+fn main -> int as
+  1.5 show
+  2 1.5 * show
+  1e-3 show
+  5E-1 HALF = @int dump
+  7.0 2.0 / show
+  10 4.0 - show
+  3.0 4.0 average show
+
+  1.5 2.5 < @int dump
+  2.5 1.5 < @int dump
+  +inf 1.0e30 > @int dump
+  nan nan = @int dump
+  nan nan != @int dump
+  nan 1.0 < @int dump
+  nan 3.0 [+] show
+  2.0 nan [-] show
+  4.0 9.0 [+] show
+  4.0 9.0 [-] show
+
+  2.5 @int dumps
+  -2.5 @int dumps
+  1e30 @int dumps
+  -1e30 @int 0 < @int dump
+  nan @int dumps
+  300.7 @uint8 @int dump
+  -4.0 @uint8 @int dump
+  7 @float64 2 @float64 / show
+  -3 @float64 show
+
+  0.1 @float32 let float32 f in f narrow end
+  0.1 @float32 @float64 show
+  1.0e39 @float32 @int dump
+  16777217 @float32 @float64 @int dump
+  3.5 let float32 g in g narrow end
+
+  1.5 @Seconds 2.5 @Seconds + @float64 show
+
+  1.25 slot .float64
+  slot ,float64 show
+  2.5 sample .Sample.x
+  0.75 sample .Sample.y
+  sample ,Sample.x @float64 show
+  sample ,Sample.y show
+  sample ,Sample.x sample ,Sample.y + show
+  sizeof Sample dump
+  sizeof float32 dump
+  0
+end

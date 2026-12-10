@@ -1,0 +1,1 @@
+test/errors/sugar_scalar_member.thrt:3:21: ERROR: type `int` has no members

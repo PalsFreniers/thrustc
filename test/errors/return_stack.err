@@ -1,0 +1,4 @@
+test/errors/return_stack.thrt:1:23: ERROR: unexpected data on the stack at the end of function `main`
+test/errors/return_stack.thrt:1:23: NOTE: expected: int
+test/errors/return_stack.thrt:1:19: NOTE: found `int` here
+test/errors/return_stack.thrt:1:21: NOTE: found `int` here

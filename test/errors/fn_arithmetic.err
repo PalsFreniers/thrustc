@@ -1,0 +1,1 @@
+test/errors/fn_arithmetic.thrt:3:35: ERROR: invalid argument types for the `+` intrinsic: got `fn int -> int end int`

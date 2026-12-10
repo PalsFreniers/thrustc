@@ -1,0 +1,32 @@
+addin "std"
+
+const WIDTH 6 end
+const HEIGHT WIDTH 2 * end
+const AREA WIDTH HEIGHT * end
+const RED 1 offset end
+const GREEN 1 offset end
+const BLUE 1 offset end
+const COUNT reset end
+
+struct Vec int x int y end
+struct Body Vec pos Vec vel bool alive end
+alias Body as Entity
+alias int as Meters
+
+alloc any bodies sizeof Body 4 * end
+
+define twice dup + end
+
+static_assert "layout" sizeof Body 40 = end
+static_assert "alias" sizeof Entity sizeof Body = end
+
+fn main -> int as
+  WIDTH dump HEIGHT dump AREA dump
+  RED dump GREEN dump BLUE dump COUNT dump
+  sizeof Vec dump sizeof Body dump sizeof Meters dump
+  offsetof Body pos.y dump offsetof Body vel.x dump offsetof Body alive dump
+  offsetof Entity vel.y dump
+  21 twice dump
+  bodies sizeof Body + @int bodies @int - dump
+  0
+end

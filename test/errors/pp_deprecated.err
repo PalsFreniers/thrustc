@@ -1,0 +1,1 @@
+test/errors/pp_deprecated.thrt:3:19: WARNING: `old` is deprecated: use new_api

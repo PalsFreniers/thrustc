@@ -1,0 +1,3 @@
+fn take int x as end
+
+fn main -> int as 1.5 take 0 end

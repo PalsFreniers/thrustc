@@ -1,0 +1,2 @@
+alloc any flag 8 end
+fn main -> int as if flag ,64 0 != go 5 end 0 end

@@ -1,0 +1,5 @@
+type int as Meters
+
+fn take Meters m as end
+
+fn main -> int as 1 take 0 end

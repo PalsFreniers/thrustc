@@ -1,0 +1,3 @@
+#pragma deprecated "use new_api"
+define old 1 end
+fn main -> int as old end

@@ -1,0 +1,21 @@
+addin "io"
+
+type int as Celsius
+
+alloc int writes end
+
+// Every write of a `Celsius` through a pointer is counted.
+operator strict . Celsius value ptr Celsius target as
+  writes , 1 + writes .
+  value @int target @ptr(int) .
+end
+
+alloc Celsius today end
+
+fn main -> int as
+  21 @Celsius today .
+  23 @Celsius today .Celsius
+  today , @int print
+  writes , print
+  0
+end

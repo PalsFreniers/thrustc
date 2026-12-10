@@ -1,0 +1,1 @@
+test/errors/main_signature.thrt:1:4: ERROR: function `main` should have the signature `fn main -> int as`

@@ -1,0 +1,2 @@
+addin "pp_orphan"
+fn main -> int as 0 end

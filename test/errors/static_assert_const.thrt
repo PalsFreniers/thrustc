@@ -1,0 +1,3 @@
+const A 1 end
+static_assert "A must be a pointer" istype A ptr end
+fn main -> int as 0 end

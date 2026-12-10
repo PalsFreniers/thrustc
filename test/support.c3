@@ -1,0 +1,128 @@
+module thrust;
+import std::io, std::io::file, std::io::path, std::os, std::os::env, std::os::process, std::collections;
+
+const String PROGRAMS = "test/programs";
+const String BUILD = "build/test";
+const String[] LINUX_TARGETS = { "linux-x64", "linux-x86", "linux-aarch64", "linux-riscv64", "linux-riscv32" };
+
+fn Options default_options(String target = "linux-x64")
+{
+	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .entry = "main", .optimize = "-O0", .target = target };
+	options.include_paths.push(string::tformat("%s/lib", PROGRAMS));
+	return options;
+}
+
+fn Program parse_text(String source, String target = "linux-x64", Options* extra = null)
+{
+	Options options = extra ? *extra : default_options(target);
+	return parse_source("t.thrt", source, &options, find_target(target));
+}
+
+fn Options test_options(String output = "", String target = "linux-x64", String optimize = "-O0")
+{
+	Options options = default_options(target);
+	options.silent = true;
+	options.optimize = optimize;
+	options.output = output;
+	return options;
+}
+
+fn String ir_of(String source, Target* target = find_target("linux-x64"), bool library = false)
+{
+	Options options = default_options(target.name);
+	options.library = library;
+	Program program = parse_source("t.thrt", source, &options, target);
+	if (!library) check_entry(&program, program.entry);
+	return generate(&program, &options, target);
+}
+
+struct Run
+{
+	int    code;
+	String out;
+	String err;
+}
+
+fn Run execute(String[] command, String[] environment = {})
+{
+	SpawnOptions options = environment.len ? (SpawnOptions)0 : SpawnOptions.INHERIT_ENV;
+	Process process = process::spawn(command, options, environment, out: process::CAPTURE, err: process::CAPTURE)!!;
+	defer (void)process.destroy();
+	Run run;
+	char[] out = mem::talloc_array(char, 1 << 16);
+	char[] err = mem::talloc_array(char, 1 << 16);
+	run.code = process.join()!!;
+	run.out = (String)out[:process.read_stdout(out.ptr, out.len) ?? 0];
+	run.err = (String)err[:process.read_stderr(err.ptr, err.len) ?? 0];
+	return run;
+}
+
+fn String? find_in_path(String name)
+{
+	String paths = env::tget_var("PATH")!;
+	foreach (directory : paths.tsplit(":"))
+	{
+		String candidate = string::tformat("%s/%s", directory, name);
+		if (file::is_file(candidate)) return candidate;
+	}
+	return MISSING~;
+}
+
+<*
+ Foreign architectures run through qemu user emulation; without it they cannot be run.
+ An empty runner means the program runs natively.
+*>
+fn String? runner_for(String target)
+{
+	if (target == host_target_name()) return "";
+	String emulator;
+	switch (target)
+	{
+		case "linux-x86":     emulator = "qemu-i386";
+		case "linux-aarch64": emulator = "qemu-aarch64";
+		case "linux-riscv64": emulator = "qemu-riscv64";
+		case "linux-riscv32": emulator = "qemu-riscv32";
+		default:              return MISSING~;
+	}
+	return find_in_path(emulator);
+}
+
+fn String build_dir()
+{
+	(void)path::mkdir(BUILD, true);
+	return BUILD;
+}
+
+fn String source_of(String name) => string::tformat("%s/%s.thrt", PROGRAMS, name);
+
+<*
+ Compiles a program of test/programs for `target` and runs it. `ran` is false when no
+ way to run that architecture exists on this machine.
+*>
+struct Outcome
+{
+	bool ran;
+	Run  run;
+}
+
+fn Outcome build_and_run(String name, String target = "linux-x64", String optimize = "-O0", String[] args = {}, String suffix = "", String[] defines = {})
+{
+	String output = string::tformat("%s/%s%s_%s", build_dir(), name, suffix, target);
+	Options options = test_options(output, target, optimize);
+	foreach (define : defines) options.defines.push(define);
+	compile(&options, source_of(name), {});
+	String? runner = runner_for(target);
+	if (catch runner) return { false, {} };
+	List{String} command;
+	if (runner.len) command.push(runner);
+	command.push(output);
+	command.push_all(args);
+	return { true, execute(command.array_view()) };
+}
+
+fn String read_text(String path)
+{
+	char[]? data = file::load_temp(path);
+	if (catch data) return "";
+	return (String)data;
+}

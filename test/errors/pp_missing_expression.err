@@ -1,0 +1,1 @@
+test/errors/pp_missing_expression.thrt:1:1: ERROR: `#if` expects an expression

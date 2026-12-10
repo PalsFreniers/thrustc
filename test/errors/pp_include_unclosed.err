@@ -1,0 +1,1 @@
+test/programs/lib/pp_unclosed.thrt:1:1: ERROR: unclosed `#if`

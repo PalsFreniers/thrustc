@@ -1,0 +1,3 @@
+alloc int values 4 end
+
+fn main -> int as values.first _ 0 end

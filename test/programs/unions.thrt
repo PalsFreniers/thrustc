@@ -1,0 +1,55 @@
+addin "std"
+
+struct Vec int32 x int32 y end
+
+union Word
+  uint32 bits
+  float32 real
+  alloc uint8 bytes 4 end
+end
+
+union Shape
+  int64 radius
+  Vec size
+end
+
+struct Tagged int8 kind Word value end
+
+#pragma pack 1
+union Packed int8 a int32 b end
+
+alloc Word word end
+alloc Tagged tagged end
+
+fn bits_of float32 value -> uint32 as value let Word w in w.bits end end
+
+fn make_size int32 x int32 y -> Shape as x y end
+
+fn area Shape shape -> int as shape.size.x shape.size.y * @int end
+
+fn main -> int as
+  1.0 @float32 bits_of @int dump
+  0x40490fdb @uint32 let Word w in w.real 1000.0 @float32 * @int dump end
+
+  0x01020304 @uint32 word .
+  word.bytes.* @int dump @int dump @int dump @int dump
+  word.bits @int dump
+  2.5 @float32 word .
+  word.real 2 * @int dump
+
+  6 @int32 7 @int32 make_size area dump
+  42 @int64 let Shape s in s.radius @int dump end
+
+  1 @int8 addrof tagged.kind .
+  3 @uint32 tagged let ptr Tagged t in addrof t.value.bits . t.value.bits @int dump end
+  tagged.kind @int dump
+
+  sizeof Word dump
+  sizeof Shape dump
+  sizeof Tagged dump
+  offsetof Tagged value dump
+  offsetof Shape size.y dump
+  sizeof Packed dump
+  alignof Packed dump
+  0
+end

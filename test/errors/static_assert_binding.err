@@ -1,0 +1,1 @@
+test/errors/static_assert_binding.thrt:1:34: ERROR: static assertion failed: a must be a bool

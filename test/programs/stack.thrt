@@ -1,0 +1,13 @@
+addin "std"
+
+fn main -> int as
+  1 2 3 dup dump dump dump dump
+  1 2 <> dump dump
+  1 2 3 <-> dump dump dump
+  1 2 <+> dump dump dump
+  1 2 3 4 <<>> dump dump dump dump
+  7 8 _ dump
+  5 @ptr @int dump
+  1 @bool @int dump
+  0
+end

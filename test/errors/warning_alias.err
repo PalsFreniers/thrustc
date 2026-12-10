@@ -1,0 +1,1 @@
+test/errors/warning_alias.thrt:3:30: WARNING: `int` and `Meters` are different names for the same type and are treated as equal

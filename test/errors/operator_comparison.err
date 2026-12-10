@@ -1,0 +1,1 @@
+test/errors/operator_comparison.thrt:3:10: ERROR: the comparison `<` must return a `bool`

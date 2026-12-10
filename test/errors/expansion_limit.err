@@ -1,0 +1,14 @@
+test/errors/expansion_limit.thrt:1:13: ERROR: the macro exceeded the expansion limit (it expanded 20 times)
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+test/errors/expansion_limit.thrt:1:13: NOTE: expanded from `loop`
+...
+... too many expansions ...
+...

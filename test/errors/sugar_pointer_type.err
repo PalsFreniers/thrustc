@@ -1,0 +1,1 @@
+test/errors/sugar_pointer_type.thrt:3:24: ERROR: `,int` needs a `ptr int` but got `ptr uint8`, use a cast
