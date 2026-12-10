@@ -1,6 +1,6 @@
 # Définitions et noms
 
-Les erreurs des noms que le code déclare et utilise : mots, types, paramètres, bindings et inclusions, voir [Définitions](definitions), [Bindings](bindings) et [Types](types).
+Les erreurs des noms que le code déclare et utilise : mots, types, paramètres, bindings et inclusions, voir [Macros, constantes et fonctions](definitions), [Bindings](bindings) et [Types](types).
 
 ## E0301: mot inconnu
 

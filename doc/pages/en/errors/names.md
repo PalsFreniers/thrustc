@@ -1,6 +1,6 @@
 # Definitions and names
 
-The errors of the names that the code declares and uses: words, types, parameters, bindings and includes, see [Definitions](definitions), [Bindings](bindings) and [Types](types).
+The errors of the names that the code declares and uses: words, types, parameters, bindings and includes, see [Macros, constants and functions](definitions), [Bindings](bindings) and [Types](types).
 
 ## E0301: unknown word
 

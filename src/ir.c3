@@ -422,7 +422,12 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 fn void Lowerer.syscall(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token)
 {
 	Target* target = self.unit.target;
-	if (!target.linux) fail(token, NONE, "the `%s` intrinsic is only available on Linux targets", op.word);
+	if (!target.linux)
+	{
+		report(token, LINUX_ONLY, "the `%s` intrinsic is only available on Linux targets", op.word);
+		help("system calls are those of Linux, on other targets call the functions of the system with `extern`");
+		abort_compilation();
+	}
 	SyscallAbi abi = syscall_abi(target.arch);
 	DString constraints;
 	DString arguments;

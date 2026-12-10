@@ -1,6 +1,6 @@
 # Syntax and blocks
 
-The errors of the structure of the code: blocks, branches, loops and signatures, see [Syntax](syntax), [Control flow](control-flow) and [Definitions](definitions).
+The errors of the structure of the code: blocks, branches, loops and signatures, see [Syntax](syntax), [Control flow](control-flow) and [Macros, constants and functions](definitions).
 
 ## E0201: unclosed block or definition
 

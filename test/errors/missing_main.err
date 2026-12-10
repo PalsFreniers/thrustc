@@ -1,3 +1,4 @@
-[ERROR] test/errors/missing_main.thrt:1:1 => the program has no function `main` to start from
+[ERROR E0901] test/errors/missing_main.thrt:1:1 => the program has no function `main` to start from
 [HELP] define it with `fn main -> int as 0 end`, or choose another function with `-e <name>`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0901`.

@@ -1,4 +1,6 @@
-[ERROR] test/errors/non_linux_syscall.thrt:1:27 => the `call3` intrinsic is only available on Linux targets
+[ERROR E0904] test/errors/non_linux_syscall.thrt:1:27 => the `call3` intrinsic is only available on Linux targets
     1 | fn main -> int as 1 2 3 4 call3 end
       |                           ^~~~~
+[HELP] system calls are those of Linux, on other targets call the functions of the system with `extern`
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0904`.

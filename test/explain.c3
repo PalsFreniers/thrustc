@@ -31,16 +31,26 @@ fn String[] thrust_blocks(String section)
 	return blocks.array_view();
 }
 
-const String UNSAFE_MARKER = "// thrust --unsafe-arrays";
+const String OPTIONS_MARKER = "// thrust ";
 
 fn Run diagnose(String name, String source)
 {
 	String path = string::tformat("%s/%s.thrt", build_dir(), name);
 	file::save(path, (char[])source)!!;
-	String variable = string::tformat("%s=%s", SOURCE_VARIABLE, path);
-	// An example that needs the option says so on its first line.
-	if (source.starts_with(UNSAFE_MARKER)) return execute({ SELF }, { variable, string::tformat("%s=1", UNSAFE_VARIABLE) });
-	return execute({ SELF }, { variable });
+	List{String} environment;
+	environment.tinit();
+	environment.push(string::tformat("%s=%s", SOURCE_VARIABLE, path));
+	// An example that needs options gives them on its first line: `// thrust --target elf-x64`.
+	if (source.starts_with(OPTIONS_MARKER))
+	{
+		String[] words = source[OPTIONS_MARKER.len..].tsplit("\n")[0].tsplit(" ");
+		foreach (i, word : words)
+		{
+			if (word == "--unsafe-arrays") environment.push(string::tformat("%s=1", UNSAFE_VARIABLE));
+			if (word == "--target" && i + 1 < words.len) environment.push(string::tformat("%s=%s", TARGET_VARIABLE, words[i + 1]));
+		}
+	}
+	return execute({ SELF }, environment.array_view());
 }
 
 fn void every_code_is_explained_in_both_languages() @test

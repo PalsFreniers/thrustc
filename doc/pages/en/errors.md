@@ -23,6 +23,7 @@ For more information about this error, try `thrust --explain E0101`.
 | E06xx, W06xx | [Enums](errors/enums) |
 | E07xx | [Operators and function pointers](errors/operators) |
 | E08xx, W08xx | [Compile time](errors/compile-time) |
+| E09xx | [Program and targets](errors/program) |
 
 ## Reading a diagnostic
 

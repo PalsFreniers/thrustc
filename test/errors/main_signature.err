@@ -1,4 +1,6 @@
-[ERROR] test/errors/main_signature.thrt:1:4 => function `main` should have the signature `fn main -> int as`
+[ERROR E0902] test/errors/main_signature.thrt:1:4 => function `main` should have the signature `fn main -> int as`
     1 | fn main as 1 _ end
       |    ^~~~
+[HELP] the program starts there without arguments, and its result is the exit status: use `#c` and `#v` for the command line
 aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0902`.

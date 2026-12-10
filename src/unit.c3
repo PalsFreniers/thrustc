@@ -168,18 +168,22 @@ fn void check_signatures(Program* program, String entry)
 	if (!main && has_errors()) return; // its declaration may be the error
 	if (!main)
 	{
-		report_at({ program.path, 1, 1, 0 }, NONE, "the program has no function `%s` to start from", entry);
+		report_at({ program.path, 1, 1, 0 }, NO_ENTRY, "the program has no function `%s` to start from", entry);
 		help("define it with `fn %s -> int as 0 end`, or choose another function with `-e <name>`", entry);
 		abort_compilation();
 	}
 	if (main.signature.ins.len() != 0 || main.signature.outs.len() != 1 || main.signature.outs[0] != INT)
 	{
-		fail(main.token, NONE, "function `%s` should have the signature `fn %s -> int as`", entry, entry);
+		report(main.token, ENTRY_SIGNATURE, "function `%s` should have the signature `fn %s -> int as`", entry, entry);
+		help("the program starts there without arguments, and its result is the exit status: use `#c` and `#v` for the command line");
+		abort_compilation();
 	}
 	Function* init = program.find("init");
 	if (init && (init.signature.ins.len() != 0 || init.signature.outs.len() != 0))
 	{
-		fail(init.token, NONE, "function `init` should have the signature `fn init as`");
+		report(init.token, INIT_SIGNATURE, "function `init` should have the signature `fn init as`");
+		help("`init` runs before the entry function, without arguments or results");
+		abort_compilation();
 	}
 }
 

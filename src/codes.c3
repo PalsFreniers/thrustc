@@ -113,6 +113,11 @@ enum Code : ushort (String id)
 	NO_TYPE                { "E0807" },
 	LATE_TYPE              { "E0808" },
 	DIVISION_BY_ZERO       { "E0809" },
+	// Program and targets: doc/pages/*/errors/program.md
+	NO_ENTRY               { "E0901" },
+	ENTRY_SIGNATURE        { "E0902" },
+	INIT_SIGNATURE         { "E0903" },
+	LINUX_ONLY             { "E0904" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
@@ -130,7 +135,7 @@ fn Code? find_code(String id)
 }
 
 // The pages of the documentation that explain the codes, one per category, in order.
-const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time" };
+const String[] CATEGORY_PAGES = { "preprocessor", "syntax", "names", "stack", "memory", "enums", "operators", "compile-time", "program" };
 const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/preprocessor.md"),
 	(String)$embed("../doc/pages/en/errors/syntax.md"),
@@ -140,6 +145,7 @@ const String[] EXPLANATIONS = {
 	(String)$embed("../doc/pages/en/errors/enums.md"),
 	(String)$embed("../doc/pages/en/errors/operators.md"),
 	(String)$embed("../doc/pages/en/errors/compile-time.md"),
+	(String)$embed("../doc/pages/en/errors/program.md"),
 };
 
 <*

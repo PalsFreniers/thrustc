@@ -1,6 +1,6 @@
 # Syntaxe et blocs
 
-Les erreurs de structure du code : blocs, branches, boucles et signatures, voir [Syntaxe](syntax), [Contrôle de flux](control-flow) et [Définitions](definitions).
+Les erreurs de structure du code : blocs, branches, boucles et signatures, voir [Syntaxe](syntax), [Contrôle de flux](control-flow) et [Macros, constantes et fonctions](definitions).
 
 ## E0201: bloc ou définition non fermé
 
