@@ -23,6 +23,7 @@ struct Options
 	List{String} defines;
 	List{String} include_paths;
 	List{String} link_args;
+	Package*     package;   // The dependencies of a project, for `addin "<dependency>/<file>"`.
 }
 
 struct Cli

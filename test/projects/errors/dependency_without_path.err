@@ -1,0 +1,6 @@
+[ERROR E1104] $ROOT/project.thrt:1:12 => the dependency `shapes` has no `path`
+    1 | dependency shapes end
+      |            ^~~~~~
+[HELP] give the directory of its project, for example `path "../shapes"`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

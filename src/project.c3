@@ -22,6 +22,33 @@ struct Build
 	List{String} links;
 }
 
+<*
+ `dependency <name> path "<directory>" end`: another project, whose library the files of this one reach
+ with `addin "<name>/<file>"`.
+*>
+struct DependencyBlock
+{
+	Token* name;
+	Token* path;
+}
+
+struct Dependency
+{
+	String   name;
+	Package* package;
+}
+
+<*
+ The files of a project, or of the library of one of its dependencies: where `addin` looks for them.
+*>
+struct Package
+{
+	bool             is_dependency;
+	String           root;          // The root file of the library of a dependency.
+	String[]         search_paths;  // Its `include`, the directory of its root file, the standard library.
+	List{Dependency} dependencies;  // Its own only: those of a dependency are not seen by the project.
+}
+
 struct Project
 {
 	String      root;
@@ -30,9 +57,10 @@ struct Project
 	String      version;
 	Build       common;
 	List{Build} builds;
+	List{DependencyBlock} dependencies;
 }
 
-const String[] PROJECT_BLOCKS = { "project", "executable", "static_library", "shared_library" };
+const String[] PROJECT_BLOCKS = { "project", "executable", "static_library", "shared_library", "dependency" };
 const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "define", "include", "link", "platform", "output" };
 
 <*
@@ -95,12 +123,49 @@ fn void Project.block(&self, Parser* parser, Token* token)
 			self.settings(parser, token, &build, false);
 			if (!build.main.len && !self.common.main.len) project_error(name, PROJECT_TARGET, string::tformat("the target `%s` has no root file", name.text), "name it with `main`, for example `main \"src/main.thrt\"`");
 			self.builds.push(build);
+		case "dependency":
+			self.dependency(parser, token);
 		default:
 			report(token, PROJECT_BLOCK, "`%s` is not a block of a project", token.text);
 			suggest(token.text, PROJECT_BLOCKS);
-			help("a project has a `project` block and targets: `executable`, `static_library` and `shared_library`");
+			help("a project has a `project` block, targets (`executable`, `static_library` and `shared_library`) and `dependency` blocks");
 			abort_compilation();
 	}
+}
+
+fn void Project.dependency(&self, Parser* parser, Token* keyword)
+{
+	Token* name = project_value(parser, keyword, WORD, "a name, the first folder of its files in `addin`");
+	foreach (&other : self.dependencies)
+	{
+		if (other.name.text != name.text) continue;
+		report(name, PROJECT_DEPENDENCY, "the dependency `%s` is already declared", name.text);
+		note(other.name.loc, "first declared here");
+		help("declare every dependency once");
+		abort_compilation();
+	}
+	DependencyBlock block = { .name = name };
+	while (true)
+	{
+		Token*? next = parser.next();
+		if (catch next)
+		{
+			report(keyword, UNCLOSED_BLOCK, "the `dependency` block is never closed");
+			help("close it with `end`, every block ends with one");
+			abort_compilation();
+		}
+		Token* word = next;
+		if (word.kind == KEYWORD && word.keyword == END) break;
+		if (word.text != "path")
+		{
+			report(word, PROJECT_SETTING, "`%s` is not a setting of a dependency", word.text);
+			help("a dependency is found with `path \"<directory>\"`, the directory of its project");
+			abort_compilation();
+		}
+		block.path = project_value(parser, word, STR, "a string, the directory of the project of the dependency");
+	}
+	if (!block.path) project_error(name, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `path`", name.text), "give the directory of its project, for example `path \"../shapes\"`");
+	self.dependencies.push(block);
 }
 
 fn void project_error(Token* token, Code code, String message, String advice) @noreturn
@@ -218,6 +283,7 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 	// The directory of the root file, then the standard library.
 	options.include_paths.push(self.main(build).path_tdirname()!!);
 	options.include_paths.push_all(library);
+	options.package = self.package(global, library);
 	String profile = release ? "release" : "debug";
 	String directory = string::tformat("%s/build/%s", self.root, profile);
 	(void)path::mkdir(directory, true);
@@ -376,4 +442,70 @@ fn int create_project(String command, Options* options, String[] args)
 	}
 	if (!options.silent) io::printfn("[INFO] Created the %s `%s` in %s", library ? "library" : "executable", name, directory);
 	return 0;
+}
+
+<*
+ The package of the project: its dependencies, and theirs, read once each.
+*>
+fn Package* Project.package(&self, Options* options, String[] library)
+{
+	Package* package = mem::tnew(Package);
+	List{String} loading;
+	loading.tinit();
+	loading.push(canonical_path(self.root));
+	HashMap{String, Package*} known;
+	known.tinit();
+	self.add_dependencies(package, options, library, &loading, &known);
+	return package;
+}
+
+fn void Project.add_dependencies(&self, Package* package, Options* options, String[] library, List{String}* loading, HashMap{String, Package*}* known)
+{
+	foreach (&block : self.dependencies)
+	{
+		String directory = canonical_path(self.path(block.path.str));
+		if (loading.contains(directory))
+		{
+			report(block.name, PROJECT_DEPENDENCY, "the dependency `%s` depends on the project that uses it", block.name.text);
+			help("two projects cannot use each other: move what they share to a third one");
+			abort_compilation();
+		}
+		Package* found = known.get(directory) ?? null;
+		if (!found)
+		{
+			found = load_dependency(block, directory, options, library, loading, known);
+			known.set(directory, found);
+		}
+		package.dependencies.push({ block.name.text, found });
+	}
+}
+
+fn Package* load_dependency(DependencyBlock* block, String directory, Options* options, String[] library, List{String}* loading, HashMap{String, Package*}* known)
+{
+	String file = string::tformat("%s/%s", directory, PROJECT_FILE);
+	if (!file::is_file(file)) project_error(block.path, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `%s` in `%s`", block.name.text, PROJECT_FILE, block.path.str), "give the directory of a project, which `thrust new lib <name>` creates");
+	Project project = read_project(file, options);
+	// Reading it forgot the text of the project that uses it, which its errors quote.
+	sources.set(block.name.loc.file, read_source(block.name.loc.file));
+	List{String} libraries;
+	libraries.tinit();
+	foreach (&build : project.builds) if (build.kind != "executable") libraries.push(build.name.text);
+	if (libraries.len() != 1)
+	{
+		report(block.name, PROJECT_DEPENDENCY, "the dependency `%s` has %s", block.name.text, libraries.len() ? string::tformat("several libraries: %s", quoted_list(libraries.array_view())) : "no library");
+		help("a dependency is a project with one `static_library` or `shared_library`, whose files `addin \"%s/<file>\"` reaches", block.name.text);
+		abort_compilation();
+	}
+	Build* build = project.find(libraries[0]);
+	Package* package = mem::tnew(Package, { .is_dependency = true, .root = project.main(build) });
+	List{String} paths;
+	paths.tinit();
+	foreach (part : (Build*[2]){ &project.common, build }) foreach (include : part.includes) paths.push(project.path(include));
+	paths.push(package.root.path_tdirname()!!);
+	paths.push_all(library);
+	package.search_paths = paths.array_view();
+	loading.push(directory);
+	project.add_dependencies(package, options, library, loading, known);
+	(void)loading.pop();
+	return package;
 }

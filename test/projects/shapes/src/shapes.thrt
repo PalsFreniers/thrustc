@@ -1,0 +1,6 @@
+addin "math/square" // A file of its own dependency.
+addin "twice"       // A file of its `include`.
+
+namespace shapes
+  fn area int w int h -> int as w h * twice::of end
+end

@@ -43,3 +43,18 @@ Name the root file:
 ```thrust
 executable demo main "main.thrt" end
 ```
+
+## E1104: wrong dependency
+
+A dependency names the directory of another project with `path`, once, and that project has one library, `static_library` or `shared_library`: `addin "<dependency>/<file>"` looks in the directory of its root file. Two projects cannot depend on each other.
+
+```thrust
+dependency shapes end
+executable demo main "main.thrt" end
+```
+
+Give the directory of its project, such as `path "../shapes"`, or remove it:
+
+```thrust
+executable demo main "main.thrt" end
+```

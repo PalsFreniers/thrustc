@@ -1,0 +1,2 @@
+dependency me path "." end
+executable app main "src/main.thrt" end

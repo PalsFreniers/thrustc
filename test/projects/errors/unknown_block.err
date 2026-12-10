@@ -2,6 +2,6 @@
     1 | executabel demo main "m.thrt" end
       | ^~~~~~~~~~
 [HELP] did you mean `executable`?
-[HELP] a project has a `project` block and targets: `executable`, `static_library` and `shared_library`
+[HELP] a project has a `project` block, targets (`executable`, `static_library` and `shared_library`) and `dependency` blocks
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1101`.

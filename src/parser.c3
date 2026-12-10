@@ -121,6 +121,7 @@ struct Parser
 	List{Stream*}           streams;
 	HashMap{String, bool}   defines;
 	HashMap{String, bool}   multiple;
+	HashMap{String, Package*} packages; // The dependency that each file comes from, by its path.
 	Pending                 pending;
 	Evaluation*             evaluation;
 	List{sz}                blocks;
@@ -173,6 +174,7 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	parser.locals.init(tmem);
 	parser.defines.init(tmem);
 	parser.multiple.init(tmem);
+	parser.packages.init(tmem);
 	parser.generics.init(tmem);
 	reset_types();
 	reset_diagnostics(options.error_limit);

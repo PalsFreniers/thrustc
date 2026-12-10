@@ -1,0 +1,6 @@
+[ERROR E1104] $ROOT/project.thrt:1:12 => the dependency `demo` has no library
+    1 | dependency demo path "../../uses" end
+      |            ^~~~
+[HELP] a dependency is a project with one `static_library` or `shared_library`, whose files `addin "demo/<file>"` reaches
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

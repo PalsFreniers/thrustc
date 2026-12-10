@@ -1,0 +1,6 @@
+[ERROR E1104] $ROOT/project.thrt:1:22 => the dependency `gone` has no `project.thrt` in `nowhere`
+    1 | dependency gone path "nowhere" end
+      |                      ^~~~~~~~~
+[HELP] give the directory of a project, which `thrust new lib <name>` creates
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

@@ -36,6 +36,7 @@ end
 | `executable <name> … end` | An executable. |
 | `static_library <name> … end` | A static library, as `-static`. |
 | `shared_library <name> … end` | A shared library, as `-shared`. |
+| `dependency <name> path "<directory>" end` | Another project, see [Dependencies](projects#dependencies). |
 
 ## Settings
 
@@ -53,6 +54,16 @@ end
 | `version "<version>"` | The version of the project, in the `project` block only. |
 
 A target takes the settings of the `project` block, then its own: the lists (`define`, `include`, `link`) add up, the others replace them.
+
+## Dependencies
+
+```thrust
+dependency shapes path "../shapes" end
+```
+
+makes the library of another project reachable: the project in `../shapes` has one `static_library` or `shared_library`, and `addin "shapes/circle"` reads `circle.thrt` in the directory of its root file. `addin "shapes"` alone reads its root file. The files of `shapes` are compiled with the program, with the `include` of its library; the other settings are those of the project that builds.
+
+Each project sees its own dependencies only: when `shapes` depends on `math`, the files of `shapes` reach `math`, but the project must declare `math` too to use it.
 
 ## Commands
 

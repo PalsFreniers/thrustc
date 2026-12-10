@@ -980,14 +980,54 @@ fn void Parser.external(&self, Token* keyword)
 	self.declare(self.qualified(name.text), { .kind = FUNCTION, .token = name, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
 }
 
+<*
+ Where `addin` looks for `name`: the directory of a dependency of the project of the file that includes
+ it, the directory of that file for a path starting with `.`, else the search paths of that project.
+ `file` is the path to look for in them; `owner` is the dependency that the file found belongs to.
+*>
+fn String[] Parser.directories(&self, Token* name, String* file, Package** owner)
+{
+	Package* package = self.packages.get(name.loc.file) ?? self.options.package;
+	*owner = package;
+	*file = string::tformat("%s%s", name.str, FILE_EXT);
+	if (name.str.starts_with(".")) return one_directory(name.loc.file.path_tdirname()!!);
+	if (!package) return self.search_paths;
+	String first = name.str;
+	String rest;
+	if (try slash = name.str.index_of_char('/'))
+	{
+		first = name.str[:slash];
+		rest = name.str[slash + 1..];
+	}
+	foreach (dependency : package.dependencies)
+	{
+		if (dependency.name != first) continue;
+		*owner = dependency.package;
+		// `addin "shapes"` is the root file of the library.
+		*file = rest.len ? string::tformat("%s%s", rest, FILE_EXT) : dependency.package.root.file_tbasename()!!;
+		return one_directory(dependency.package.root.path_tdirname()!!);
+	}
+	return package.is_dependency ? package.search_paths : self.search_paths;
+}
+
+// In temporary memory: a literal would not outlive the call.
+fn String[] one_directory(String directory)
+{
+	String[] directories = mem::talloc_array(String, 1);
+	directories[0] = directory;
+	return directories;
+}
+
 fn String? Parser.locate(&self, Token* name)
 {
-	String file = string::tformat("%s%s", name.str, FILE_EXT);
-	String[] directories = name.str.starts_with(".") ? { name.loc.file.path_tdirname()!! } : self.search_paths;
-	foreach (directory : directories)
+	String file;
+	Package* owner;
+	foreach (directory : self.directories(name, &file, &owner))
 	{
 		String candidate = (String)path::tnew(string::tformat("%s/%s", directory, file))!!;
-		if (file::is_file(candidate)) return candidate;
+		if (!file::is_file(candidate)) continue;
+		if (owner && !self.packages.has_key(candidate)) self.packages.set(candidate, owner);
+		return candidate;
 	}
 	return MISSING~;
 }
@@ -1001,9 +1041,11 @@ fn void Parser.include(&self, Token* keyword)
 	if (catch found)
 	{
 		report(name, INCLUDE_NOT_FOUND, "file `%s%s` not found", name.str, FILE_EXT);
-		String[] directories = name.str.starts_with(".") ? { name.loc.file.path_tdirname()!! } : self.search_paths;
+		String file;
+		Package* owner;
+		String[] directories = self.directories(name, &file, &owner);
 		note({}, "searched in: %s", string::tjoin(directories, ", "));
-		help("a path that starts with `.` is relative to the file that includes it, the others are searched in the directories given with `-I`, then in the standard library");
+		help("a path that starts with `.` is relative to the file that includes it, one that starts with the name of a dependency of the project is in its library, the others are searched in the directories given with `-I`, then in the standard library");
 		abort_compilation();
 	}
 	String canonical = canonical_path(found);

@@ -36,6 +36,7 @@ end
 | `executable <nom> … end` | Un exécutable. |
 | `static_library <nom> … end` | Une bibliothèque statique, comme `-static`. |
 | `shared_library <nom> … end` | Une bibliothèque partagée, comme `-shared`. |
+| `dependency <nom> path "<dossier>" end` | Un autre projet, voir [Dépendances](projects#dependencies). |
 
 ## Réglages
 
@@ -53,6 +54,16 @@ end
 | `version "<version>"` | La version du projet, dans le bloc `project` seulement. |
 
 Une cible prend les réglages du bloc `project`, puis les siens : les listes (`define`, `include`, `link`) s'ajoutent, les autres les remplacent.
+
+## Dépendances
+
+```thrust
+dependency shapes path "../shapes" end
+```
+
+rend accessible la bibliothèque d'un autre projet : le projet de `../shapes` a une `static_library` ou une `shared_library`, et `addin "shapes/circle"` lit `circle.thrt` dans le dossier de son fichier racine. `addin "shapes"` seul lit son fichier racine. Les fichiers de `shapes` sont compilés avec le programme, avec les `include` de sa bibliothèque ; les autres réglages sont ceux du projet qui construit.
+
+Chaque projet ne voit que ses propres dépendances : quand `shapes` dépend de `math`, les fichiers de `shapes` atteignent `math`, mais le projet doit aussi déclarer `math` pour l'utiliser.
 
 ## Commandes
 

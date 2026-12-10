@@ -43,3 +43,18 @@ Nommez le fichier racine :
 ```thrust
 executable demo main "main.thrt" end
 ```
+
+## E1104: mauvaise dépendance
+
+Une dépendance nomme le dossier d'un autre projet avec `path`, une seule fois, et ce projet a une bibliothèque, `static_library` ou `shared_library` : `addin "<dépendance>/<fichier>"` cherche dans le dossier de son fichier racine. Deux projets ne peuvent pas dépendre l'un de l'autre.
+
+```thrust
+dependency shapes end
+executable demo main "main.thrt" end
+```
+
+Donnez le dossier de son projet, comme `path "../shapes"`, ou retirez-la :
+
+```thrust
+executable demo main "main.thrt" end
+```

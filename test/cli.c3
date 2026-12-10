@@ -92,7 +92,9 @@ fn void errors_of_project_files() @test
 		Run run = thrust({ "build", "-s" }, directory);
 		test::eq(run.code, 1);
 		String root = (String)path::tnew(directory)!!.absolute(tmem)!!;
-		expect_err({ .err = run.err.treplace(root, "$ROOT") }, string::tformat("%s/%s.err", errors, name));
+		String repository = (String)path::tcwd()!!;
+		String err = run.err.treplace(root, "$ROOT").treplace(repository, "$REPO").treplace(env::tget_var("HOME") ?? "$HOME", "$HOME");
+		expect_err({ .err = err }, string::tformat("%s/%s.err", errors, name));
 	}
 }
 
@@ -138,4 +140,13 @@ fn void new_starts_a_git_repository() @test
 	test::eq(thrust({ "new", "-s", "tracked" }, root).code, 0);
 	test::@check(file::is_dir(string::tformat("%s/tracked/.git", root)), "git init");
 	path::rmtree(path::tnew(root)!!)!!;
+}
+
+fn void projects_use_the_libraries_of_their_dependencies() @test
+{
+	// `uses` reaches `shapes`, which reaches `math`, its own dependency, and a directory of its `include`.
+	Run run = thrust({ "run", "-s" }, string::tformat("%s/uses", PROJECTS));
+	test::eq(run.err, "");
+	test::eq(run.out, "24\n36\n");
+	test::eq(thrust({ "clean", "-s" }, string::tformat("%s/uses", PROJECTS)).code, 0);
 }

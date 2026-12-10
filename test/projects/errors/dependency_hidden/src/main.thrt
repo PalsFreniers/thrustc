@@ -1,0 +1,2 @@
+addin "math/square"
+fn main -> int as 0 end

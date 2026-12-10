@@ -1,0 +1,5 @@
+addin "math"
+
+namespace circle
+  fn around int r -> int as r math::three * square::of end
+end

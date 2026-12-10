@@ -1,0 +1,7 @@
+[ERROR E0308] $ROOT/src/main.thrt:1:7 => file `math/square.thrt` not found
+    1 | addin "math/square"
+      |       ^~~~~~~~~~~~~
+[NOTE] searched in: $ROOT/src, $REPO/build/lib, /usr/lib/thrust
+[HELP] a path that starts with `.` is relative to the file that includes it, one that starts with the name of a dependency of the project is in its library, the others are searched in the directories given with `-I`, then in the standard library
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0308`.
