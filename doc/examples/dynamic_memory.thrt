@@ -1,0 +1,29 @@
+addin "io"
+addin "mem"
+
+struct Point int x int y end
+
+fn main -> int as
+  // One value on the heap, freed when its block ends.
+  mem::new[Point] let ptr Point p in
+    defer p mem::free[Point] end
+    3 p .Point.x 4 p .Point.y
+    p.x p.y + print
+  end
+  // Elements on the heap.
+  5 mem::array[int] let array int squares in
+    defer squares mem::free_array[int] end
+    0 during dup 5 < go
+      let int i in i i * at squares i end . i 1 + end
+    end _
+    at squares 4 end , print
+  end
+  // An arena frees all of its values at once.
+  mem::arena::create let ptr mem::Arena pool in
+    defer pool mem::arena::release end
+    pool 1000 mem::arena::array[Point] let array Point points in
+      points.len @int print
+    end
+  end
+  0
+end

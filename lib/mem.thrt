@@ -1,0 +1,282 @@
+// Dynamic memory: a heap of blocks and arenas, on pages asked to the system with mmap.
+// Every allocation is aligned on 16 bytes and gives null when the system refuses memory.
+
+#if OS "linux" !=
+#error "the library `mem` needs Linux: it asks the system for pages with mmap"
+#end
+
+namespace mem
+  #if ARCH "x64" =
+  private const SYS_MMAP 9 end
+  private const SYS_MUNMAP 11 end
+  #elif ARCH "x86" =
+  private const SYS_MMAP 192 end // mmap2, the offset is always 0
+  private const SYS_MUNMAP 91 end
+  #else
+  private const SYS_MMAP 222 end
+  private const SYS_MUNMAP 215 end
+  #end
+
+  private const PAGE 4096 end
+  private const CHUNK 1048576 end // The heap grows by chunks of 1 MiB.
+  private const LARGE 262144 end  // A larger block has a mapping of its own.
+  private const HEADER 16 end     // The bytes of a block before its memory.
+
+  // A block of the heap: the bytes it holds, a multiple of 16, and the next free block.
+  // The bit 0 of `size` marks a block with a mapping of its own.
+  private struct Block uint size ptr Block next end
+
+  // Its `next` is the first free block; the free blocks are kept in the order of their addresses.
+  private alloc Block free_blocks end
+
+  // `size` bytes of new pages, null when the system refuses them.
+  private fn map uint size -> ptr as
+    0 -1 34 3 size 0 SYS_MMAP call6 // private and anonymous pages, read and write
+    let int result in
+      if result -4096 > result 0 < & go null else result @ptr end
+    end
+  end
+
+  private fn unmap ptr address uint size as size address SYS_MUNMAP call2 _ end
+
+  private fn round uint size uint unit -> uint as size unit 1 - + unit 1 - ~ & end
+
+  // Copies `bytes` bytes from `source` to `target`, which do not overlap.
+  fn copy ptr source ptr target uint bytes as
+    0 @uint during dup bytes < go
+      let uint i in
+        source i + ,8 target i + .8
+        i 1 +
+      end
+    end _
+  end
+
+  // Fills `bytes` bytes at `target` with zeros.
+  fn zero ptr target uint bytes as
+    0 @uint during dup bytes < go
+      let uint i in
+        0 @uint8 target i + .8
+        i 1 +
+      end
+    end _
+  end
+
+  private fn too_small ptr Block block uint need -> bool as
+    if block null = go false else block.size need < end
+  end
+
+  private fn before ptr Block block ptr Block other -> bool as
+    if block null = go false else block other < end
+  end
+
+  // Takes the first free block that holds `need` bytes, split when the rest makes a block.
+  private fn take uint need -> ptr as
+    free_blocks during dup ,Block.next need too_small go ,Block.next end
+    let ptr Block previous in
+      previous.next let ptr Block block in
+        if block null = go null ret end
+        if block.size need - HEADER 16 + >= go
+          block @ptr need HEADER + + @ptr(Block) let ptr Block rest in
+            block.size need - HEADER - rest .Block.size
+            block.next rest .Block.next
+            rest previous .Block.next
+            need block .Block.size
+          end
+        else
+          block.next previous .Block.next
+        end
+        block @ptr HEADER +
+      end
+    end
+  end
+
+  // Merges `block` with the free block that follows it in memory.
+  private fn merge ptr Block block as
+    block.next let ptr Block next in
+      if next null != go
+        if block @ptr HEADER + block.size + next @ptr = go
+          block.size HEADER + next.size + block .Block.size
+          next.next block .Block.next
+        end
+      end
+    end
+  end
+
+  // Puts a block back with the free ones, merged with its neighbours.
+  private fn insert ptr Block block as
+    free_blocks during dup ,Block.next block before go ,Block.next end
+    let ptr Block previous in
+      previous.next block .Block.next
+      block previous .Block.next
+      block merge
+      if previous free_blocks != go previous merge end
+    end
+  end
+
+  // A block with a mapping of its own, for the large sizes.
+  private fn large uint need -> ptr as
+    need HEADER + PAGE round let uint total in
+      total map let ptr base in
+        if base null = go null ret end
+        total HEADER - 1 | base @ptr(Block) .Block.size
+        base HEADER +
+      end
+    end
+  end
+
+  // `size` bytes on the heap, not initialised; null when the system refuses memory.
+  fn allocate uint size -> ptr as
+    size 16 round 16 [+] let uint need in
+      if need LARGE > go need large ret end
+      need take let ptr found in
+        if found null != go found ret end
+      end
+      CHUNK map let ptr chunk in
+        if chunk null = go null ret end
+        CHUNK HEADER - chunk @ptr(Block) .Block.size
+        chunk @ptr(Block) insert
+      end
+      need take
+    end
+  end
+
+  // Gives back the memory of `allocate`, `resize`, `new` or `array`; null is ignored.
+  fn release ptr address as
+    if address null = go ret end
+    address HEADER - @ptr(Block) let ptr Block block in
+      if block.size 1 & 0 != go
+        block @ptr block.size 1 @uint ~ & HEADER + unmap
+      else
+        block insert
+      end
+    end
+  end
+
+  // The memory of `address` with `size` bytes, moved when it grows: the bytes it held are kept.
+  // Null when the system refuses memory, and `address` is then still valid.
+  fn resize ptr address uint size -> ptr as
+    if address null = go size allocate ret end
+    address HEADER - @ptr(Block) ,Block.size 1 @uint ~ & let uint capacity in
+      if size capacity <= go address ret end
+      size allocate let ptr moved in
+        if moved null = go null ret end
+        address moved capacity copy
+        address release
+        moved
+      end
+    end
+  end
+
+  // A `T` on the heap, filled with zeros; null when the system refuses memory.
+  fn new[T] -> ptr T as
+    sizeof T allocate let ptr address in
+      if address null != go address sizeof T zero end
+      address
+    end
+  end
+
+  // `count` elements on the heap, filled with zeros; an empty view when the system refuses memory.
+  fn array[T] uint count -> array T as
+    if count -1 @uint sizeof T / > go 0 @uint null ret end
+    count sizeof T * let uint bytes in
+      bytes allocate let ptr address in
+        if address null = go 0 @uint null ret end
+        address bytes zero
+        count address
+      end
+    end
+  end
+
+  fn free[T] ptr T value as value release end
+
+  fn free_array[T] array T values as values.data release end
+
+  // The header of the pages of an arena.
+  private struct Region ptr Region previous uint size uint used end
+
+  // An arena hands out the memory of its regions one after the other, and frees it all at once.
+  struct Arena ptr Region last end
+
+
+  private const REGION 32 end           // The bytes of a region before its memory.
+  private const REGION_SIZE 65536 end   // The smallest region.
+
+  namespace arena
+    // A new arena, without memory yet; null when the system refuses memory.
+    fn create -> ptr Arena as mem::new[Arena] end
+
+    // `size` bytes of `pool`, not initialised; null when the system refuses memory.
+    fn allocate ptr Arena pool uint size -> ptr as
+      size 16 round let uint need in
+        pool.last let ptr Region region in
+          if region null != go
+            if region.used need + region.size <= go
+              region @ptr REGION + region.used +
+              region.used need + region .Region.used
+              ret
+            end
+          end
+        end
+        need REGION + REGION_SIZE [+] PAGE round let uint total in
+          total map let ptr base in
+            if base null = go null ret end
+            base @ptr(Region) let ptr Region region in
+              pool.last region .Region.previous
+              total REGION - region .Region.size
+              need region .Region.used
+              region pool .Arena.last
+              region @ptr REGION +
+            end
+          end
+        end
+      end
+    end
+
+    // A `T` of `pool`, filled with zeros; null when the system refuses memory.
+    fn new[T] ptr Arena pool -> ptr T as
+      pool sizeof T allocate let ptr address in
+        if address null != go address sizeof T zero end
+        address
+      end
+    end
+
+    // `count` elements of `pool`, filled with zeros; an empty view when the system refuses memory.
+    fn array[T] ptr Arena pool uint count -> array T as
+      if count -1 @uint sizeof T / > go 0 @uint null ret end
+      count sizeof T * let uint bytes in
+        pool bytes allocate let ptr address in
+          if address null = go 0 @uint null ret end
+          address bytes zero
+          count address
+        end
+      end
+    end
+
+    // Frees the memory of `pool` but its first region, which it uses again.
+    fn clear ptr Arena pool as
+      pool.last during dup null != go
+        let ptr Region region in
+          if region.previous null = go
+            0 @uint region .Region.used
+            region pool .Arena.last
+            null @ptr(Region)
+          else
+            region.previous
+            region @ptr region.size REGION + unmap
+          end
+        end
+      end _
+    end
+
+    // Frees the memory of `pool` and `pool` itself.
+    fn release ptr Arena pool as
+      pool.last during dup null != go
+        let ptr Region region in
+          region.previous
+          region @ptr region.size REGION + unmap
+        end
+      end _
+      pool mem::free[Arena]
+    end
+  end
+end

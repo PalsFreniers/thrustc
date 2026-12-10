@@ -1,0 +1,81 @@
+addin "std"
+addin "mem"
+
+struct Point int x int y end
+
+const COUNT 200 end
+alloc ptr blocks COUNT end
+
+fn size_of int i -> uint as i 37 * 500 % 1 + @uint end
+
+// Fills the block `i` with the byte `i`.
+fn fill int i as
+  at blocks i end , let ptr block in
+    0 @uint during dup i size_of < go
+      let uint k in i @uint8 block k + .8 k 1 + end
+    end _
+  end
+end
+
+// Whether the block `i` still holds the byte `i` everywhere.
+fn intact int i -> bool as
+  at blocks i end , let ptr block in
+    true 0 @uint during dup i size_of < go
+      let bool ok uint k in ok block k + ,8 i @uint8 = & k 1 + end
+    end _
+  end
+end
+
+alias fn int end as Action
+
+fn each_block int start int step Action action as
+  start during dup COUNT < go
+    dup action funcall
+    step +
+  end _
+end
+
+fn allocate_block int i as i size_of mem::allocate at blocks i end . i fill end
+fn release_block int i as at blocks i end , mem::release end
+
+fn main -> int as
+  // The first block of the heap, to see the free blocks merge again.
+  1 mem::allocate let ptr first in first mem::release
+    0 1 addrof allocate_block @Action each_block
+    0 2 addrof release_block @Action each_block
+    0 2 addrof allocate_block @Action each_block
+    true 0 during dup COUNT < go let bool ok int i in ok i intact & i 1 + end end _ @int dump
+    0 1 addrof release_block @Action each_block
+    // Every block is free again and merged: the heap starts over at its first block.
+    200000 mem::allocate let ptr again in again first = @int dump again mem::release end
+  end
+  // Growing keeps the bytes.
+  0 mem::allocate 0 during dup 2000 < go
+    let ptr grown int i in
+      grown i 1 + @uint mem::resize let ptr bigger in i @uint8 bigger i + .8 bigger end
+      i 1 +
+    end
+  end _
+  let ptr bigger in
+    true 0 during dup 2000 < go let bool ok int i in ok bigger i + ,8 i @uint8 = & i 1 + end end _ @int dump
+    bigger mem::release
+  end
+  // A large block has a mapping of its own.
+  1000000 mem::array[Point] let array Point points in
+    points.len @int dump
+    5 at points 999999 end .Point.y
+    at points 999999 end ,Point.y dump
+    points mem::free_array[Point]
+  end
+  // An arena: many small values, then one large, then it starts over.
+  mem::arena::create let ptr mem::Arena pool in
+    0 during dup 10000 < go
+      let int i in i pool mem::arena::new[Point] .Point.x i 1 + end
+    end _
+    pool 200000 mem::arena::allocate null != @int dump
+    pool mem::arena::clear
+    pool mem::arena::new[Point] ,Point.x dump
+    pool mem::arena::release
+  end
+  0
+end

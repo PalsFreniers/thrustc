@@ -24,7 +24,7 @@ Lancer depuis la racine du projet (les tests utilisent des chemins relatifs).
 - support.c3 : helpers `parse_text`, `ir_of`, `build_and_run`, `execute`, `default_options`.
   Chemin d'include des tests : test/programs/lib.
 - programs.c3 : test/programs/<nom>.thrt est compilé, exécuté, et sa sortie comparée à <nom>.out.
-  Les autres targets linux passent par qemu-* quand il est installé, sinon le test est sauté sans bruit.
+  Les autres targets linux passent par qemu-* quand il est installé, sinon le test est sauté sans bruit. qemu-user (paquet Debian, mode utilisateur, pas qemu-system) est installé depuis le 2026-12-10 : les 5 cibles tournent.
 - diagnostics.c3 : test/errors/<nom>.thrt et .err (stderr exact, exit 1). Le binaire de test
   se relance lui-même via THRUST_DIAGNOSE=<source> (fail() fait exit). Autres variables :
   THRUST_TARGET, THRUST_DEFINES, THRUST_UNSAFE. Limite d'expansion à 20 dans ces tests.

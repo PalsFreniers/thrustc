@@ -261,3 +261,8 @@ fn void export_and_internal_pragmas_shape_the_library_symbols() @test
 	Run hidden = execute({ compiler, string::tformat("%s/library/hidden.c", PROGRAMS), archive, "-o", string::tformat("%s/hidden", BUILD) });
 	test::@check(hidden.code != 0, "an internal function cannot be linked");
 }
+
+fn void dynamic_memory_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("dynamic_memory", target);
+}
