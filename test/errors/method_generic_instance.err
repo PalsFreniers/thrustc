@@ -1,0 +1,15 @@
+[ERROR E0406] test/errors/method_generic_instance.thrt:3:62 => function `Box[Pair]:double` must end with `int int` on the stack but ends with `int int int`
+    3 | fn Box[T]:double Box[T] self -> T as self.value self.value + end
+      |                                                              ^~~
+[NOTE] test/errors/method_generic_instance.thrt:9:11 => instantiated from `:double`
+[NOTE] test/errors/method_generic_instance.thrt:3:4 => found `int` here
+[NOTE] test/errors/method_generic_instance.thrt:3:4 => found `int` here
+[NOTE] test/errors/method_generic_instance.thrt:3:60 => found `int` here
+[HELP] leave exactly the results on the stack before `end` or `ret`, drop the other values with `_`
+[ERROR E0301] test/errors/method_generic_instance.thrt:4:49 => unknown word `unknown`
+    4 | fn Box[T]:broken Box[T] self -> T as self.value unknown end
+      |                                                 ^~~~~~~
+[NOTE] test/errors/method_generic_instance.thrt:10:10 => instantiated from `:broken`
+aborting due to 2 previous errors
+Some of these have detailed explanations: E0301, E0406.
+For more information about one of them, try `thrust --explain E0301`.

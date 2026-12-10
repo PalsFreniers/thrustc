@@ -43,6 +43,7 @@ enum OpKind : char (String label)
 	CALL          { "call" },
 	DEFER         { "defer" },
 	DEFER_END     { "end of defer" },
+	METHOD        { "method" },
 }
 
 struct Variable
@@ -116,12 +117,14 @@ struct Op
 	Step[]    steps;
 	long[]    indices;
 	Symbol*[] bound;
+	String    space;     // The namespace of a method call, for the private methods.
 }
 
 struct Program
 {
 	List{Op}        ops;
 	List{Function*} functions;
+	List{Method}    methods;
 	List{Variable}  globals;
 	List{Constant}  constants;
 	List{Operator}  operators;

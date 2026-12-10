@@ -153,3 +153,42 @@ fn main -> int as
   0
 end
 ```
+
+## E0411: unknown method
+
+`:name` calls a method of the type on top of the stack, which has none of that name.
+
+```thrust
+struct Point int x int y end
+alloc Point p end
+fn main -> int as p , :norm end
+```
+
+Declare the method of the type:
+
+```thrust
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+fn main -> int as p , :norm end
+```
+
+## E0412: receiver of the wrong kind
+
+A method takes its receiver as a value or as a pointer, and the top of the stack must be the same: the compiler does not read or store it for the call.
+
+```thrust
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+fn main -> int as p :norm end
+```
+
+Read the value with `,`, or declare the receiver `ptr Point`:
+
+```thrust
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+fn main -> int as p , :norm end
+```

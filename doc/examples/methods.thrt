@@ -1,0 +1,40 @@
+addin "io"
+addin "mem"
+
+struct Point int x int y end
+
+// The receiver is the last parameter: a copy here, a pointer below.
+fn Point:norm Point self -> int as self.x self.x * self.y self.y * + end
+fn Point:scale int k ptr Point self as
+  self.x k * self .Point.x
+  self.y k * self .Point.y
+end
+
+// A list of any type, which grows on the heap.
+struct List[T] ptr T items uint len uint capacity end
+
+fn List[T]:push T value ptr List[T] self as
+  if self.len self.capacity = go
+    self.capacity 2 * 4 [+] let uint capacity in
+      self.items capacity sizeof T * mem::resize @ptr(T) self .List[T].items
+      capacity self .List[T].capacity
+    end
+  end
+  value self.items self.len + .
+  self.len 1 + self .List[T].len
+end
+
+fn List[T]:get uint i ptr List[T] self -> T as self.items i + , end
+
+alloc Point p end
+alloc List[int] squares end
+
+fn main -> int as
+  1 p .Point.x 2 p .Point.y
+  3 p :scale
+  p , :norm print
+  0 during dup 10 < go dup dup * squares :push 1 + end _
+  9 @uint squares :get print
+  squares.items mem::release
+  0
+end

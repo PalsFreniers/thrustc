@@ -153,3 +153,42 @@ fn main -> int as
   0
 end
 ```
+
+## E0411: méthode inconnue
+
+`:nom` appelle une méthode du type au sommet de la pile, qui n'en a aucune de ce nom.
+
+```thrust
+struct Point int x int y end
+alloc Point p end
+fn main -> int as p , :norm end
+```
+
+Déclarez la méthode du type :
+
+```thrust
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+fn main -> int as p , :norm end
+```
+
+## E0412: receveur de la mauvaise sorte
+
+Une méthode prend son receveur par valeur ou par pointeur, et le sommet de la pile doit être pareil : le compilateur ne le lit ni ne le range pour l'appel.
+
+```thrust
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+fn main -> int as p :norm end
+```
+
+Lisez la valeur avec `,`, ou déclarez le receveur `ptr Point` :
+
+```thrust
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+fn main -> int as p , :norm end
+```

@@ -116,3 +116,11 @@ Puis : --lsp.
 - `defer <mots> end` : à la sortie du bloc où il est écrit (if/during/let/fonction, aussi par `ret`), ordre inverse ; pile neutre (erreur sinon).
 - Lib standard : sources dans `lib/` (racine), copiée vers `build/lib/` ; recherche : -I, puis `<dossier du binaire>/lib`, puis /usr/lib/thrust/, puis ~/.local/lib/thrust/.
 - Étapes : D1 defer, D2 emplacement lib, D3 mem.
+
+## Chantier méthodes (décisions 2026-12-10)
+- Déclaration `fn Point:norm ptr Point self -> int as … end` : fonction normale, receveur = paramètre explicite au nom libre.
+- Appel `:norm` résolu d'après le type du receveur sur la pile (à la traduction, comme les opérateurs) ; `Point:norm` = appel direct.
+- Receveur `ptr Point` ou `Point` au choix de la méthode, correspondance stricte : struct à plat vers `ptr` = erreur, `ptr` vers copie = erreur.
+- Méthodes des structs génériques (`fn List[T]:push`) dans cette étape.
+- Receveur = DERNIER paramètre (au sommet de la pile) : `fn Point:scale int k ptr Point self`, appel `3 p :scale`.
+- Instanciation des méthodes génériques à la traduction (type du receveur connu seulement là) : le parseur reste vivant pour la traduction.

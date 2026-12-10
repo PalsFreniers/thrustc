@@ -1,0 +1,6 @@
+[ERROR E0316] test/errors/method_without_receiver.thrt:2:19 => the last parameter of a method of `Point` must be its receiver, a `Point` or a `ptr Point`
+    2 | fn Point:norm int k -> int as k end
+      |                   ^
+[HELP] `:norm` finds the method by the type on top of the stack: end the parameters with `Point self` or `ptr Point self`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0316`.

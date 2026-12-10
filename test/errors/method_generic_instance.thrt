@@ -1,0 +1,12 @@
+struct Pair int a int b end
+struct Box[T] T value end
+fn Box[T]:double Box[T] self -> T as self.value self.value + end
+fn Box[T]:broken Box[T] self -> T as self.value unknown end
+alloc Box[Pair] pairs end
+alloc Box[int] ints end
+
+fn main -> int as
+  pairs , :double _ _
+  ints , :broken _
+  0
+end

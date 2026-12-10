@@ -828,7 +828,7 @@ fn Token* Parser.function_name(&self, Token* keyword, bool generic = false)
 	self.top_level(keyword);
 	Token* name = self.expect(keyword, WORD, "function name");
 	// The type parameters of a generic function are checked by `generic_function`.
-	if (generic && name.text.contains("[")) return name;
+	if (generic && (name.text.contains("[") || @ok(method_colon(name.text)))) return name;
 	foreach (c : name.text)
 	{
 		if (c.is_alnum() || c == '_') continue;
@@ -850,6 +850,7 @@ fn void Parser.function(&self, Token* keyword)
 {
 	Pending pending = self.take_pending();
 	Token* name = self.function_name(keyword, true);
+	if (try colon = method_colon(name.text)) return self.method(keyword, name, colon, &pending);
 	if (name.text.contains("["))
 	{
 		// An instance has no name of its own to export.
@@ -929,7 +930,7 @@ fn void Parser.addrof(&self, Token* keyword)
 {
 	Token* name = self.expect(keyword, WORD, "parameter name");
 	if (self.member(name, name.text, true)) return;
-	if (try function = self.generic_use(name))
+	if (try function = self.generic_use(name) ?? self.method_use(name))
 	{
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function, .type = function_type_of(&function.signature) });
 		return;

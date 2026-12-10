@@ -17,7 +17,7 @@ struct Generic
 	Pending      pending;
 	int          limit;       // The expansion limit of its file, for the instances compiled after it.
 	Names        names;       // The namespaces and the `use` of its declaration, for its instances.
-	String       full;        // Its name with its namespaces, `io::max`.
+	String       full;        // Its name with its namespaces, `io::max`, or `List:push` for a method.
 }
 
 struct Instance
@@ -31,13 +31,14 @@ struct Instance
 
 <*
  `fn name[T]`, `struct Name[T]` or `union Name[T]`: the parameters and the words up to the matching `end`.
+ For `fn List[T]:push`, `name` is `List[T]`, `owner` the generic struct and `method` the name of the method.
 *>
-fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* pending)
+fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* pending, String method = "", Symbol* owner = null)
 {
 	sz open = name.text.index_of_char('[')!!;
 	Token* base = self.renamed(name, name.text[:open]);
 	base.loc.len = (int)open;
-	self.check_new(base);
+	if (!method.len) self.check_new(base);
 	Generic* generic = mem::tnew(Generic, { .keyword = keyword, .name = base, .pending = *pending, .limit = self.expansion_limit });
 	String list = name.text[open + 1..];
 	if (!list.ends_with("]") || list.len == 1) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
@@ -106,7 +107,7 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 	}
 	DString header;
 	header.tinit();
-	header.appendf("%s %s", keyword.text, name.text);
+	header.appendf(method.len ? "%s %s:%s" : "%s %s", keyword.text, name.text, method);
 	if (keyword.keyword == FUNCTION)
 	{
 		if (!found) fail(base, SIGNATURE_SYNTAX, "the generic function `%s` has no `as` between its signature and its body", base.text);
@@ -118,7 +119,21 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 		generic.body = 0;
 	}
 	SymbolKind kind = keyword.keyword == FUNCTION ? GENERIC : GENERIC_TYPE;
-	Symbol* symbol = self.declare(self.qualified(base.text), { .kind = kind, .token = base, .text = header.str_view(), .deprecated = pending.deprecated });
+	String key = self.qualified(base.text);
+	if (method.len)
+	{
+		key = string::tformat("%s:%s", owner.name, method);
+		self.new_method(base, key);
+		sz count = self.generics.get(owner.name)!!.parameters.len();
+		if (generic.parameters.len() != count)
+		{
+			report(name, TYPE_ARGUMENT_COUNT, "the methods of `%s` take its %d type parameter%s but %d %s given", owner.name, count, count == 1 ? "" : "s", generic.parameters.len(), generic.parameters.len() == 1 ? "is" : "are");
+			note(owner.token.loc, "`%s` is declared here", owner.name);
+			help("name the type parameters of the struct, in order: they are bound to the types of the instance");
+			abort_compilation();
+		}
+	}
+	Symbol* symbol = self.declare(key, { .kind = kind, .token = base, .text = header.str_view(), .deprecated = pending.deprecated });
 	generic.names = self.save_names();
 	generic.full = symbol.name;
 	self.generics.set(symbol.name, generic);
@@ -366,6 +381,9 @@ fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name
 	}
 	self.leave_generic();
 	self.unbind(mark);
+	Symbol* instance = self.symbols.get_ref(name)!!;
+	instance.origin = generic;
+	instance.arguments = arguments;
 }
 
 <*

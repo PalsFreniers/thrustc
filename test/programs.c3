@@ -266,3 +266,5 @@ fn void dynamic_memory_on_every_linux() @test
 {
 	foreach (target : LINUX_TARGETS) expect_output("dynamic_memory", target);
 }
+
+fn void methods() @test => expect_output("methods");

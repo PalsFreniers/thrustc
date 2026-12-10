@@ -1,0 +1,59 @@
+addin "std"
+addin "mem"
+
+struct Point int x int y end
+enum uint8 Color RED GREEN end
+
+fn Point:norm Point self -> int as self.x self.x * self.y self.y * + end
+fn Point:scale int k ptr Point self as self.x k * self .Point.x self.y k * self .Point.y end
+fn Color:code Color self -> int as self @int 10 + end
+fn int:twice int self -> int as self 2 * end
+
+namespace geo
+  struct Box int side end
+  private fn Box:inner Box self -> int as self.side 1 + end
+  fn Box:area Box self -> int as self :inner dup * end
+end
+
+struct List[T] ptr T items uint len uint capacity end
+
+fn List[T]:push T value ptr List[T] self as
+  if self.len self.capacity = go
+    self.capacity 2 * 4 [+] let uint capacity in
+      self.items capacity sizeof T * mem::resize @ptr(T) self .List[T].items
+      capacity self .List[T].capacity
+    end
+  end
+  value self.items self.len + .
+  self.len 1 + self .List[T].len
+end
+
+fn List[T]:get uint i ptr List[T] self -> T as self.items i + , end
+
+// A method of a generic type using another one, on an instance of a struct.
+fn List[A]:last ptr List[A] self -> A as self.len 1 - self :get end
+
+alloc Point p end
+alloc List[int] numbers end
+alloc List[Point] points end
+alloc geo::Box box end
+
+fn main -> int as
+  4 p .Point.x 3 p .Point.y
+  p , :norm dump
+  2 p :scale
+  p ,Point.x dump
+  p , Point:norm dump
+  Color::GREEN :code dump
+  21 :twice dump
+  2 box .geo::Box.side box , :area dump
+  0 during dup 10 < go dup dup * numbers :push 1 + end _
+  numbers.len @int dump
+  7 @uint numbers :get dump
+  5 @uint numbers List[int]:get dump
+  numbers :last dump
+  1 2 points :push 3 4 points :push
+  points :last :norm dump
+  addrof Point:norm _
+  0
+end

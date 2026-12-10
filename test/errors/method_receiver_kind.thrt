@@ -1,0 +1,5 @@
+struct Point int x int y end
+fn Point:norm Point self -> int as self.x self.y + end
+alloc Point p end
+
+fn main -> int as p :norm end

@@ -235,3 +235,38 @@ Declare it inside the namespace:
 namespace geo const ZERO 0 end end
 fn main -> int as geo::ZERO end
 ```
+
+## E0315: method of something else than a type
+
+A method is declared on a type, written before `:`; `fn List[T]:push` needs a generic struct or union.
+
+```thrust
+const LIMIT 10 end
+fn LIMIT:twice int self -> int as self 2 * end
+fn main -> int as 0 end
+```
+
+Name a type:
+
+```thrust
+fn int:twice int self -> int as self 2 * end
+fn main -> int as 3 int:twice end
+```
+
+## E0316: method without its receiver
+
+The last parameter of a method of `Point` is its receiver, a `Point` or a `ptr Point`: `:name` finds the method from it, on top of the stack.
+
+```thrust
+struct Point int x int y end
+fn Point:norm int k -> int as k end
+fn main -> int as 0 end
+```
+
+End the parameters with the receiver:
+
+```thrust
+struct Point int x int y end
+fn Point:norm int k Point self -> int as self.x k * end
+fn main -> int as 0 end
+```

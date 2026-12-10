@@ -274,8 +274,10 @@ fn String generate(Program* program, Options* options, Target* target)
 	unit.nodes.push("");
 	DString functions;
 	functions.init(tmem);
-	foreach (function : program.functions)
+	// The methods of generic structs add functions while the program is lowered.
+	for (sz i = 0; i < program.functions.len(); i++)
 	{
+		Function* function = program.functions[i];
 		if (function.external)
 		{
 			unit.append_declaration(&functions, function);

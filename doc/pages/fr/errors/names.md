@@ -235,3 +235,38 @@ Déclarez-la dans l'espace :
 namespace geo const ZERO 0 end end
 fn main -> int as geo::ZERO end
 ```
+
+## E0315: méthode d'autre chose qu'un type
+
+Une méthode se déclare sur un type, écrit avant `:` ; `fn List[T]:push` veut une struct ou une union générique.
+
+```thrust
+const LIMIT 10 end
+fn LIMIT:twice int self -> int as self 2 * end
+fn main -> int as 0 end
+```
+
+Nommez un type :
+
+```thrust
+fn int:twice int self -> int as self 2 * end
+fn main -> int as 3 int:twice end
+```
+
+## E0316: méthode sans receveur
+
+Le dernier paramètre d'une méthode de `Point` est son receveur, un `Point` ou un `ptr Point` : `:nom` trouve la méthode d'après lui, au sommet de la pile.
+
+```thrust
+struct Point int x int y end
+fn Point:norm int k -> int as k end
+fn main -> int as 0 end
+```
+
+Terminez les paramètres par le receveur :
+
+```thrust
+struct Point int x int y end
+fn Point:norm int k Point self -> int as self.x k * end
+fn main -> int as 0 end
+```

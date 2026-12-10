@@ -220,3 +220,7 @@ fn void recovery_closes_the_namespace() @test => expect_diagnostic("namespace_re
 fn void deferred_code_leaves_the_stack_empty() @test => expect_diagnostic("defer_stack");
 fn void deferred_code_starts_from_an_empty_stack() @test => expect_diagnostic("defer_underflow");
 fn void deferred_code_cannot_return() @test => expect_diagnostic("defer_ret");
+fn void receivers_are_not_converted() @test => expect_diagnostic("method_receiver_kind");
+fn void unknown_methods_are_suggested() @test => expect_diagnostic("method_unknown");
+fn void methods_end_with_their_receiver() @test => expect_diagnostic("method_without_receiver");
+fn void methods_of_generic_types_are_checked_for_each_instance() @test => expect_diagnostic("method_generic_instance");

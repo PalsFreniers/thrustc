@@ -60,6 +60,8 @@ enum Code : ushort (String id)
 	PRIVATE_NAME           { "E0312" },
 	AMBIGUOUS_NAME         { "E0313" },
 	QUALIFIED_NAME         { "E0314" },
+	METHOD_TYPE            { "E0315" },
+	METHOD_RECEIVER        { "E0316" },
 	// Stack and types: doc/pages/*/errors/stack.md
 	NOT_ENOUGH_VALUES      { "E0401" },
 	OPERAND_TYPES          { "E0402" },
@@ -71,6 +73,8 @@ enum Code : ushort (String id)
 	BINDING_TYPE           { "E0408" },
 	FLOAT_AS_INTEGER       { "E0409" },
 	DEFER_STACK            { "E0410" },
+	UNKNOWN_METHOD         { "E0411" },
+	RECEIVER_KIND          { "E0412" },
 	// Memory and aggregates: doc/pages/*/errors/memory.md
 	ALLOC_SIZE             { "E0501" },
 	RECURSIVE_TYPE         { "E0502" },

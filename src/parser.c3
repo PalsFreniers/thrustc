@@ -96,6 +96,8 @@ struct Symbol
 	bool           parameter;  // A type parameter of a generic, bound to a type for an instance.
 	String         space;      // The namespace where it is declared, empty for the global names.
 	bool           is_private; // Seen only in `space`.
+	Generic*       origin;     // The generic struct or union of an instance, with its types.
+	Symbol*[]      arguments;
 }
 
 struct Shadow
@@ -157,10 +159,12 @@ fn Program parse_file(String path, Options* options, Target* target)
 
 fn Program parse_source(String path, String source, Options* options, Target* target)
 {
-	Parser parser = {
+	// It outlives the parse: the methods of generic structs are instantiated while the program is lowered.
+	Parser* parser = mem::tnew(Parser, {
 		.options = options, .target = target, .search_paths = options.include_paths.array_view(),
 		.expansion_limit = options.expansion_limit, .bits = target.bits, .bytes = target.bits / 8,
-	};
+	});
+	method_parser = parser;
 	parser.program.word = target.bits / 8;
 	parser.program.entry = options.entry;
 	parser.program.path = path;
@@ -451,7 +455,8 @@ fn void Parser.word(&self, Token* token)
 		}
 		return;
 	}
-	if (try function = self.generic_use(token))
+	if (token.text.len > 1 && token.text[0] == ':' && token.text[1] != ':') return self.method_call(token);
+	if (try function = self.generic_use(token) ?? self.method_use(token))
 	{
 		self.emit(CALL, token, function: function);
 		return;

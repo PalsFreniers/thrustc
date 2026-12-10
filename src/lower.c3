@@ -212,6 +212,7 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 			stack.clear();
 			deferring++;
 		case DEFER_END:     self.end_defer(op);
+		case METHOD:        self.call_method(op);
 		default:            break;
 	}
 }
