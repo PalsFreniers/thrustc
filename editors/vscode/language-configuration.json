@@ -1,0 +1,14 @@
+{
+  "comments": { "lineComment": "//", "blockComment": ["/*", "*/"] },
+  "brackets": [["(", ")"]],
+  "autoClosingPairs": [
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] },
+    { "open": "/*", "close": " */", "notIn": ["string"] }
+  ],
+  "surroundingPairs": [["\"", "\""], ["'", "'"], ["(", ")"]],
+  "wordPattern": "[^\\s.:]+",
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(else|elif)\\b|(^|\\s)(if|during|define|alloc|fn|const|struct|union|enum|operator|at|extern|static_assert|let|peek)(\\s(?!.*(^|\\s)end(\\s|$)).*)?$",
+    "decreaseIndentPattern": "^\\s*(end|else|elif)(\\s|$)"
+  }
+}

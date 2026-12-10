@@ -1,0 +1,32 @@
+{
+  "name": "thrust",
+  "scopeName": "source.thrust",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "name": "constant.character.thrust", "match": "(?<=^|\\s)'(\\\\.|[^'\\\\])'(?=\\s|$)" },
+    { "name": "meta.preprocessor.thrust", "match": "^\\s*#(if|elif|ifdef|elifdef|ifndef|elifndef|else|end|error|warning|pragma)\\b" },
+    { "name": "keyword.control.thrust", "match": "(?<=^|\\s)(if|elif|else|go|during|end|ret)(?=\\s|$)" },
+    { "name": "storage.type.thrust", "match": "(?<=^|\\s)(fn|define|alloc|const|struct|union|enum|type|alias|extern|operator|strict|let|peek|in|as|at|addin)(?=\\s|$)" },
+    { "name": "keyword.operator.thrust", "match": "(?<=^|\\s)(sizeof|alignof|offsetof|offset|reset|static_assert|istype|funcall|addrof|->)(?=\\s|$)" },
+    { "name": "constant.language.thrust", "match": "(?<=^|\\s)(true|false|null)(?=\\s|$)" },
+    { "name": "support.type.thrust", "match": "(?<=^|\\s)(int|uint|ptr|bool|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float32|float64|str|any)(?=\\s|$)" },
+    { "name": "support.type.thrust", "match": "(?<=^|\\s)@\\S+" },
+    { "name": "constant.numeric.thrust", "match": "(?<=^|\\s)[-+]?(0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|0[dD][0-9]+|[0-9]+(\\.[0-9]+)?([eE][-+]?[0-9]+)?|inf|nan)(?=\\s|$)" },
+    { "name": "variable.other.enummember.thrust", "match": "\\b[A-Za-z_]\\w*::[A-Za-z_]\\w*\\b" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.thrust", "match": "(?<=^|\\s)//.*$" },
+        { "name": "comment.block.thrust", "begin": "(?<=^|\\s)/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.thrust",
+      "begin": "\"",
+      "end": "\"C?",
+      "patterns": [{ "name": "constant.character.escape.thrust", "match": "\\\\." }]
+    }
+  }
+}

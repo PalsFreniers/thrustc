@@ -1,0 +1,49 @@
+{
+  "name": "thrust",
+  "displayName": "thrust",
+  "description": "thrust language: syntax highlighting and the language server of the compiler",
+  "version": "0.1.0",
+  "publisher": "thrust",
+  "license": "SEE LICENSE IN README.md",
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [{
+      "id": "thrust",
+      "aliases": ["thrust"],
+      "extensions": [".thrt"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "thrust",
+      "scopeName": "source.thrust",
+      "path": "./syntaxes/thrust.tmLanguage.json"
+    }],
+    "configuration": {
+      "title": "thrust",
+      "properties": {
+        "thrust.path": {
+          "type": "string",
+          "default": "thrust",
+          "description": "The thrust compiler, which runs the language server."
+        },
+        "thrust.arguments": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Options given after `--lsp`, for example [\"-I\", \"lib\", \"--target\", \"linux-x64\"]."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.0"
+  }
+}

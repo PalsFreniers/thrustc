@@ -4,6 +4,7 @@
 thrust [OPTIONS] -c [COMPILE OPTIONS] <file> [PROGRAM ARGUMENTS]
 thrust --target-list
 thrust --explain <code>
+thrust [OPTIONS] --lsp [-e <entry>] [--target <target>] [--unsafe-arrays]
 thrust help
 ```
 
@@ -20,6 +21,7 @@ The options of `-c` come **before** the file: everything after the file is given
 | `--target-list` | Prints the available targets. |
 | `--error-limit <n>` | Stops after `n` errors (default 20), `0` for no limit. |
 | `--explain <code>` | Prints the explanation of an error or a warning, such as `E0101`. |
+| `--lsp` | Runs the language server, see [Language server](cli#language-server). |
 
 ## Compile options
 
@@ -62,6 +64,69 @@ For more information about this error, try `thrust --explain E0404`.
 - Colors are used when the output is a terminal and the variable `NO_COLOR` is not set: red errors, yellow warnings, cyan notes and green helps.
 
 The codes are explained in [Errors](errors), and by `thrust --explain <code>`.
+
+## Language server
+
+`thrust --lsp` is a language server: an editor starts it and talks to it on its standard input and output, with the Language Server Protocol. It offers:
+
+- **diagnostics**: at every change, the server compiles the program from the text of the editor, saved or not, without building it, and shows the errors and warnings of each file with their codes. A file without `main` can be a part of a program: the missing `main` is not reported for it;
+- **go to definition**, for every name: functions, macros, constants, types, bindings, members, enumerators;
+- **hover**: the declaration of the name as the compiler sees it, with its stack effect, value, type or size, and the comment right above the declaration, see [Syntax](syntax#comments);
+- **completion**: the names visible at the cursor, the keywords and the intrinsics, the members after `name.` and the enumerators after `Enum::`.
+
+The global options, and `-e`, `--target` and `--unsafe-arrays` of `-c`, written after `--lsp`, apply to the compilations of the server: `thrust --lsp -I lib --target linux-x64`.
+
+The directory `editors` of the repository holds what the editors need.
+
+### Vim
+
+`editors/vim` is a plugin for `.thrt` files: highlighting, indentation of the blocks, `//` and `/* */` comments for `gq` and comment plugins, and `%` between a block word, its `elif`/`else` and its `end` with matchit. It has no language client. In the `.vimrc`:
+
+```vim
+set runtimepath+=/path/to/thrust/editors/vim
+packadd! matchit
+filetype plugin indent on
+syntax on
+```
+
+### Neovim
+
+The Vim plugin works in Neovim too. Neovim 0.11 starts the server with:
+
+```lua
+vim.lsp.config('thrust', { cmd = { 'thrust', '--lsp' }, filetypes = { 'thrust' }, root_markers = { '.git' } })
+vim.lsp.enable('thrust')
+```
+
+### Helix
+
+Helix has no grammar for thrust, so there is no highlighting. In `languages.toml`:
+
+```toml
+[language-server.thrust]
+command = "thrust"
+args = ["--lsp"]
+
+[[language]]
+name = "thrust"
+scope = "source.thrust"
+file-types = ["thrt"]
+roots = []
+comment-token = "//"
+block-comment-tokens = { start = "/*", end = "*/" }
+language-servers = ["thrust"]
+```
+
+### Visual Studio Code
+
+`editors/vscode` is an extension with highlighting and the language client. The settings `thrust.path` and `thrust.arguments` give the compiler and the options after `--lsp`. To build it and install it:
+
+```sh
+cd editors/vscode
+npm install
+npm run package
+code --install-extension thrust-0.1.0.vsix
+```
 
 ## Targets
 
