@@ -1,6 +1,6 @@
-[ERROR E1104] $ROOT/project.thrt:1:12 => the dependency `shapes` has no `path`
+[ERROR E1104] $ROOT/project.thrt:1:12 => the dependency `shapes` has no `path` and no `git`
     1 | dependency shapes end
       |            ^~~~~~
-[HELP] give the directory of its project, for example `path "../shapes"`
+[HELP] give the directory of its project, for example `path "../shapes"`, or the url of its repository, `git "https://…"`
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1104`.

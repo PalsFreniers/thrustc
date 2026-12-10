@@ -46,7 +46,7 @@ executable demo main "main.thrt" end
 
 ## E1104: mauvaise dépendance
 
-Une dépendance nomme le dossier d'un autre projet avec `path`, une seule fois, et ce projet a une bibliothèque, `static_library` ou `shared_library` : `addin "<dépendance>/<fichier>"` cherche dans le dossier de son fichier racine. Deux projets ne peuvent pas dépendre l'un de l'autre.
+Une dépendance nomme le dossier d'un autre projet avec `path`, ou son dépôt git avec `git` et au plus un `tag`, une `branch` ou un `commit`, une seule fois, et ce projet a une bibliothèque, `static_library` ou `shared_library` : `addin "<dépendance>/<fichier>"` cherche dans le dossier de son fichier racine. Deux projets ne peuvent pas dépendre l'un de l'autre, et deux dépendances git de même nom viennent d'une url, à une révision. Le dépôt doit pouvoir être cloné, et avoir la révision.
 
 ```thrust
 dependency shapes end

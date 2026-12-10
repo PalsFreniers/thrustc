@@ -77,6 +77,8 @@ fn void usage()
 		"    run [--release] [-s] [target] [-- ARGS]\n"
 		"                                     Build the executable of the project and run it\n"
 		"    clean [-s]                       Remove the build directory of the project\n"
+		"    update [-s] [dependency]         Check out the git dependencies again, or one of them,\n"
+		"                                     and write their commits to project.lock\n"
 		"    new [lib|exe] [--no-git] [-s] <name>\n"
 		"                                     Create a project in the new directory <name>\n"
 		"    init [lib|exe] [--no-git] [-s]   Create a project in the current directory\n"
@@ -275,7 +277,7 @@ fn int command_line(String[] args)
 	String[] library = library_paths(executable_path(args[0]) ?? "", home);
 	String[] rest = cli.args[cli.pos..];
 	if (rest.len && (rest[0] == "new" || rest[0] == "init")) return create_project(rest[0], &options, rest[1..]);
-	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || (rest[0] == "run" && !names_a_file(rest[1..]))))
+	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || rest[0] == "update" || (rest[0] == "run" && !names_a_file(rest[1..]))))
 	{
 		return project_command(rest[0], &options, library, rest[1..]);
 	}

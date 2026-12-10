@@ -6,6 +6,7 @@ thrust [OPTIONS] run [OPTIONS DE COMPILATION] <fichier> [ARGUMENTS DU PROGRAMME]
 thrust [OPTIONS] build [--release] [-s] [cible]
 thrust [OPTIONS] run [--release] [-s] [cible] [-- ARGUMENTS DU PROGRAMME]
 thrust clean [-s]
+thrust update [-s] [dépendance]
 thrust new [lib|exe] [--no-git] [-s] <nom>
 thrust init [lib|exe] [--no-git] [-s]
 thrust --target-list
@@ -14,7 +15,7 @@ thrust [OPTIONS] --lsp [-e <entrée>] [--target <cible>] [--unsafe-arrays]
 thrust help
 ```
 
-`compile` compile le fichier, et `run` lance aussi le programme une fois construit, comme `compile -r`. `-c` est un autre nom de `compile`. `build`, `run` sans fichier et `clean` travaillent sur un projet, que `new` et `init` créent, voir [Projets](projects). Les options de compilation viennent **avant** le fichier : tout ce qui suit le fichier est donné au programme quand il est lancé.
+`compile` compile le fichier, et `run` lance aussi le programme une fois construit, comme `compile -r`. `-c` est un autre nom de `compile`. `build`, `run` sans fichier, `clean` et `update` travaillent sur un projet, que `new` et `init` créent, voir [Projets](projects). Les options de compilation viennent **avant** le fichier : tout ce qui suit le fichier est donné au programme quand il est lancé.
 
 ## Options globales
 

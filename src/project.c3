@@ -23,13 +23,16 @@ struct Build
 }
 
 <*
- `dependency <name> path "<directory>" end`: another project, whose library the files of this one reach
- with `addin "<name>/<file>"`.
+ `dependency <name> path "<directory>" end` or `dependency <name> git "<url>" tag "<tag>" end`: another
+ project, whose library the files of this one reach with `addin "<name>/<file>"`.
 *>
 struct DependencyBlock
 {
 	Token* name;
 	Token* path;
+	Token* git;
+	Token* kind;      // `tag`, `branch` or `commit`; none for the default branch.
+	Token* revision;
 }
 
 struct Dependency
@@ -85,9 +88,7 @@ fn String? find_project()
 *>
 fn Project read_project(String file, Options* options)
 {
-	Parser* parser = new_parser(file, options, find_target(host_target_name()));
-	parser.push_file(file, read_source(file));
-	recovery = null;
+	Parser* parser = project_parser(file, options);
 	Project project = { .root = file.path_tdirname()!!, .file = file };
 	while (try token = parser.next()) project.block(parser, token);
 	if (!project.builds.len())
@@ -97,6 +98,34 @@ fn Project read_project(String file, Options* options)
 		abort_compilation();
 	}
 	return project;
+}
+
+<*
+ A parser of `file` for the host, which keeps the text of the files read before: their errors quote it.
+*>
+fn Parser* project_parser(String file, Options* options)
+{
+	HashMap{String, String} before = sources;
+	Parser* parser = new_parser(file, options, find_target(host_target_name()));
+	before.@each(; String name, String text) { sources.set(name, text); };
+	parser.push_file(file, read_source(file));
+	recovery = null;
+	return parser;
+}
+
+<*
+ The next word of the block `opener`, or null at its `end`.
+*>
+fn Token* block_word(Parser* parser, Token* opener)
+{
+	Token*? next = parser.next();
+	if (catch next)
+	{
+		report(opener, UNCLOSED_BLOCK, "the `%s` block is never closed", opener.text);
+		help("close it with `end`, every block ends with one");
+		abort_compilation();
+	}
+	return next.kind == KEYWORD && next.keyword == END ? null : next;
 }
 
 fn void Project.block(&self, Parser* parser, Token* token)
@@ -145,26 +174,27 @@ fn void Project.dependency(&self, Parser* parser, Token* keyword)
 		abort_compilation();
 	}
 	DependencyBlock block = { .name = name };
-	while (true)
+	while (Token* word = block_word(parser, keyword))
 	{
-		Token*? next = parser.next();
-		if (catch next)
+		switch (word.text)
 		{
-			report(keyword, UNCLOSED_BLOCK, "the `dependency` block is never closed");
-			help("close it with `end`, every block ends with one");
-			abort_compilation();
+			case "path": block.path = project_value(parser, word, STR, "a string, the directory of the project of the dependency");
+			case "git":  block.git = project_value(parser, word, STR, "a string, the url of the git repository of the dependency");
+			case "tag":
+			case "branch":
+			case "commit":
+				if (block.kind) project_error(word, PROJECT_SETTING, string::tformat("the dependency `%s` already has a `%s`", name.text, block.kind.text), "give one of `tag`, `branch` and `commit`, or none for the default branch");
+				block.kind = word;
+				block.revision = project_value(parser, word, STR, string::tformat("a string, the %s to check out", word.text));
+			default:
+				report(word, PROJECT_SETTING, "`%s` is not a setting of a dependency", word.text);
+				help("a dependency is found with `path \"<directory>\"`, the directory of its project, or with `git \"<url>\"` and one of `tag`, `branch` and `commit`");
+				abort_compilation();
 		}
-		Token* word = next;
-		if (word.kind == KEYWORD && word.keyword == END) break;
-		if (word.text != "path")
-		{
-			report(word, PROJECT_SETTING, "`%s` is not a setting of a dependency", word.text);
-			help("a dependency is found with `path \"<directory>\"`, the directory of its project");
-			abort_compilation();
-		}
-		block.path = project_value(parser, word, STR, "a string, the directory of the project of the dependency");
 	}
-	if (!block.path) project_error(name, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `path`", name.text), "give the directory of its project, for example `path \"../shapes\"`");
+	if (!block.path && !block.git) project_error(name, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `path` and no `git`", name.text), "give the directory of its project, for example `path \"../shapes\"`, or the url of its repository, `git \"https://…\"`");
+	if (block.path && block.git) project_error(block.git, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has both a `path` and a `git`", name.text), "keep one: `path` for a project on this disk, `git` for a repository");
+	if (block.kind && !block.git) project_error(block.kind, PROJECT_DEPENDENCY, string::tformat("`%s` belongs to a git dependency", block.kind.text), "give the url of its repository with `git`, or remove it");
 	self.dependencies.push(block);
 }
 
@@ -190,17 +220,8 @@ fn Token* project_value(Parser* parser, Token* setting, TokenKind kind, String w
 *>
 fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, bool common)
 {
-	while (true)
+	while (Token* word = block_word(parser, opener))
 	{
-		Token*? next = parser.next();
-		if (catch next)
-		{
-			report(opener, UNCLOSED_BLOCK, "the `%s` block is never closed", opener.text);
-			help("close it with `end`, every block ends with one");
-			abort_compilation();
-		}
-		Token* word = next;
-		if (word.kind == KEYWORD && word.keyword == END) return;
 		switch (word.text)
 		{
 			case "version":
@@ -304,8 +325,8 @@ fn int Project.compile(&self, Build* build, Options* global, String[] library, b
 }
 
 <*
- `thrust build [--release] [-s] [target]`, `thrust run [--release] [-s] [target] [-- args]` and
- `thrust clean [-s]`, for the project of the current directory.
+ `thrust build [--release] [-s] [target]`, `thrust run [--release] [-s] [target] [-- args]`,
+ `thrust clean [-s]` and `thrust update [-s] [dependency]`, for the project of the current directory.
 *>
 fn int project_command(String command, Options* options, String[] library, String[] args)
 {
@@ -338,6 +359,9 @@ fn int project_command(String command, Options* options, String[] library, Strin
 			if (!file::is_dir(directory)) return 0;
 			if (!options.silent) io::printfn("[INFO] Removing %s", directory);
 			path::rmtree(path::tnew(directory)!!)!!;
+			return 0;
+		case "update":
+			project.package(options, library, name.len ? name : "*");
 			return 0;
 		case "build":
 			if (name.len) return project.compile(project.named(name), options, library, release, {});
@@ -444,49 +468,205 @@ fn int create_project(String command, Options* options, String[] args)
 	return 0;
 }
 
+const String LOCK_FILE = "project.lock";
+
 <*
- The package of the project: its dependencies, and theirs, read once each.
+ A block of `project.lock`: the commit a git dependency was checked out at, and what it was asked for.
 *>
-fn Package* Project.package(&self, Options* options, String[] library)
+struct Locked
 {
+	String name;
+	String url;
+	String kind;     // `tag` or `branch`, or empty for a commit and the default branch.
+	String revision;
+	String commit;
+}
+
+fn bool Locked.matches(&self, DependencyBlock* block)
+{
+	if (self.url != block.git.str) return false;
+	if (!block.kind || block.kind.text == "commit") return !self.kind.len && (!block.kind || self.commit.starts_with(block.revision.str));
+	return self.kind == block.kind.text && self.revision == block.revision.str;
+}
+
+<*
+ The dependencies of a project and of its dependencies, each read once; the git ones are cloned in
+ `build/deps` of the project, at the commits of its `project.lock`.
+*>
+struct Resolver
+{
+	Options*                          options;
+	String[]                          library;
+	String                            root;
+	List{String}                      loading;
+	HashMap{String, Package*}         known;
+	HashMap{String, DependencyBlock*} fetched;
+	HashMap{String, Locked}           locked;
+	List{Locked}                      lock;
+	String                            update;  // The dependency `thrust update` re-resolves, `*` for all.
+}
+
+<*
+ The package of the project: its dependencies, and theirs. `update` is the git dependency to check out
+ again, `*` for all of them.
+*>
+fn Package* Project.package(&self, Options* options, String[] library, String update = "")
+{
+	Resolver resolver = { .options = options, .library = library, .root = canonical_path(self.root), .update = update };
+	resolver.loading.tinit();
+	resolver.known.tinit();
+	resolver.fetched.tinit();
+	resolver.lock.tinit();
+	resolver.loading.push(resolver.root);
+	String lock = self.path(LOCK_FILE);
+	resolver.locked = read_lock(lock, options);
 	Package* package = mem::tnew(Package);
-	List{String} loading;
-	loading.tinit();
-	loading.push(canonical_path(self.root));
-	HashMap{String, Package*} known;
-	known.tinit();
-	self.add_dependencies(package, options, library, &loading, &known);
+	self.add_dependencies(package, &resolver);
+	if (update.len && update != "*" && !resolver.fetched.has_key(update)) die("the project has no git dependency `%s`", update);
+	DString text;
+	text.tinit();
+	text.append("// Written by thrust: the commits of the git dependencies. Keep it with the project, `thrust update` changes it.\n");
+	// shortcut: urls are written without escapes, a `"` in one breaks the file; escape them if that happens.
+	foreach (&entry : resolver.lock)
+	{
+		text.appendf("\nlocked %s\n  git \"%s\"\n", entry.name, entry.url);
+		if (entry.kind.len) text.appendf("  %s \"%s\"\n", entry.kind, entry.revision);
+		text.appendf("  commit \"%s\"\nend\n", entry.commit);
+	}
+	String old = (String)file::load_temp(lock) ?? "";
+	if ((resolver.lock.len() || old.len) && old != text.str_view()) file::save(lock, (char[])text.str_view())!!;
 	return package;
 }
 
-fn void Project.add_dependencies(&self, Package* package, Options* options, String[] library, List{String}* loading, HashMap{String, Package*}* known)
+fn HashMap{String, Locked} read_lock(String file, Options* options)
+{
+	HashMap{String, Locked} entries;
+	entries.tinit();
+	if (!file::is_file(file)) return entries;
+	Parser* parser = project_parser(file, options);
+	while (try token = parser.next())
+	{
+		if (token.text != "locked") project_error(token, PROJECT_BLOCK, string::tformat("`%s` is not a block of `%s`", token.text, LOCK_FILE), string::tformat("thrust writes `%s`: remove it and build again", LOCK_FILE));
+		Locked entry = { .name = project_value(parser, token, WORD, "a name, the name of the dependency").text };
+		while (Token* word = block_word(parser, token))
+		{
+			String value = project_value(parser, word, STR, "a string").str;
+			switch (word.text)
+			{
+				case "git":    entry.url = value;
+				case "commit": entry.commit = value;
+				case "tag":
+				case "branch":
+					entry.kind = word.text;
+					entry.revision = value;
+				default: project_error(word, PROJECT_SETTING, string::tformat("`%s` is not a setting of `%s`", word.text, LOCK_FILE), string::tformat("thrust writes `%s`: remove it and build again", LOCK_FILE));
+			}
+		}
+		entries.set(entry.name, entry);
+	}
+	return entries;
+}
+
+fn void Project.add_dependencies(&self, Package* package, Resolver* resolver)
 {
 	foreach (&block : self.dependencies)
 	{
-		String directory = canonical_path(self.path(block.path.str));
-		if (loading.contains(directory))
+		String directory = block.git ? resolver.fetch(block) : canonical_path(self.path(block.path.str));
+		if (resolver.loading.contains(directory))
 		{
 			report(block.name, PROJECT_DEPENDENCY, "the dependency `%s` depends on the project that uses it", block.name.text);
 			help("two projects cannot use each other: move what they share to a third one");
 			abort_compilation();
 		}
-		Package* found = known.get(directory) ?? null;
+		Package* found = resolver.known.get(directory) ?? null;
 		if (!found)
 		{
-			found = load_dependency(block, directory, options, library, loading, known);
-			known.set(directory, found);
+			found = load_dependency(block, directory, resolver);
+			resolver.known.set(directory, found);
 		}
 		package.dependencies.push({ block.name.text, found });
 	}
 }
 
-fn Package* load_dependency(DependencyBlock* block, String directory, Options* options, String[] library, List{String}* loading, HashMap{String, Package*}* known)
+<*
+ The directory of the clone of a git dependency, checked out at the commit of `project.lock`, or at the
+ one its tag, branch or commit names when the lock has none for it.
+*>
+fn String Resolver.fetch(&self, DependencyBlock* block)
 {
+	String name = block.name.text;
+	String directory = string::tformat("%s/build/deps/%s", self.root, name);
+	if (try first = self.fetched.get(name))
+	{
+		if (first.git.str == block.git.str && (first.kind ? first.kind.text : "") == (block.kind ? block.kind.text : "") && (first.revision ? first.revision.str : "") == (block.revision ? block.revision.str : "")) return directory;
+		report(block.git, PROJECT_DEPENDENCY, "the git dependency `%s` comes from two sources", name);
+		note(first.git.loc, "declared here with another one");
+		help("the git dependencies of a project and of its dependencies are cloned in `build/deps/<name>`: give them the same url and revision, or other names");
+		abort_compilation();
+	}
+	self.fetched.set(name, block);
+	if (catch find_in_path("git")) project_error(block.git, PROJECT_DEPENDENCY, string::tformat("the git dependency `%s` needs the `git` command", name), "install git, or use a `path` dependency");
+	Locked? locked = self.locked.get(name);
+	bool keep = @ok(locked) && self.update != "*" && self.update != name && locked!!.matches(block);
+	String commit;
+	if (keep)
+	{
+		commit = locked!!.commit;
+		if (head_commit(directory) != commit) self.clone(block, directory, commit, true);
+	}
+	else
+	{
+		String revision = "HEAD";
+		if (block.kind) revision = block.kind.text == "tag" ? string::tformat("refs/tags/%s", block.revision.str) : block.kind.text == "branch" ? string::tformat("refs/remotes/origin/%s", block.revision.str) : block.revision.str;
+		commit = self.clone(block, directory, revision, false);
+	}
+	Locked entry = { .name = name, .url = block.git.str, .commit = commit };
+	if (block.kind && block.kind.text != "commit")
+	{
+		entry.kind = block.kind.text;
+		entry.revision = block.revision.str;
+	}
+	self.lock.push(entry);
+	return directory;
+}
+
+fn String Resolver.clone(&self, DependencyBlock* block, String directory, String revision, bool locked)
+{
+	if (!self.options.silent) io::printfn("[INFO] Fetching %s from %s", block.name.text, block.git.str);
+	if (file::is_dir(directory)) path::rmtree(path::tnew(directory)!!)!!;
+	path::mkdir(directory.path_tdirname()!!, true)!!;
+	if (!git({ "clone", "-q", block.git.str, directory })) project_error(block.git, PROJECT_DEPENDENCY, string::tformat("cannot clone `%s`", block.git.str), "check the url and that the repository can be reached: git says why above");
+	if (git({ "-C", directory, "checkout", "-q", "--detach", revision })) return head_commit(directory);
+	if (locked) project_error(block.git, PROJECT_DEPENDENCY, string::tformat("`%s` has no commit `%s`, the one of `%s`", block.git.str, revision, LOCK_FILE), string::tformat("run `thrust update %s` to take the one of its %s again", block.name.text, block.kind ? block.kind.text : "default branch"));
+	project_error(block.revision, PROJECT_DEPENDENCY, string::tformat("`%s` has no %s `%s`", block.git.str, block.kind.text, block.revision.str), string::tformat("give a %s of the repository", block.kind.text));
+}
+
+fn bool git(String[] args)
+{
+	List{String} command;
+	command.tinit();
+	command.push("git");
+	command.push_all(args);
+	return (process::run(command.array_view(), SpawnOptions.INHERIT_ENV, out: process::INHERIT, err: process::INHERIT) ?? 1) == 0;
+}
+
+<*
+ The commit a clone is checked out at, empty when `directory` is not one.
+*>
+fn String head_commit(String directory)
+{
+	if (!file::exists(string::tformat("%s/.git", directory))) return "";
+	char[] buffer = mem::talloc_array(char, 128);
+	String? out = process::run_capture_stdout(buffer, { "git", "-C", directory, "rev-parse", "HEAD" }, SpawnOptions.INHERIT_ENV);
+	return (out ?? "").trim().tcopy();
+}
+
+fn Package* load_dependency(DependencyBlock* block, String directory, Resolver* resolver)
+{
+	Token* source = block.git ?: block.path;
 	String file = string::tformat("%s/%s", directory, PROJECT_FILE);
-	if (!file::is_file(file)) project_error(block.path, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `%s` in `%s`", block.name.text, PROJECT_FILE, block.path.str), "give the directory of a project, which `thrust new lib <name>` creates");
-	Project project = read_project(file, options);
-	// Reading it forgot the text of the project that uses it, which its errors quote.
-	sources.set(block.name.loc.file, read_source(block.name.loc.file));
+	if (!file::is_file(file)) project_error(source, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `%s` in `%s`", block.name.text, PROJECT_FILE, source.str), "give the directory of a project, which `thrust new lib <name>` creates");
+	Project project = read_project(file, resolver.options);
 	List{String} libraries;
 	libraries.tinit();
 	foreach (&build : project.builds) if (build.kind != "executable") libraries.push(build.name.text);
@@ -502,10 +682,10 @@ fn Package* load_dependency(DependencyBlock* block, String directory, Options* o
 	paths.tinit();
 	foreach (part : (Build*[2]){ &project.common, build }) foreach (include : part.includes) paths.push(project.path(include));
 	paths.push(package.root.path_tdirname()!!);
-	paths.push_all(library);
+	paths.push_all(resolver.library);
 	package.search_paths = paths.array_view();
-	loading.push(directory);
-	project.add_dependencies(package, options, library, loading, known);
-	(void)loading.pop();
+	resolver.loading.push(directory);
+	project.add_dependencies(package, resolver);
+	(void)resolver.loading.pop();
 	return package;
 }

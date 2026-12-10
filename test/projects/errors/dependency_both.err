@@ -1,0 +1,6 @@
+[ERROR E1104] $ROOT/project.thrt:5:7 => the dependency `math` has both a `path` and a `git`
+    5 |   git "https://example.com/math.git"
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[HELP] keep one: `path` for a project on this disk, `git` for a repository
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

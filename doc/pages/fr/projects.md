@@ -36,7 +36,7 @@ end
 | `executable <nom> … end` | Un exécutable. |
 | `static_library <nom> … end` | Une bibliothèque statique, comme `-static`. |
 | `shared_library <nom> … end` | Une bibliothèque partagée, comme `-shared`. |
-| `dependency <nom> path "<dossier>" end` | Un autre projet, voir [Dépendances](projects#dependencies). |
+| `dependency <nom> path "<dossier>" end` ou `dependency <nom> git "<url>" … end` | Un autre projet, voir [Dépendances](projects#dependencies). |
 
 ## Réglages
 
@@ -65,6 +65,16 @@ rend accessible la bibliothèque d'un autre projet : le projet de `../shapes` a 
 
 Chaque projet ne voit que ses propres dépendances : quand `shapes` dépend de `math`, les fichiers de `shapes` atteignent `math`, mais le projet doit aussi déclarer `math` pour l'utiliser.
 
+### Dépendances git
+
+```thrust
+dependency json git "https://example.com/json.git" tag "v1.0" end
+```
+
+prend le projet dans un dépôt git, à un `tag`, une `branch` ou un `commit` ; sans eux, à sa branche par défaut. Le premier build le clone dans `build/deps/json`, avec la commande `git`, et écrit son commit dans `project.lock`, à côté de `project.thrt` : gardez ce fichier avec le projet. Les builds suivants prennent ce commit, sans le réseau, même quand la branche a avancé. `thrust update` reprend les commits des tags et des branches, et `thrust update json` seulement celui de `json`.
+
+Quand `project.thrt` change l'url ou la révision d'une dépendance, le build suivant la reprend, elle seule. Les dépendances git des dépendances sont aussi clonées dans le `build/deps` du projet, avec leurs commits dans son `project.lock` : deux d'entre elles de même nom doivent venir de la même url, à la même révision. `thrust clean` supprime les clones avec le reste de `build` : le build suivant les clone à nouveau aux commits de `project.lock`.
+
 ## Commandes
 
 Les commandes cherchent `project.thrt` dans le dossier courant, puis dans les dossiers au-dessus.
@@ -74,6 +84,7 @@ Les commandes cherchent `project.thrt` dans le dossier courant, puis dans les do
 | `thrust build [cible]` | Construit toutes les cibles, dans l'ordre du fichier, ou une seule. |
 | `thrust run [cible] [-- <args>]` | Construit l'exécutable et le lance avec les arguments après `--`. Sans nom, le projet ne doit avoir qu'un exécutable. |
 | `thrust clean` | Supprime le dossier `build` du projet. |
+| `thrust update [dépendance]` | Reprend les dépendances git, ou l'une d'elles, et écrit leurs commits dans `project.lock`. |
 
 `-s` les rend silencieuses. Par défaut, les cibles sont construites dans le profil debug, dans `build/debug` : sans optimisation, avec les informations de débogage de `-debug`. `--release` les construit dans `build/release`, au niveau de `optimize`, `-O3` par défaut, sans les informations de débogage. Les options globales, comme `-I` et `-D`, s'appliquent aussi : `thrust -D TRACE build`.
 

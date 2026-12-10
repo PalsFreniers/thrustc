@@ -150,3 +150,73 @@ fn void projects_use_the_libraries_of_their_dependencies() @test
 	test::eq(run.out, "24\n36\n");
 	test::eq(thrust({ "clean", "-s" }, string::tformat("%s/uses", PROJECTS)).code, 0);
 }
+
+fn void commit_all(String repository, String message)
+{
+	test::eq(execute({ "git", "-C", repository, "-c", "user.name=thrust", "-c", "user.email=thrust@localhost", "commit", "-q", "-a", "-m", message }).code, 0);
+}
+
+fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
+{
+	if (catch find_in_path("git")) return;
+	String root = (String)path::tnew(fresh_directory(string::tformat("%s/git_dependencies", build_dir())))!!.absolute(tmem)!!;
+	String math = string::tformat("%s/math", root);
+	test::eq(execute({ "cp", "-r", string::tformat("%s/math", PROJECTS), math }).code, 0);
+	String source = string::tformat("%s/src/math.thrt", math);
+	test::eq(execute({ "git", "init", "-q", math }).code, 0);
+	test::eq(execute({ "git", "-C", math, "add", "-A" }).code, 0);
+	commit_all(math, "three");
+	test::eq(execute({ "git", "-C", math, "tag", "v1" }).code, 0);
+	file::save(source, (char[])"namespace math fn three -> int as 4 end end\n")!!;
+	commit_all(math, "four");
+	String app = string::tformat("%s/app", root);
+	path::mkdir(string::tformat("%s/src", app), true)!!;
+	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"math\"\nfn main -> int as math::three dump 0 end\n")!!;
+	String url = string::tformat("file://%s", math);
+	String project = string::tformat("%s/project.thrt", app);
+	String header = string::tformat("project \"app\" include \"%s/test/programs/lib\" end\nexecutable app main \"src/main.thrt\" end\n", (String)path::tcwd()!!);
+	file::save(project, (char[])string::tformat("%sdependency math git \"%s\" tag \"v1\" end\n", header, url))!!;
+	Run run = thrust({ "run", "-s" }, app);
+	test::eq(run.err, "");
+	test::eq(run.out, "3\n");
+	String lock = string::tformat("%s/project.lock", app);
+	test::@check(read_text(lock).contains(string::tformat("locked math\n  git \"%s\"\n  tag \"v1\"\n  commit \"", url)), "%s", read_text(lock));
+	// Another revision in the project: the lock follows it.
+	file::save(project, (char[])string::tformat("%sdependency math git \"%s\" end\n", header, url))!!;
+	test::eq(thrust({ "run", "-s" }, app).out, "4\n");
+	// A new commit is not taken, even without the repository, until `thrust update`.
+	file::save(source, (char[])"namespace math fn three -> int as 5 end end\n")!!;
+	commit_all(math, "five");
+	String moved = string::tformat("%s/moved", root);
+	test::eq(execute({ "mv", math, moved }).code, 0);
+	test::eq(thrust({ "run", "-s" }, app).out, "4\n");
+	test::eq(execute({ "mv", moved, math }).code, 0);
+	test::@check(thrust({ "update", "-s", "nope" }, app).err.contains("the project has no git dependency `nope`"), "update nope");
+	test::eq(thrust({ "update", "-s", "math" }, app).code, 0);
+	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
+	// After `clean`, the clone comes back at the commit of the lock.
+	String locked = read_text(lock);
+	test::eq(thrust({ "clean", "-s" }, app).code, 0);
+	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
+	test::eq(read_text(lock), locked);
+	// A commit of the lock that the repository does not have.
+	file::save(lock, (char[])locked.treplace(locked[locked.index_of("commit \"")!! + 8:40], "0123456789012345678901234567890123456789"))!!;
+	test::@check(thrust({ "build", "-s" }, app).err.contains("run `thrust update math`"), "lost commit");
+	file::save(lock, (char[])locked)!!;
+	file::save(project, (char[])string::tformat("%sdependency math git \"%s\" tag \"v9\" end\n", header, url))!!;
+	test::@check(thrust({ "build", "-s" }, app).err.contains("has no tag `v9`"), "unknown tag");
+	file::save(project, (char[])string::tformat("%sdependency math git \"file://%s/nowhere\" end\n", header, root))!!;
+	test::@check(thrust({ "build", "-s" }, app).err.contains("cannot clone"), "bad url");
+	// The git dependencies of a dependency are cloned with those of the project: one source per name.
+	String shapes = string::tformat("%s/shapes", root);
+	path::mkdir(string::tformat("%s/src", shapes), true)!!;
+	file::save(string::tformat("%s/src/shapes.thrt", shapes), (char[])"addin \"math\"\nnamespace shapes fn three -> int as math::three end end\n")!!;
+	file::save(string::tformat("%s/project.thrt", shapes), (char[])string::tformat("static_library shapes main \"src/shapes.thrt\" end\ndependency math git \"%s\" tag \"v1\" end\n", url))!!;
+	file::save(project, (char[])string::tformat("%sdependency math git \"%s\" end\ndependency shapes path \"../shapes\" end\n", header, url))!!;
+	Run twice = thrust({ "build", "-s" }, app);
+	test::@check(twice.err.contains("the git dependency `math` comes from two sources"), "%s", twice.err);
+	file::save(project, (char[])string::tformat("%sdependency shapes path \"../shapes\" end\n", header))!!;
+	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"shapes\"\nfn main -> int as shapes::three dump 0 end\n")!!;
+	test::eq(thrust({ "run", "-s" }, app).out, "3\n");
+	test::@check(file::is_dir(string::tformat("%s/build/deps/math", app)), "cloned in the project");
+}

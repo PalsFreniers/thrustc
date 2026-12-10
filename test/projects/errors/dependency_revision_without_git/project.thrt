@@ -1,0 +1,3 @@
+executable app main "src/main.thrt" end
+
+dependency math path "../math" tag "v1.0" end
