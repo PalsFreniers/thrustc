@@ -1,1 +1,4 @@
-test/errors/array_range_zero_step.thrt:3:19: ERROR: the step of a range cannot be 0
+[ERROR] test/errors/array_range_zero_step.thrt:3:19 => the step of a range cannot be 0
+    3 | fn main -> int as values.range [ : : 0 ] 0 end
+      |                   ^~~~~~~~~~~~
+1 error

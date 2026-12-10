@@ -1,1 +1,4 @@
-test/programs/lib/pp_orphan.thrt:3:1: ERROR: `#end` without a matching `#if`
+[ERROR] test/programs/lib/pp_orphan.thrt:3:1 => `#end` without a matching `#if`
+    3 | #end
+      | ^~~~
+1 error

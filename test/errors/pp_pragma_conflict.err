@@ -1,1 +1,4 @@
-test/errors/pp_pragma_conflict.thrt:2:9: ERROR: `#pragma noinline` conflicts with `#pragma inline`
+[ERROR] test/errors/pp_pragma_conflict.thrt:2:9 => `#pragma noinline` conflicts with `#pragma inline`
+    2 | #pragma noinline
+      |         ^~~~~~~~
+1 error

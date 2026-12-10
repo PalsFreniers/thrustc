@@ -1,1 +1,4 @@
-test/errors/sign_mismatch.thrt:1:39: ERROR: invalid argument types for the `+` intrinsic: got `int32 uint32`
+[ERROR] test/errors/sign_mismatch.thrt:1:39 => invalid argument types for the `+` intrinsic: got `int32 uint32`
+    1 | fn mix int32 a uint32 b -> int as a b + _ 0 end
+      |                                       ^
+1 error

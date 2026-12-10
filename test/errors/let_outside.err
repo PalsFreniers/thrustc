@@ -1,1 +1,4 @@
-test/errors/let_outside.thrt:1:1: ERROR: `let` is only allowed inside a function
+[ERROR] test/errors/let_outside.thrt:1:1 => `let` is only allowed inside a function
+    1 | let int a in a end
+      | ^~~
+1 error

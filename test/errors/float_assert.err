@@ -1,1 +1,4 @@
-test/errors/float_assert.thrt:1:1: ERROR: static assertion failed: wrong
+[ERROR] test/errors/float_assert.thrt:1:1 => static assertion failed: wrong
+    1 | static_assert "wrong" 1.0 2.0 = end
+      | ^~~~~~~~~~~~~
+1 error

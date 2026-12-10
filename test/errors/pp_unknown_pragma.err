@@ -1,1 +1,4 @@
-test/errors/pp_unknown_pragma.thrt:1:9: WARNING: unknown pragma `colour`
+[WARNING] test/errors/pp_unknown_pragma.thrt:1:9 => unknown pragma `colour`
+    1 | #pragma colour "blue"
+      |         ^~~~~~
+1 warning

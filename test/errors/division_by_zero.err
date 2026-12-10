@@ -1,1 +1,4 @@
-test/errors/division_by_zero.thrt:1:15: ERROR: division by zero in a compile time expression
+[ERROR] test/errors/division_by_zero.thrt:1:15 => division by zero in a compile time expression
+    1 | const BAD 1 0 / end
+      |               ^
+1 error

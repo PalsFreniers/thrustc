@@ -1,1 +1,4 @@
-test/errors/funcall_not_pointer.thrt:1:21: ERROR: `funcall` needs a function pointer but got `int`
+[ERROR] test/errors/funcall_not_pointer.thrt:1:21 => `funcall` needs a function pointer but got `int`
+    1 | fn main -> int as 5 funcall 0 end
+      |                     ^~~~~~~
+1 error

@@ -1,1 +1,4 @@
-test/errors/pp_condition_type.thrt:1:1: ERROR: the condition of `#if` must be a bool but it is of type `int`
+[ERROR] test/errors/pp_condition_type.thrt:1:1 => the condition of `#if` must be a bool but it is of type `int`
+    1 | #if 1
+      | ^~~
+1 error

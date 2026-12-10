@@ -1,1 +1,4 @@
-test/errors/operator_duplicate.thrt:4:17: ERROR: the operator `+` is already defined for these types
+[ERROR] test/errors/operator_duplicate.thrt:4:17 => the operator `+` is already defined for these types
+    4 | operator strict + bool a Meters b -> Meters as b end
+      |                 ^
+1 error

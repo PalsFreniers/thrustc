@@ -1,1 +1,4 @@
-test/errors/stray_go.thrt:1:26: ERROR: `go` is not preceded by `if`, `during` or `elif`
+[ERROR] test/errors/stray_go.thrt:1:26 => `go` is not preceded by `if`, `during` or `elif`
+    1 | fn main -> int as 0 true go end end
+      |                          ^~
+1 error

@@ -1,1 +1,4 @@
-test/errors/call_mismatch.thrt:4:19: ERROR: expected type `ptr` but got `int`
+[ERROR] test/errors/call_mismatch.thrt:4:19 => expected type `ptr` but got `int`
+    4 | fn main -> int as 1 2 take end
+      |                   ^
+1 error

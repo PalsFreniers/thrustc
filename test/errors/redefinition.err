@@ -1,2 +1,5 @@
-test/errors/redefinition.thrt:2:8: ERROR: redefinition of already existing macro `twice`
-test/errors/redefinition.thrt:1:8: NOTE: the first definition is located here
+[ERROR] test/errors/redefinition.thrt:2:8 => redefinition of already existing macro `twice`
+    2 | define twice 2 end
+      |        ^~~~~
+[NOTE] test/errors/redefinition.thrt:1:8 => the first definition is located here
+1 error

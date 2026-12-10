@@ -1,1 +1,4 @@
-test/errors/empty_struct.thrt:1:8: ERROR: cannot create an empty structure
+[ERROR] test/errors/empty_struct.thrt:1:8 => cannot create an empty structure
+    1 | struct Empty end
+      |        ^~~~~
+1 error

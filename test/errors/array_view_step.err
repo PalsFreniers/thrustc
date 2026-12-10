@@ -1,1 +1,4 @@
-test/errors/array_view_step.thrt:3:19: ERROR: a view has no step, use `range`
+[ERROR] test/errors/array_view_step.thrt:3:19 => a view has no step, use `range`
+    3 | fn main -> int as values.view [ 0 : 4 : 2 ] _ _ 0 end
+      |                   ^~~~~~~~~~~
+1 error

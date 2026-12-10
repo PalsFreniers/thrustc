@@ -1,1 +1,4 @@
-test/errors/operator_dot_strict.thrt:1:10: ERROR: the operator `.` must be `strict`: `operator strict . T value ptr T target as ... end`
+[ERROR] test/errors/operator_dot_strict.thrt:1:10 => the operator `.` must be `strict`: `operator strict . T value ptr T target as ... end`
+    1 | operator . int v ptr int p as end
+      |          ^
+1 error

@@ -1,1 +1,4 @@
-test/errors/enum_arithmetic.thrt:3:32: ERROR: invalid argument types for the `+` intrinsic: got `Color int`
+[ERROR] test/errors/enum_arithmetic.thrt:3:32 => invalid argument types for the `+` intrinsic: got `Color int`
+    3 | fn main -> int as Color::RED 1 + _ 0 end
+      |                                ^
+1 error

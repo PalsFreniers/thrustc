@@ -1,1 +1,4 @@
-test/errors/unknown_type.thrt:1:9: ERROR: unknown type name `float`
+[ERROR] test/errors/unknown_type.thrt:1:9 => unknown type name `float`
+    1 | fn take float n -> int as 0 end
+      |         ^~~~~
+1 error

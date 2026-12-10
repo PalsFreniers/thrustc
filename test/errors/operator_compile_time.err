@@ -1,1 +1,4 @@
-test/errors/operator_compile_time.thrt:5:28: ERROR: the operator `+` is user defined and cannot be used in a compile time expression
+[ERROR] test/errors/operator_compile_time.thrt:5:28 => the operator `+` is user defined and cannot be used in a compile time expression
+    5 | const TOTAL 1 @Meters true + end
+      |                            ^
+1 error

@@ -1,1 +1,4 @@
-test/errors/fn_nominal.thrt:5:33: ERROR: cannot bind a `fn int -> int end` as a `Callback`
+[ERROR] test/errors/fn_nominal.thrt:5:33 => cannot bind a `fn int -> int end` as a `Callback`
+    5 | fn main -> int as addrof double let Callback c in end 0 end
+      |                                 ^~~
+1 error

@@ -1,1 +1,4 @@
-test/errors/istype_incomplete.thrt:1:43: ERROR: expected type name to be a word but found a keyword
+[ERROR] test/errors/istype_incomplete.thrt:1:43 => expected type name to be a word but found a keyword
+    1 | fn main -> int as 1 let any a in istype a end 0 end
+      |                                           ^~~
+1 error

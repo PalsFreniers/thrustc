@@ -1,1 +1,4 @@
-test/errors/funcall_argument.thrt:3:19: ERROR: expected type `int` but got `bool`
+[ERROR] test/errors/funcall_argument.thrt:3:19 => expected type `int` but got `bool`
+    3 | fn main -> int as true addrof double funcall _ 0 end
+      |                   ^~~~
+1 error

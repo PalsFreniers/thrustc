@@ -1,1 +1,4 @@
-test/errors/pp_error.thrt:2:1: ERROR: x64 is not supported
+[ERROR] test/errors/pp_error.thrt:2:1 => x64 is not supported
+    2 | #error "x64 is not supported"
+      | ^~~~~~
+1 error

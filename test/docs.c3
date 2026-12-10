@@ -31,7 +31,7 @@ fn void doc_examples_behave_as_shown() @test
 		{
 			Run run = execute({ SELF }, { string::tformat("%s=%s", SOURCE_VARIABLE, source) });
 			test::eq(run.code, 1);
-			test::eq(run.err, read_text(expected));
+			expect_err(run, expected);
 			continue;
 		}
 		String output = string::tformat("%s/doc_%s", build_dir(), name);

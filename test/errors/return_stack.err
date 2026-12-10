@@ -1,4 +1,7 @@
-test/errors/return_stack.thrt:1:23: ERROR: unexpected data on the stack at the end of function `main`
-test/errors/return_stack.thrt:1:23: NOTE: expected: int
-test/errors/return_stack.thrt:1:19: NOTE: found `int` here
-test/errors/return_stack.thrt:1:21: NOTE: found `int` here
+[ERROR] test/errors/return_stack.thrt:1:23 => unexpected data on the stack at the end of function `main`
+    1 | fn main -> int as 1 2 end
+      |                       ^~~
+[NOTE] test/errors/return_stack.thrt:1:23 => expected: int
+[NOTE] test/errors/return_stack.thrt:1:19 => found `int` here
+[NOTE] test/errors/return_stack.thrt:1:21 => found `int` here
+1 error

@@ -1,1 +1,4 @@
-test/errors/bind_out_of_range.thrt:2:7: ERROR: cannot bind a `int` as a `uint8`
+[ERROR] test/errors/bind_out_of_range.thrt:2:7 => cannot bind a `int` as a `uint8`
+    2 |   300 let uint8 x in x _ end
+      |       ^~~
+1 error

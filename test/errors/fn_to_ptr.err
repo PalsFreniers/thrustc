@@ -1,1 +1,4 @@
-test/errors/fn_to_ptr.thrt:4:26: ERROR: expected type `ptr` but got `fn int -> int end`
+[ERROR] test/errors/fn_to_ptr.thrt:4:26 => expected type `ptr` but got `fn int -> int end`
+    4 | fn main -> int as addrof double take 0 end
+      |                          ^~~~~~
+1 error

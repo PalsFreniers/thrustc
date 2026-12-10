@@ -1,1 +1,4 @@
-test/errors/pp_condition_string.thrt:1:12: ERROR: invalid argument types for the `=` intrinsic: got `str int`
+[ERROR] test/errors/pp_condition_string.thrt:1:12 => invalid argument types for the `=` intrinsic: got `str int`
+    1 | #if ARCH 1 =
+      |            ^
+1 error

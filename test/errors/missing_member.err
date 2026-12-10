@@ -1,1 +1,4 @@
-test/errors/missing_member.thrt:2:30: ERROR: member `y` does not exist in the struct
+[ERROR] test/errors/missing_member.thrt:2:30 => member `y` does not exist in the struct
+    2 | fn main -> int as offsetof P y end
+      |                              ^
+1 error

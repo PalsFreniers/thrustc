@@ -1,1 +1,4 @@
-test/errors/addrof_unknown.thrt:1:26: ERROR: `addrof` needs a parameter, a member, or a function, `missing` is none of those
+[ERROR] test/errors/addrof_unknown.thrt:1:26 => `addrof` needs a parameter, a member, or a function, `missing` is none of those
+    1 | fn main -> int as addrof missing _ 0 end
+      |                          ^~~~~~~
+1 error

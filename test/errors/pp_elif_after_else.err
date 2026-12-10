@@ -1,1 +1,4 @@
-test/errors/pp_elif_after_else.thrt:3:1: ERROR: `#elif` after `#else`
+[ERROR] test/errors/pp_elif_after_else.thrt:3:1 => `#elif` after `#else`
+    3 | #elif true
+      | ^~~~~
+1 error

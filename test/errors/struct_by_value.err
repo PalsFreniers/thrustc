@@ -1,1 +1,4 @@
-test/errors/struct_by_value.thrt:1:13: ERROR: struct `Node` cannot contain itself, use a pointer to it
+[ERROR] test/errors/struct_by_value.thrt:1:13 => struct `Node` cannot contain itself, use a pointer to it
+    1 | struct Node Node next end
+      |             ^~~~
+1 error

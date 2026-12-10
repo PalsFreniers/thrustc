@@ -1,2 +1,5 @@
-test/errors/static_assert_macro.thrt:1:32: ERROR: static assertion failed: must be an int
-test/errors/static_assert_macro.thrt:2:38: NOTE: expanded from `wants_int`
+[ERROR] test/errors/static_assert_macro.thrt:1:32 => static assertion failed: must be an int
+    1 | define wants_int peek any v in static_assert "must be an int" istype v int end end end
+      |                                ^~~~~~~~~~~~~
+[NOTE] test/errors/static_assert_macro.thrt:2:38 => expanded from `wants_int`
+1 error

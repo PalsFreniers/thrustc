@@ -1,1 +1,4 @@
-test/errors/enum_other_type.thrt:4:41: ERROR: invalid argument types for the `=` intrinsic: got `Shade Color`
+[ERROR] test/errors/enum_other_type.thrt:4:41 => invalid argument types for the `=` intrinsic: got `Shade Color`
+    4 | fn main -> int as Shade::RED Color::RED = _ 0 end
+      |                                         ^
+1 error

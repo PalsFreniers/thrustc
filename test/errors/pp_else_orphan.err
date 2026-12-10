@@ -1,1 +1,4 @@
-test/errors/pp_else_orphan.thrt:1:1: ERROR: `#else` without a matching `#if`
+[ERROR] test/errors/pp_else_orphan.thrt:1:1 => `#else` without a matching `#if`
+    1 | #else
+      | ^~~~~
+1 error

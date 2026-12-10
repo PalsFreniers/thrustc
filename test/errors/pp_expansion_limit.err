@@ -1,4 +1,7 @@
-test/errors/pp_expansion_limit.thrt:2:13: ERROR: the macro exceeded the expansion limit (it expanded 3 times)
-test/errors/pp_expansion_limit.thrt:2:13: NOTE: expanded from `loop`
-test/errors/pp_expansion_limit.thrt:2:13: NOTE: expanded from `loop`
-test/errors/pp_expansion_limit.thrt:3:19: NOTE: expanded from `loop`
+[ERROR] test/errors/pp_expansion_limit.thrt:2:13 => the macro exceeded the expansion limit (it expanded 3 times)
+    2 | define loop loop end
+      |             ^~~~
+[NOTE] test/errors/pp_expansion_limit.thrt:2:13 => expanded from `loop`
+[NOTE] test/errors/pp_expansion_limit.thrt:2:13 => expanded from `loop`
+[NOTE] test/errors/pp_expansion_limit.thrt:3:19 => expanded from `loop`
+1 error

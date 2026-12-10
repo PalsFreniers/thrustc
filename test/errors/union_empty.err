@@ -1,1 +1,4 @@
-test/errors/union_empty.thrt:1:7: ERROR: cannot create an empty union
+[ERROR] test/errors/union_empty.thrt:1:7 => cannot create an empty union
+    1 | union Nothing end
+      |       ^~~~~~~
+1 error

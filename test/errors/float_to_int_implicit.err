@@ -1,1 +1,4 @@
-test/errors/float_to_int_implicit.thrt:3:19: ERROR: expected type `int` but got `float64`
+[ERROR] test/errors/float_to_int_implicit.thrt:3:19 => expected type `int` but got `float64`
+    3 | fn main -> int as 1.5 take 0 end
+      |                   ^~~
+1 error

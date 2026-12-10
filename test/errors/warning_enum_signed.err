@@ -1,1 +1,4 @@
-test/errors/warning_enum_signed.thrt:1:11: WARNING: the flags of an enum are unsigned, `int8` is used as `uint8`
+[WARNING] test/errors/warning_enum_signed.thrt:1:11 => the flags of an enum are unsigned, `int8` is used as `uint8`
+    1 | enum flag int8 Mode READ end
+      |           ^~~~
+1 warning

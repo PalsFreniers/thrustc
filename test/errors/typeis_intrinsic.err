@@ -1,1 +1,4 @@
-test/errors/typeis_intrinsic.thrt:1:40: ERROR: `dup` is an intrinsic and has no type
+[ERROR] test/errors/typeis_intrinsic.thrt:1:40 => `dup` is an intrinsic and has no type
+    1 | static_assert "dup has no type" istype dup int end
+      |                                        ^~~
+1 error

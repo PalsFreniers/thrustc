@@ -100,7 +100,7 @@ fn void Lowerer.record_edge(&self, sz target, Token* token, bool back)
 		}
 		note(join.loc, "expected elements: %s", describe_stack(known));
 		note(token.loc, "actual elements: %s", describe_stack(&self.stack));
-		os::exit(1);
+		abort_compilation();
 	}
 	self.states.set(target, clone(&self.stack));
 }
@@ -498,7 +498,7 @@ fn void Lowerer.return_values(&self, Op* op)
 		report(op.token, "unexpected data on the stack at the end of function `%s`", self.function.name);
 		note(op.token.loc, "expected: %s", describe_types(&signature.outs));
 		foreach (cell : self.stack) note(cell.token.loc, "found `%s` here", cell.type.label());
-		os::exit(1);
+		abort_compilation();
 	}
 	foreach (i, &cell : self.stack) *cell = cast_cell(self, *cell, signature.outs[i], self.bits);
 	self.reachable = false;

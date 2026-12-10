@@ -1,1 +1,4 @@
-test/errors/pp_string_failed.thrt:2:1: ERROR: static assertion failed: wrong
+[ERROR] test/errors/pp_string_failed.thrt:2:1 => static assertion failed: wrong
+    2 | static_assert "wrong" NAME "world" = end
+      | ^~~~~~~~~~~~~
+1 error

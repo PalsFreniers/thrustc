@@ -168,7 +168,7 @@ fn Token* Lexer.next_directive(&self)
 			if (is_directive(word))
 			{
 				self.position = end;
-				return mem::tnew(Token, { .text = word, .str = word, .loc = { self.path, self.line, (int)(start - self.line_start) + 1 }, .first = true });
+				return mem::tnew(Token, { .text = word, .str = word, .loc = { self.path, self.line, (int)(start - self.line_start) + 1, (int)(end - start) }, .first = true });
 			}
 		}
 		self.skip_line();
@@ -199,7 +199,7 @@ fn Token* Lexer.next(&self, bool same_line = false)
 			continue;
 		}
 		sz start = self.position;
-		Loc loc = { self.path, self.line, (int)(start - self.line_start) + 1 };
+		Loc loc = { self.path, self.line, (int)(start - self.line_start) + 1, 0 };
 		Token* token = mem::tnew(Token, { .loc = loc, .first = self.first });
 		sz end = start + 1;
 		switch (c)
@@ -262,6 +262,7 @@ fn Token* Lexer.next(&self, bool same_line = false)
 		}
 		self.first = false;
 		self.position = end;
+		token.loc.len = (int)(end - start);
 		return token;
 	}
 	return null;

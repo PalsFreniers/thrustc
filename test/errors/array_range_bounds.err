@@ -1,1 +1,4 @@
-test/errors/array_range_bounds.thrt:3:19: ERROR: the bound 5 is out of the bounds of an array of 4 elements
+[ERROR] test/errors/array_range_bounds.thrt:3:19 => the bound 5 is out of the bounds of an array of 4 elements
+    3 | fn main -> int as values.range [ 1 : 5 ] _ _ _ _ 0 end
+      |                   ^~~~~~~~~~~~
+1 error

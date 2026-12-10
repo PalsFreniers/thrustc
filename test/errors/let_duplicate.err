@@ -1,1 +1,4 @@
-test/errors/let_duplicate.thrt:1:37: ERROR: binding `a` is declared twice
+[ERROR] test/errors/let_duplicate.thrt:1:37 => binding `a` is declared twice
+    1 | fn main -> int as 1 2 let int a int a in end 0 end
+      |                                     ^
+1 error

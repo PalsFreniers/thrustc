@@ -120,6 +120,16 @@ fn Outcome build_and_run(String name, String target = "linux-x64", String optimi
 	return { true, execute(command.array_view()) };
 }
 
+<*
+ Compares the error output of a run with the file `expected`. With THRUST_BLESS set,
+ the file is rewritten with the actual output instead.
+*>
+fn void expect_err(Run run, String expected)
+{
+	if (@ok(env::tget_var("THRUST_BLESS"))) file::save(expected, (char[])run.err)!!;
+	test::eq(run.err, read_text(expected));
+}
+
 fn String read_text(String path)
 {
 	char[]? data = file::load_temp(path);

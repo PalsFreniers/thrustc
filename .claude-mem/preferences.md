@@ -1,5 +1,11 @@
 # Préférences de l'utilisateur
 
+## Commandes longues : timeout obligatoire (2026-12-10)
+L'utilisateur a dû tuer une commande de tests qui tournait depuis plus de 6 minutes.
+**Pourquoi :** il ne veut pas surveiller ni arrêter lui-même des commandes bloquées.
+**Comment l'appliquer :** `timeout` sur toute commande qui peut durer ; si une durée sort de l'ordinaire,
+chercher la cause sur un petit cas (un seul test) avant de relancer le tout.
+
 ## Poser toutes les questions nécessaires (demandé le 2026-12-10)
 Avant d'agir, poser toutes les questions dont la réponse change ce que je vais faire :
 comportement attendu, syntaxe, messages d'erreur, cas limites, portée (doc en/fr, tests, exemples).

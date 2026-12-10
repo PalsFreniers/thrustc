@@ -1,1 +1,4 @@
-doc/examples/union_error.thrt:6:12: ERROR: the values on the stack are none of the members of `Word`: `uint32 bits`, `float32 real`
+[ERROR] doc/examples/union_error.thrt:6:12 => the values on the stack are none of the members of `Word`: `uint32 bits`, `float32 real`
+    6 |   1 @uint8 take
+      |            ^~~~
+1 error

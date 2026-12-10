@@ -1,1 +1,4 @@
-test/errors/union_ambiguous.thrt:7:37: ERROR: the values on the stack can be the member `two` or `pair` of `Both`, cast them
+[ERROR] test/errors/union_ambiguous.thrt:7:37 => the values on the stack can be the member `two` or `pair` of `Both`, cast them
+    7 | fn main -> int as 1 @int32 2 @int32 take 0 end
+      |                                     ^~~~
+1 error

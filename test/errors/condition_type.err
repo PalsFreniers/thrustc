@@ -1,1 +1,4 @@
-test/errors/condition_type.thrt:1:26: ERROR: invalid argument for the `go` condition: expected `bool` but got `int`
+[ERROR] test/errors/condition_type.thrt:1:26 => invalid argument for the `go` condition: expected `bool` but got `int`
+    1 | fn main -> int as 1 if 2 go 3 + end end
+      |                          ^~
+1 error

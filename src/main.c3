@@ -167,6 +167,7 @@ fn int compile(Options* options, String source, String[] program_args)
 	String ll = string::tformat("%s.ll", base);
 	if (!options.silent) io::printfn("[INFO] Generating %s", ll);
 	file::save(ll, (char[])generate(&program, options, target))!!;
+	print_summary();
 	build(options, target, ll, base);
 	if (!options.run || options.library) return 0;
 	List{String} execution;

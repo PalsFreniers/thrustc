@@ -305,6 +305,7 @@ struct Loc
 	String file;
 	int    line;
 	int    col;
+	int    len;
 }
 
 struct Token

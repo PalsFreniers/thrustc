@@ -1,1 +1,4 @@
-test/programs/lib/pp_unclosed.thrt:1:1: ERROR: unclosed `#if`
+[ERROR] test/programs/lib/pp_unclosed.thrt:1:1 => unclosed `#if`
+    1 | #if true
+      | ^~~
+1 error

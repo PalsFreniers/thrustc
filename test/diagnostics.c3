@@ -26,6 +26,7 @@ fn void diagnose_child() @init
 	Program program = parse_file(source, &options, target);
 	check_entry(&program, program.entry);
 	(void)generate(&program, &options, target);
+	print_summary();
 	os::exit(0);
 }
 
@@ -35,7 +36,7 @@ fn void expect_diagnostic(String name, int code = 1, String target = "linux-x64"
 	String[] environment = { string::tformat("%s=%s", SOURCE_VARIABLE, source), string::tformat("%s=%s", TARGET_VARIABLE, target), string::tformat("%s=1", UNSAFE_VARIABLE) };
 	Run run = execute({ SELF }, unsafe ? environment : environment[:2]);
 	test::eq(run.code, code);
-	test::eq(run.err, read_text(string::tformat("%s/%s.err", ERRORS, name)));
+	expect_err(run, string::tformat("%s/%s.err", ERRORS, name));
 }
 
 fn void unknown_word() @test => expect_diagnostic("unknown_word");

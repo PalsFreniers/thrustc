@@ -1,1 +1,4 @@
-test/errors/pp_warning.thrt:1:1: WARNING: be careful
+[WARNING] test/errors/pp_warning.thrt:1:1 => be careful
+    1 | #warning "be careful"
+      | ^~~~~~~~
+1 warning

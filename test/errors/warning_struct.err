@@ -1,1 +1,4 @@
-test/errors/warning_struct.thrt:3:69: WARNING: `V` and `W` are different names for the same type and are treated as equal
+[WARNING] test/errors/warning_struct.thrt:3:69 => `V` and `W` are different names for the same type and are treated as equal
+    3 | fn main -> int as 1 2 let V v in static_assert "same layout" istype v W end end 0 end
+      |                                                                     ^
+1 warning

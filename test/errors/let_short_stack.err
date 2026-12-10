@@ -1,1 +1,4 @@
-test/errors/let_short_stack.thrt:1:21: ERROR: not enough arguments for the `let` keyword
+[ERROR] test/errors/let_short_stack.thrt:1:21 => not enough arguments for the `let` keyword
+    1 | fn main -> int as 1 let int a int b in end 0 end
+      |                     ^~~
+1 error

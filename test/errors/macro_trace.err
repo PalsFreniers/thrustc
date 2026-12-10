@@ -1,3 +1,6 @@
-test/errors/macro_trace.thrt:1:12: ERROR: unknown word `foo`
-test/errors/macro_trace.thrt:2:13: NOTE: expanded from `bad`
-test/errors/macro_trace.thrt:3:19: NOTE: expanded from `wrap`
+[ERROR] test/errors/macro_trace.thrt:1:12 => unknown word `foo`
+    1 | define bad foo end
+      |            ^~~
+[NOTE] test/errors/macro_trace.thrt:2:13 => expanded from `bad`
+[NOTE] test/errors/macro_trace.thrt:3:19 => expanded from `wrap`
+1 error

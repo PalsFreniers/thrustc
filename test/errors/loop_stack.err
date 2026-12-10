@@ -1,3 +1,6 @@
-test/errors/loop_stack.thrt:1:41: ERROR: loops are not allowed to alter the types and amount of elements on the stack
-test/errors/loop_stack.thrt:1:21: NOTE: expected elements: int
-test/errors/loop_stack.thrt:1:41: NOTE: actual elements: int int
+[ERROR] test/errors/loop_stack.thrt:1:41 => loops are not allowed to alter the types and amount of elements on the stack
+    1 | fn main -> int as 0 during dup 5 < go 1 end end
+      |                                         ^~~
+[NOTE] test/errors/loop_stack.thrt:1:21 => expected elements: int
+[NOTE] test/errors/loop_stack.thrt:1:41 => actual elements: int int
+1 error

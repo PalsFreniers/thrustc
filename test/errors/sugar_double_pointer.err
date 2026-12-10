@@ -1,1 +1,4 @@
-test/errors/sugar_double_pointer.thrt:6:25: ERROR: member `next` of type `Chain` has no members
+[ERROR] test/errors/sugar_double_pointer.thrt:6:25 => member `next` of type `Chain` has no members
+    6 | fn main -> int as chain ,Chain.next.value _ 0 end
+      |                         ^~~~~~~~~~~~~~~~~
+1 error

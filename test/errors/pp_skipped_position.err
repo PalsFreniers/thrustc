@@ -1,1 +1,4 @@
-test/errors/pp_skipped_position.thrt:6:1: ERROR: unknown word `unknown`
+[ERROR] test/errors/pp_skipped_position.thrt:6:1 => unknown word `unknown`
+    6 | unknown
+      | ^~~~~~~
+1 error

@@ -55,6 +55,7 @@ fn void Parser.push_file(&self, String file, String source, Token* from = null)
 {
 	String canonical = canonical_path(file);
 	Stream* stream = mem::tnew(Stream);
+	sources.set(file, source);
 	stream.lexer = new_lexer(file, source, canonical, from);
 	self.streams.push(stream);
 }
@@ -367,9 +368,9 @@ fn void Parser.deprecation(&self, Token* token, Symbol* symbol)
 	if (symbol.deprecated.len) warn(token, "`%s` is deprecated: %s", token.text, symbol.deprecated);
 }
 
-fn Token* string_token(String text) => mem::tnew(Token, { .kind = STR, .text = text, .str = text, .loc = { "<predefined>", 0, 0 } });
-fn Token* number_token(long number) => mem::tnew(Token, { .kind = INT, .text = string::tformat("%d", number), .number = number, .loc = { "<predefined>", 0, 0 } });
-fn Token* bool_token(bool value) => mem::tnew(Token, { .kind = KEYWORD, .keyword = value ? TRUE : FALSE, .text = value ? "true" : "false", .loc = { "<predefined>", 0, 0 } });
+fn Token* string_token(String text) => mem::tnew(Token, { .kind = STR, .text = text, .str = text, .loc = { "<predefined>", 0, 0, 0 } });
+fn Token* number_token(long number) => mem::tnew(Token, { .kind = INT, .text = string::tformat("%d", number), .number = number, .loc = { "<predefined>", 0, 0, 0 } });
+fn Token* bool_token(bool value) => mem::tnew(Token, { .kind = KEYWORD, .keyword = value ? TRUE : FALSE, .text = value ? "true" : "false", .loc = { "<predefined>", 0, 0, 0 } });
 
 fn void Parser.predefine(&self, String name, Token* value)
 {

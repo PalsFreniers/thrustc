@@ -1,1 +1,4 @@
-test/errors/missing_include.thrt:1:7: ERROR: file `nowhere.thrt` not found
+[ERROR] test/errors/missing_include.thrt:1:7 => file `nowhere.thrt` not found
+    1 | addin "nowhere"
+      |       ^~~~~~~~~
+1 error

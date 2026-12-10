@@ -1,1 +1,4 @@
-test/errors/typeis_function.thrt:2:38: ERROR: `f` is a function and has no type
+[ERROR] test/errors/typeis_function.thrt:2:38 => `f` is a function and has no type
+    2 | static_assert "f has no type" istype f int end
+      |                                      ^
+1 error

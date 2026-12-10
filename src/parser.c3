@@ -106,6 +106,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.defines.init(tmem);
 	parser.multiple.init(tmem);
 	reset_types();
+	reset_diagnostics();
 	parser.define_str(target.bits / 8);
 	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64 };
 	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64" };
@@ -151,7 +152,7 @@ fn void Parser.top_level(&self, Token* keyword)
 	if (!self.current) return;
 	report(keyword, "`%s` is not allowed inside a function", keyword.text);
 	note(self.current.token.loc, "current function starting here");
-	os::exit(1);
+	abort_compilation();
 }
 
 fn Symbol* Parser.conflict(&self, String name, bool local, bool shadow)
@@ -168,7 +169,7 @@ fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = f
 	if (!previous || previous.predefined) return;
 	report(name, "redefinition of already existing %s `%s`", previous.kind.label, name.text);
 	if (previous.token) note(previous.token.loc, "the first definition is located here");
-	os::exit(1);
+	abort_compilation();
 }
 
 fn Symbol* Parser.type_named(&self, Token* name)

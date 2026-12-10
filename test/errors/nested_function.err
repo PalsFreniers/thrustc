@@ -1,2 +1,5 @@
-test/errors/nested_function.thrt:1:19: ERROR: `fn` is not allowed inside a function
-test/errors/nested_function.thrt:1:4: NOTE: current function starting here
+[ERROR] test/errors/nested_function.thrt:1:19 => `fn` is not allowed inside a function
+    1 | fn main -> int as fn inner as end 0 end
+      |                   ^~
+[NOTE] test/errors/nested_function.thrt:1:4 => current function starting here
+1 error

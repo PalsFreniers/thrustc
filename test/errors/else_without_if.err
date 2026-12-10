@@ -1,1 +1,4 @@
-test/errors/else_without_if.thrt:1:21: ERROR: `else` can only close `go` blocks
+[ERROR] test/errors/else_without_if.thrt:1:21 => `else` can only close `go` blocks
+    1 | fn main -> int as 0 else 1 end end
+      |                     ^~~~
+1 error

@@ -1,1 +1,4 @@
-test/errors/binding_member.thrt:2:32: ERROR: binding `p` has no member `zz`
+[ERROR] test/errors/binding_member.thrt:2:32 => binding `p` has no member `zz`
+    2 | fn main -> int as 1 let P p in p.zz _ end 0 end
+      |                                ^~~~
+1 error

@@ -1,1 +1,4 @@
-test/errors/nominal_pointer.thrt:3:23: ERROR: `,` needs a typed pointer but got `Handle`, use `,8`, `,16`, `,32` or `,64` for an untyped one
+[ERROR] test/errors/nominal_pointer.thrt:3:23 => `,` needs a typed pointer but got `Handle`, use `,8`, `,16`, `,32` or `,64` for an untyped one
+    3 | fn read Handle h as h , _ end
+      |                       ^
+1 error

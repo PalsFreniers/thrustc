@@ -1,1 +1,4 @@
-test/errors/nominal_mix.thrt:3:32: ERROR: invalid argument types for the `+` intrinsic: got `Meters int`
+[ERROR] test/errors/nominal_mix.thrt:3:32 => invalid argument types for the `+` intrinsic: got `Meters int`
+    3 | fn grow Meters m -> int as m 1 + _ 0 end
+      |                                ^
+1 error

@@ -1,1 +1,4 @@
-test/errors/enum_flag_not_power.thrt:1:33: ERROR: the value of the flag `BOTH` must be a power of two, combine flags with a `const`
+[ERROR] test/errors/enum_flag_not_power.thrt:1:33 => the value of the flag `BOTH` must be a power of two, combine flags with a `const`
+    1 | enum flag uint8 Mode READ WRITE BOTH const 3 end end
+      |                                 ^~~~
+1 error
