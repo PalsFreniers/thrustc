@@ -80,17 +80,6 @@ fn Run execute(String[] command, String[] environment = {})
 	return run;
 }
 
-fn String? find_in_path(String name)
-{
-	String paths = env::tget_var("PATH")!;
-	foreach (directory : paths.tsplit(":"))
-	{
-		String candidate = string::tformat("%s/%s", directory, name);
-		if (file::is_file(candidate)) return candidate;
-	}
-	return MISSING~;
-}
-
 <*
  Foreign architectures run through qemu user emulation; without it they cannot be run.
  An empty runner means the program runs natively.

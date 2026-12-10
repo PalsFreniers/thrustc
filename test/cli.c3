@@ -95,3 +95,47 @@ fn void errors_of_project_files() @test
 		expect_err({ .err = run.err.treplace(root, "$ROOT") }, string::tformat("%s/%s.err", errors, name));
 	}
 }
+
+fn String fresh_directory(String directory)
+{
+	if (file::is_dir(directory)) path::rmtree(path::tnew(directory)!!)!!;
+	path::mkdir(directory, true)!!;
+	return directory;
+}
+
+fn void new_and_init_create_projects_that_build() @test
+{
+	String root = fresh_directory(string::tformat("%s/created", build_dir()));
+	test::eq(thrust({ "new", "--no-git", "-s", "hello" }, root).code, 0);
+	String hello = string::tformat("%s/hello", root);
+	test::eq(read_text(string::tformat("%s/project.thrt", hello)), "project \"hello\" version \"0.1.0\" end\n\nexecutable hello\n  main \"src/main.thrt\"\nend\n");
+	test::eq(read_text(string::tformat("%s/.gitignore", hello)), "build/\n");
+	Run run = thrust({ "run", "-s" }, hello);
+	test::eq(run.code, 0);
+	test::eq(run.out, "");
+	test::eq(thrust({ "new", "lib", "--no-git", "-s", "geo" }, root).code, 0);
+	String geo = string::tformat("%s/geo", root);
+	test::@check(read_text(string::tformat("%s/project.thrt", geo)).contains("static_library geo\n  main \"src/geo.thrt\""), "library");
+	test::eq(thrust({ "build", "-s" }, geo).code, 0);
+	test::@check(file::is_file(string::tformat("%s/build/debug/geo.a", geo)), "geo.a");
+	// `init` names the project after its directory; inside the repository of the compiler, git is not started.
+	String app = string::tformat("%s/my_app", root);
+	path::mkdir(app)!!;
+	test::eq(thrust({ "init", "-s" }, app).code, 0);
+	test::@check(read_text(string::tformat("%s/project.thrt", app)).contains("executable my_app"), "init");
+	test::@check(!file::exists(string::tformat("%s/.git", app)), "no nested repository");
+	test::@check(thrust({ "init" }, app).err.contains("already has a `project.thrt`"), "init twice");
+	test::@check(thrust({ "new", "hello" }, root).err.contains("`hello` already exists"), "new twice");
+	test::@check(thrust({ "new", "9lives" }, root).err.contains("`9lives` is not a name of thrust"), "name");
+	test::@check(thrust({ "new" }, root).err.contains("`new` takes the name of the project"), "no name");
+}
+
+fn void new_starts_a_git_repository() @test
+{
+	if (catch find_in_path("git")) return;
+	// Outside of the repository of the compiler.
+	String root = fresh_directory("/tmp/thrust_new_git");
+	test::eq(thrust({ "new", "-s", "tracked" }, root).code, 0);
+	test::@check(file::is_dir(string::tformat("%s/tracked/.git", root)), "git init");
+	path::rmtree(path::tnew(root)!!)!!;
+}

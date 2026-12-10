@@ -2,6 +2,8 @@
 
 A project is a directory with a `project.thrt` file. It names the targets that the project builds: each one is compiled from a root file, which reaches the others with `addin`.
 
+`thrust new demo` creates one, in the new directory `demo`; `thrust init` creates one in the current directory, named after it. Both make an executable whose `main` does nothing yet; `thrust new lib geo` makes a static library instead, with its names in `namespace geo` (`exe` is the default). They also start a git repository with a `.gitignore` for `build/`, when git is installed and the directory is not already in a repository; `--no-git` prevents it.
+
 ```text
 demo/
   project.thrt

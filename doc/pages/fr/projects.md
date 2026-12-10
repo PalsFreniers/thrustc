@@ -2,6 +2,8 @@
 
 Un projet est un dossier avec un fichier `project.thrt`. Il nomme les cibles que le projet construit : chacune est compilée à partir d'un fichier racine, qui atteint les autres avec `addin`.
 
+`thrust new demo` en crée un, dans le nouveau dossier `demo` ; `thrust init` en crée un dans le dossier courant, nommé comme lui. Les deux font un exécutable dont le `main` ne fait encore rien ; `thrust new lib geo` fait plutôt une bibliothèque statique, avec ses noms dans `namespace geo` (`exe` est la valeur par défaut). Ils démarrent aussi un dépôt git avec un `.gitignore` pour `build/`, quand git est installé et que le dossier n'est pas déjà dans un dépôt ; `--no-git` l'empêche.
+
 ```text
 demo/
   project.thrt

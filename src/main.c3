@@ -58,10 +58,6 @@ fn void usage()
 		"  COMMANDS:\n"
 		"    compile [OPTIONS] <file> [ARGS]  Compile the program; `-c` is the same\n"
 		"    run [OPTIONS] <file> [ARGS]      Compile the program and run it with ARGS\n"
-		"    build [--release] [-s] [target]  Build the targets of the project, or one of them\n"
-		"    run [--release] [-s] [target] [-- ARGS]\n"
-		"                                     Build the executable of the project and run it\n"
-		"    clean [-s]                       Remove the build directory of the project\n"
 		"      OPTIONS:\n"
 		"        -r                  Run the program after successful compilation\n"
 		"        -o <file|dir>       Customize the output path\n"
@@ -76,6 +72,13 @@ fn void usage()
 		"        -O0 .. -O5          Optimization level (Default -O0)\n"
 		"        -Osize, -Oz         Optimize for size, -Oz for tiny code\n"
 		"        -Ofast              Highest optimization, same as -O5\n"
+		"    build [--release] [-s] [target]  Build the targets of the project, or one of them\n"
+		"    run [--release] [-s] [target] [-- ARGS]\n"
+		"                                     Build the executable of the project and run it\n"
+		"    clean [-s]                       Remove the build directory of the project\n"
+		"    new [lib|exe] [--no-git] [-s] <name>\n"
+		"                                     Create a project in the new directory <name>\n"
+		"    init [lib|exe] [--no-git] [-s]   Create a project in the current directory\n"
 		"    help                             Print this help to stdout and exit with 0 code"
 	);
 }
@@ -270,6 +273,7 @@ fn int command_line(String[] args)
 	String home = env::get_home_dir(tmem) ?? "";
 	String[] library = library_paths(executable_path(args[0]) ?? "", home);
 	String[] rest = cli.args[cli.pos..];
+	if (rest.len && (rest[0] == "new" || rest[0] == "init")) return create_project(rest[0], &options, rest[1..]);
 	if (rest.len && (rest[0] == "build" || rest[0] == "clean" || (rest[0] == "run" && !names_a_file(rest[1..]))))
 	{
 		return project_command(rest[0], &options, library, rest[1..]);

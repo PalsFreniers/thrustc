@@ -1,5 +1,5 @@
 module thrust;
-import std::io, std::io::file, std::io::path, std::collections;
+import std::io, std::io::file, std::io::path, std::os::env, std::os::process, std::collections;
 
 const String PROJECT_FILE = "project.thrt";
 
@@ -311,4 +311,69 @@ fn String quoted_list(String[] names)
 	text.tinit();
 	foreach (i, name : names) text.appendf(i ? ", `%s`" : "`%s`", name);
 	return text.str_view();
+}
+
+fn String? find_in_path(String name)
+{
+	String paths = env::tget_var("PATH")!;
+	foreach (directory : paths.tsplit(":"))
+	{
+		String candidate = string::tformat("%s/%s", directory, name);
+		if (file::is_file(candidate)) return candidate;
+	}
+	return MISSING~;
+}
+
+<*
+ `thrust new [lib|exe] <name>` and `thrust init [lib|exe]`: a project with one target, an executable by
+ default, in a git repository when git is there.
+*>
+fn int create_project(String command, Options* options, String[] args)
+{
+	bool library;
+	bool git = true;
+	String name;
+	foreach (i, arg : args)
+	{
+		switch
+		{
+			case i == 0 && (arg == "lib" || arg == "exe"): library = arg == "lib";
+			case arg == "--no-git": git = false;
+			case arg == "-s": options.silent = true;
+			case !arg.starts_with("-") && !name.len && command == "new": name = arg;
+			default: usage_error(string::tformat("unknown argument `%s` for `%s`", arg, command));
+		}
+	}
+	String directory = name;
+	if (command == "new")
+	{
+		if (!name.len) usage_error("`new` takes the name of the project");
+		if (file::exists(name)) die("`%s` already exists: `thrust init` creates a project in an existing directory", name);
+	}
+	else
+	{
+		directory = ".";
+		name = (String)path::tcwd()!!.basename();
+		if (file::exists(PROJECT_FILE)) die("this directory already has a `%s`", PROJECT_FILE);
+	}
+	if (!is_identifier(name)) die("`%s` is not a name of thrust: a project is named with letters, digits and `_`, not starting with a digit", name);
+	String source = library ? string::tformat("src/%s.thrt", name) : "src/main.thrt";
+	path::mkdir(string::tformat("%s/src", directory), true)!!;
+	String kind = library ? "static_library" : "executable";
+	file::save(string::tformat("%s/%s", directory, PROJECT_FILE), (char[])string::tformat("project \"%s\" version \"0.1.0\" end\n\n%s %s\n  main \"%s\"\nend\n", name, kind, name, source))!!;
+	String code = library
+		? string::tformat("// The library %s: its names are in its namespace, such as `%s::add`.\nnamespace %s\n  fn add int a int b -> int as a b + end\nend\n", name, name, name)
+		: string::tformat("// The program %s: `thrust run` builds it and runs `main`.\nfn main -> int as\n  0\nend\n", name);
+	String file = string::tformat("%s/%s", directory, source);
+	if (!file::exists(file)) file::save(file, (char[])code)!!;
+	String ignore = string::tformat("%s/.gitignore", directory);
+	if (!file::exists(ignore)) file::save(ignore, (char[])"build/\n")!!;
+	if (git && @ok(find_in_path("git")))
+	{
+		// Not inside a repository already, as a project of a larger one.
+		int inside = process::run({ "git", "-C", directory, "rev-parse", "--is-inside-work-tree" }) ?? 1;
+		if (inside != 0) (void)process::run({ "git", "init", "-q", directory });
+	}
+	if (!options.silent) io::printfn("[INFO] Created the %s `%s` in %s", library ? "library" : "executable", name, directory);
+	return 0;
 }
