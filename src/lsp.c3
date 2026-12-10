@@ -1,5 +1,5 @@
 module thrust;
-import std::io, std::collections, std::encoding::json, std::os, libc;
+import std::io, std::collections, std::encoding::json, std::os, libc, std::math;
 
 <*
  `thrust --lsp`: a language server on stdin and stdout. The editor sends the text of the open
@@ -51,7 +51,7 @@ fn int serve(Options* options, InStream input, OutStream output)
 			switch (method)
 			{
 				case "initialize":
-					respond(output, id, `{"capabilities":{"textDocumentSync":1,"definitionProvider":true},"serverInfo":{"name":"thrust"}}`);
+					respond(output, id, `{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true},"serverInfo":{"name":"thrust"}}`);
 				case "shutdown":
 					shutdown = true;
 					respond(output, id, "null");
@@ -71,6 +71,8 @@ fn int serve(Options* options, InStream input, OutStream output)
 					check_document(options, output, uri);
 				case "textDocument/definition":
 					respond(output, id, definition(options, params));
+				case "textDocument/hover":
+					respond(output, id, hover(options, params));
 				case "textDocument/didClose":
 					close_document((params.get("textDocument") ?? object::new_obj(tmem)).get_string("uri") ?? "");
 				default:
@@ -412,4 +414,151 @@ fn sz utf16_length(String text)
 		units += (c & 0xF8) == 0xF0 ? 2 : 1;
 	}
 	return units;
+}
+
+<*
+ The hover text of a symbol: its declaration as the compiler sees it, in a code block, then what is
+ computed about it.
+*>
+fn String Parser.about(&self, Symbol* symbol)
+{
+	String name = symbol.token.text;
+	switch (symbol.kind)
+	{
+		case FUNCTION:
+			return code_block(symbol.text.len ? symbol.text : string::tformat("fn %s", name), string::tformat("stack: `%s`", stack_effect(&symbol.function.signature)));
+		case MACRO:
+			DString body;
+			body.tinit();
+			foreach (i, token : symbol.body)
+			{
+				if (i == 12) { body.append(" …"); break; }
+				body.appendf(" %s", token.text);
+			}
+			return code_block(string::tformat("define %s%s end", name, body.str_view()));
+		case CONST:
+			return code_block(string::tformat("const %s %s end", name, shown_value(symbol.type, symbol.value, symbol.text)), string::tformat("type: `%s`", symbol.type.label()));
+		case MEMORY:
+			if (!symbol.declared) return code_block(string::tformat("alloc %s", name), string::tformat("%d bytes", symbol.size));
+			return code_block(string::tformat("alloc %s", name), string::tformat("type: `%s`", symbol.declared.type.label()));
+		case BINDING:
+			if (!symbol.declared) return code_block(name, "untyped binding");
+			return code_block(string::tformat("%s %s", symbol.declared.type.label(), name), "binding");
+		case TYPE:
+			TypeInfo* info = symbol.type.info();
+			String size = string::tformat("size %d, alignment %d", symbol.size, symbol.align);
+			if (info.enumeration) return code_block(string::tformat("enum %s %s", symbol.type.base().label(), name), size);
+			switch (info.kind)
+			{
+				case STRUCTURE: return code_block(string::tformat("struct %s", name), size);
+				case UNION:     return code_block(string::tformat("union %s", name), size);
+				case NOMINAL:   return code_block(string::tformat("type %s %s", name, info.pointee.label()), size);
+				default:        return code_block(string::tformat("type %s %s", name, symbol.type.label()), size);
+			}
+	}
+}
+
+fn String about_field(Symbol* owner, Field* field)
+{
+	if (owner.type.info().enumeration) return code_block(string::tformat("%s::%s", owner.name, field.name), string::tformat("value: `%s`", shown_value(owner.type, field.offset, "")));
+	return code_block(string::tformat("%s %s", field.type.label(), field.name), string::tformat("member of `%s`, type: `%s`", owner.name, field.type.label()));
+}
+
+fn String code_block(String code, String details = "")
+{
+	if (!details.len) return string::tformat("```thrust\n%s\n```", code);
+	return string::tformat("```thrust\n%s\n```\n%s", code, details);
+}
+
+fn String stack_effect(Signature* signature)
+{
+	String ins = describe_types(&signature.ins);
+	String outs = describe_types(&signature.outs);
+	if (!ins.len) return outs.len ? string::tformat("-> %s", outs) : "->";
+	return outs.len ? string::tformat("%s -> %s", ins, outs) : string::tformat("%s ->", ins);
+}
+
+<*
+ A value as it is written in a program; a constant string keeps its text in `text`.
+*>
+fn String shown_value(DataType type, long value, String text)
+{
+	DataType base = type.base();
+	if (base == STRING) return string::tformat("\"%s\"", text);
+	if (base == BOOL) return value ? "true" : "false";
+	if (base.is_float())
+	{
+		double real = as_double(value);
+		if (real != real) return "nan";
+		if (math::is_inf(real)) return real > 0 ? "+inf" : "-inf";
+		String shown = string::tformat("%g", real);
+		// `2` would be an `int` literal.
+		return shown.contains(".") || shown.contains("e") ? shown : string::tformat("%s.0", shown);
+	}
+	if (base.is_address()) return value ? string::tformat("0x%x", value) : "null";
+	if (base.is_int() && !base.is_signed()) return string::tformat("%d", (ulong)value);
+	return string::tformat("%d", value);
+}
+
+<*
+ The comment right above the line of `loc`, without blank line between them, and above the `#pragma`
+ lines of the declaration: lines of `//`, or a block `/* */` whose `/**` and leading `*` are removed.
+*>
+fn String doc_comment(Loc loc)
+{
+	String? source = sources.get(loc.file);
+	if (catch source) return "";
+	String[] lines = source.tsplit("\n");
+	sz last = (sz)loc.line - 2;
+	while (last >= 0 && lines[last].trim().starts_with("#pragma")) last--;
+	if (last < 0) return "";
+	List{String} found;
+	found.tinit();
+	if (lines[last].trim().ends_with("*/"))
+	{
+		sz first = last;
+		while (!lines[first].trim().starts_with("/*"))
+		{
+			// Another comment closes above: the last line ends a comment that follows code.
+			if (!first || lines[first - 1].contains("*/")) return "";
+			first--;
+		}
+		for (sz i = first; i <= last; i++)
+		{
+			String line = lines[i].trim();
+			if (i == last) line = line[:line.len - 2].trim();
+			if (i == first)
+			{
+				line = line.trim_left("/").trim_left("*");
+			}
+			else if (line.starts_with("*"))
+			{
+				line = line[1..];
+			}
+			found.push(line.trim());
+		}
+	}
+	else
+	{
+		sz first = last + 1;
+		while (first > 0 && lines[first - 1].trim().starts_with("//")) first--;
+		for (sz i = first; i <= last; i++) found.push(lines[i].trim().trim_left("/").trim());
+	}
+	while (found.len() && !found[0].len) found.remove_at(0);
+	while (found.len() && !found[found.len() - 1].len) found.pop()!!;
+	// Hard line breaks: the lines of a comment, such as `@param` ones, stay apart in Markdown.
+	return string::join(tmem, found.array_view(), "  \n");
+}
+
+fn String hover(Options* options, Object* params)
+{
+	Reference*? found = reference_at(locate_cursor(options, params));
+	if (catch found) return "null";
+	String text = found.info;
+	if (found.documented)
+	{
+		String doc = doc_comment(found.definition.loc);
+		if (doc.len) text = string::tformat("%s\n\n---\n\n%s", text, doc);
+	}
+	return string::tformat(`{"contents":{"kind":"markdown","value":%s},"range":%s}`, json_string(text), range_json(found.use));
 }

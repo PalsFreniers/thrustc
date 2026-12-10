@@ -363,6 +363,22 @@ define zero 0 end
 fn main -> int as zero end
 ```
 
+## E0122: commentaire en bloc non fermé
+
+Un commentaire en bloc commence à un mot qui débute par `/*` et finit au `*/` suivant. Les commentaires en bloc ne s'imbriquent pas, donc le fichier s'est terminé avant le `*/`.
+
+```thrust
+/* the entry point
+fn main -> int as 0 end
+```
+
+Fermez le commentaire :
+
+```thrust
+/* the entry point */
+fn main -> int as 0 end
+```
+
 ## W0101: directive #warning
 
 `#warning "message"` affiche ce message comme un warning, la compilation continue.

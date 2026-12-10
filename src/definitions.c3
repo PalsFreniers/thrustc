@@ -130,7 +130,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 		if (catch enumerator) self.unknown_word(token, "compile time word");
 		return self.put(stack, enumerator);
 	}
-	refer(token, symbol.token);
+	self.refer(token, symbol);
 	switch (symbol.kind)
 	{
 		case MACRO:    self.expand(token, symbol);
@@ -268,7 +268,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 	if (@ok(find_intrinsic(name.text))) no_type(name, string::tformat("`%s` is an intrinsic and has no type", name.text));
 	if (try local = self.locals.get_ref(name.text))
 	{
-		refer(name, local.token);
+		self.refer(name, local);
 		if (local.kind == BINDING) return { local.declared, local.value };
 		return { local.declared ?: self.builtin(PTR), NO_ADDR };
 	}
@@ -279,7 +279,7 @@ fn Subject Parser.subject_of(&self, Token* name)
 		if (catch enumerator) self.unknown_word(name);
 		return { self.symbol_of(enumerator.type), NO_ADDR };
 	}
-	refer(name, symbol.token);
+	self.refer(name, symbol);
 	switch (symbol.kind)
 	{
 		case CONST:
@@ -377,7 +377,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 			abort_compilation();
 		}
 		// The path ends the text of the token: each part is found from the end.
-		refer(token, found.token, (sz)token.text.len - path.len + walked.len - part.len, part.len);
+		self.refer_field(token, current.info().symbol, found, (sz)token.text.len - path.len + walked.len - part.len, part.len);
 		access.offset = offset + found.offset;
 		access.type = found.type;
 		if (walked.len == path.len) break;
@@ -453,7 +453,7 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 	String path = text[dot + 1..];
 	Symbol* place = self.place(base);
 	if (!place) return false;
-	refer(token, place.token, 0, base.len);
+	self.refer(token, place, 0, base.len);
 	Symbol* declared = place.declared;
 	if (place.kind == MEMORY)
 	{
@@ -760,14 +760,17 @@ fn DataType Parser.cast_type(&self, Token* token)
 	if (pointer) name = name[4..name.len - 2];
 	Symbol*? symbol = self.symbols.get_ref(name);
 	if (catch symbol) self.unknown_type(token, name, " in the cast");
-	refer(token, symbol.token, pointer ? 5 : 1, name.len);
+	self.refer(token, symbol, pointer ? 5 : 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
 	if (pointer) return pointer_to(symbol.type);
 	if (symbol.is_struct) bad_cast(token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
 	return symbol.type;
 }
 
-fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* name)
+<*
+ With `header`, also writes there the signature as the editor shows it, with the names of the parameters.
+*>
+fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* name, DString* header = null)
 {
 	Signature signature;
 	List{DataType}* side = &signature.ins;
@@ -785,12 +788,19 @@ fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* n
 					side.push(member.type);
 					(side == &signature.ins ? &signature.in_groups : &signature.out_groups).push(group_of(type));
 				}
-				if (side == &signature.ins) params.push({ self.expect(token, WORD, "parameter name"), type });
+				if (header) header.appendf(" %s", type.type.label());
+				if (side == &signature.ins)
+				{
+					Token* param = self.expect(token, WORD, "parameter name");
+					params.push({ param, type });
+					if (header) header.appendf(" %s", param.text);
+				}
 			case KEYWORD:
 				if (token.keyword == last) return signature;
 				if (token.keyword != ARROW) self.bad_signature(token, last, "unexpected keyword `%s` in function signature", token.text);
 				if (side == &signature.outs) self.bad_signature(token, last, "keyword `->` cannot be used multiple times in a function signature");
 				side = &signature.outs;
+				if (header) header.append(" ->");
 			default:
 				self.bad_signature(token, last, "only parameters, `->` and `%s` are allowed in a function signature", last.word);
 		}
@@ -832,9 +842,12 @@ fn void Parser.function(&self, Token* keyword)
 	Token* name = self.function_name(keyword);
 	Function* function = self.open_function(keyword, name, &pending);
 	List{Param} params;
-	function.signature = self.signature(AS, &params, name);
+	DString header;
+	header.tinit();
+	header.appendf("fn %s", name.text);
+	function.signature = self.signature(AS, &params, name, &header);
 	self.program.functions.push(function);
-	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .deprecated = pending.deprecated });
+	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
 	self.bind_parameters(function, &params);
 }
 
@@ -899,13 +912,13 @@ fn void Parser.addrof(&self, Token* keyword)
 		Symbol*? function = self.symbols.get_ref(name.text);
 		if (catch function) bad_addrof(name);
 		if (function.kind != FUNCTION) bad_addrof(name);
-		refer(name, function.token);
+		self.refer(name, function);
 		self.deprecation(name, function);
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function.function, .type = function_type_of(&function.function.signature) });
 		return;
 	}
 	if (binding.kind != BINDING) bad_addrof(name);
-	refer(name, binding.token);
+	self.refer(name, binding);
 	if (binding.declared)
 	{
 		self.emit_memory(PUSH_LOCAL, name, self.spill_slot(binding), pointer_to(binding.declared.type));
@@ -928,10 +941,13 @@ fn void Parser.external(&self, Token* keyword)
 	self.reject_pragmas(&pending, keyword, true, false);
 	Token* name = self.function_name(keyword);
 	List{Param} params;
+	DString header;
+	header.tinit();
+	header.appendf("extern %s", name.text);
 	Function* function = mem::tnew(Function, { .token = name, .name = name.text, .external = true, .export_name = pending.export_name });
-	function.signature = self.signature(END, &params, name);
+	function.signature = self.signature(END, &params, name, &header);
 	self.program.functions.push(function);
-	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .deprecated = pending.deprecated });
+	self.symbols.set(name.text, { .kind = FUNCTION, .token = name, .name = name.text, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
 }
 
 fn String? Parser.locate(&self, Token* name)

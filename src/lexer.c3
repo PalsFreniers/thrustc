@@ -301,6 +301,23 @@ fn Token* Lexer.next(&self, bool same_line = false)
 					self.position = end;
 					continue;
 				}
+				else if (token.text.starts_with("/*"))
+				{
+					sz close = start + 2;
+					while (close + 1 < source.len && (source[close] != '*' || source[close + 1] != '/'))
+					{
+						if (source[close] == '\n')
+						{
+							self.line++;
+							self.line_start = close + 1;
+							self.first = true;
+						}
+						close++;
+					}
+					if (close + 1 >= source.len) self.fail_after(start, start + 2, loc, UNCLOSED_COMMENT, "unclosed block comment", "close the comment with `*/`, block comments do not nest");
+					self.position = close + 2;
+					continue;
+				}
 		}
 		self.first = false;
 		self.position = end;

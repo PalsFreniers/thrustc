@@ -4,7 +4,20 @@ Un fichier source est une suite de **mots** séparés par des blancs. Un mot est
 
 ## Commentaires
 
-`//` commence un commentaire qui finit avec la ligne.
+`//` commence un commentaire qui finit avec la ligne. `/*` commence un commentaire en bloc qui finit au `*/` suivant, éventuellement sur une autre ligne ; les commentaires en bloc ne s'imbriquent pas. Comme `//`, `/*` ne commence un commentaire qu'au début d'un mot.
+
+Le commentaire juste au-dessus d'une déclaration, sans ligne vide entre les deux, la documente : le serveur de langage l'affiche quand la souris passe sur une utilisation du nom, voir [Ligne de commande](cli#serveur-de-langage).
+
+```thrust
+/**
+ * Adds two numbers.
+ * @param a the first one
+ */
+fn add int a int b -> int as a b + end
+
+// The largest size.
+const LIMIT 10 end
+```
 
 ## Littéraux
 

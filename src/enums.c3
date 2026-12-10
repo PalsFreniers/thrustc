@@ -197,8 +197,8 @@ fn Cell? Parser.enumerator_cell(&self, Token* token)
 	Symbol* owner;
 	Field* field = self.find_enumerator(token.text, &owner);
 	if (!owner) return NO_ENUM_VALUE~;
-	refer(token, owner.token, 0, owner.name.len);
-	if (field) refer(token, field.token, owner.name.len + 2, field.name.len);
+	self.refer(token, owner, 0, owner.name.len);
+	if (field) self.refer_field(token, owner, field, owner.name.len + 2, field.name.len);
 	if (!field)
 	{
 		String wanted = token.text[owner.name.len + 2..];

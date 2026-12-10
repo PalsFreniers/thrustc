@@ -4,7 +4,20 @@ A source file is a sequence of **words** separated by whitespace. A word is anyt
 
 ## Comments
 
-`//` starts a comment that ends with the line.
+`//` starts a comment that ends with the line. `/*` starts a block comment that ends at the next `*/`, possibly on another line; block comments do not nest. Like `//`, `/*` only starts a comment at the beginning of a word.
+
+The comment right above a declaration, without an empty line between them, documents it: the language server shows it when the mouse is over a use of the name, see [Command line](cli#language-server).
+
+```thrust
+/**
+ * Adds two numbers.
+ * @param a the first one
+ */
+fn add int a int b -> int as a b + end
+
+// The largest size.
+const LIMIT 10 end
+```
 
 ## Literals
 

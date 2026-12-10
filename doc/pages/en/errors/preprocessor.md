@@ -363,6 +363,22 @@ define zero 0 end
 fn main -> int as zero end
 ```
 
+## E0122: unclosed block comment
+
+A block comment starts at a word that begins with `/*` and ends at the next `*/`. Block comments do not nest, so the file ended before the `*/`.
+
+```thrust
+/* the entry point
+fn main -> int as 0 end
+```
+
+Close the comment:
+
+```thrust
+/* the entry point */
+fn main -> int as 0 end
+```
+
 ## W0101: #warning directive
 
 `#warning "message"` prints that message as a warning, the compilation goes on.

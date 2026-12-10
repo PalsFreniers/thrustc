@@ -29,6 +29,7 @@ enum Code : ushort (String id)
 	PACK_ALIGNMENT         { "E0119" },
 	EXPANSION_LIMIT_VALUE  { "E0120" },
 	EXPANSION_LIMIT        { "E0121" },
+	UNCLOSED_COMMENT       { "E0122" },
 	// Syntax and blocks: doc/pages/*/errors/syntax.md
 	UNCLOSED_BLOCK         { "E0201" },
 	EXPECTED_TOKEN         { "E0202" },

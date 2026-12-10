@@ -35,6 +35,8 @@ struct Reference
 {
 	Loc    use;
 	Token* definition;
+	String info;        // Markdown shown on hover, without the documentation.
+	bool   documented;  // The comment above the definition documents it.
 }
 
 // Filled only when `recording`, by the compilations of the language server; in temporary memory.
@@ -42,15 +44,31 @@ List{Reference} references;
 bool recording;
 
 <*
- Records that `use`, or its part of `len` bytes from `start`, names `definition`.
+ Records that `use`, or its part of `len` bytes from `start`, names `symbol`.
 *>
-fn void refer(Token* use, Token* definition, sz start = 0, sz len = -1)
+fn void Parser.refer(&self, Token* use, Symbol* symbol, sz start = 0, sz len = -1)
 {
-	if (!recording || !definition || start < 0) return;
+	if (recording && symbol.token) mark(use, symbol.token, self.about(symbol), symbol.kind != BINDING, start, len);
+}
+
+<*
+ Records that a part of `use` names the member or the enumerator `field` of `owner`. One declared on the
+ line of its owner shares the comment of the owner, which does not document it.
+*>
+fn void Parser.refer_field(&self, Token* use, Symbol* owner, Field* field, sz start, sz len)
+{
+	if (!recording || !field.token) return;
+	bool documented = !owner.token || owner.token.loc.line != field.token.loc.line || owner.token.loc.file != field.token.loc.file;
+	mark(use, field.token, about_field(owner, field), documented, start, len);
+}
+
+fn void mark(Token* use, Token* definition, String info, bool documented, sz start, sz len)
+{
+	if (start < 0) return;
 	Loc loc = use.loc;
 	loc.col += (int)start;
 	if (len >= 0) loc.len = (int)len;
-	references.push({ loc, definition });
+	references.push({ loc, definition, info, documented });
 }
 
 struct Symbol
@@ -308,7 +326,7 @@ fn Symbol* Parser.type_named(&self, Token* name)
 	Symbol*? symbol = self.symbols.get_ref(name.text);
 	if (catch symbol) self.unknown_type(name, name.text);
 	if (symbol.kind != TYPE) not_a_type(name, name.text, symbol);
-	refer(name, symbol.token);
+	self.refer(name, symbol);
 	return symbol;
 }
 
@@ -379,7 +397,7 @@ fn void Parser.word(&self, Token* token)
 	}
 	if (try local = self.locals.get_ref(token.text))
 	{
-		refer(token, local.token);
+		self.refer(token, local);
 		if (local.kind == BINDING) return self.push_binding(token, local, 0, local.cells(), local.declared ? group_of(local.declared) : 0);
 		return self.push_memory(token, local, PUSH_LOCAL);
 	}
@@ -397,7 +415,7 @@ fn void Parser.word(&self, Token* token)
 		if (self.accessor_sugar(token)) return;
 		self.unknown_word(token);
 	}
-	refer(token, symbol.token);
+	self.refer(token, symbol);
 	switch (symbol.kind)
 	{
 		case MACRO:    self.expand(token, symbol);

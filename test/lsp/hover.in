@@ -1,0 +1,18 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt", "languageId": "thrust", "version": 1, "text": "/**\n * A point of the plane.\n */\nstruct Point int x\n  // The ordinate.\n  int y\nend\nenum uint8 Color RED GREEN end\n// The largest size.\n// In bytes.\nconst LIMIT 10 end\nconst NAME \"thrust\" end\nconst HALF 0.5 end\nconst BIG 2.0 1e30 * end\ndefine twice dup + end\n/* Adds. */\nfn add int a int b -> int as a b + end\nalloc Point buffer 4 end\nfn main -> int as\n  1 2 add twice LIMIT + _\n  Color::GREEN _ NAME _ _ HALF _ BIG _\n  3 4 let Point p in p.y end _\n  buffer _ _\n  0\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 19, "character": 6}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 19, "character": 10}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 19, "character": 16}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 20, "character": 2}}}
+{"jsonrpc": "2.0", "id": 14, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 20, "character": 9}}}
+{"jsonrpc": "2.0", "id": 15, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 20, "character": 17}}}
+{"jsonrpc": "2.0", "id": 16, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 20, "character": 26}}}
+{"jsonrpc": "2.0", "id": 17, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 20, "character": 33}}}
+{"jsonrpc": "2.0", "id": 18, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 21, "character": 10}}}
+{"jsonrpc": "2.0", "id": 19, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 21, "character": 21}}}
+{"jsonrpc": "2.0", "id": 20, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 21, "character": 23}}}
+{"jsonrpc": "2.0", "id": 21, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 22, "character": 2}}}
+{"jsonrpc": "2.0", "id": 22, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 16, "character": 29}}}
+{"jsonrpc": "2.0", "id": 23, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/hover.thrt"}, "position": {"line": 21, "character": 28}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

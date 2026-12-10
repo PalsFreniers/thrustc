@@ -56,3 +56,4 @@ fn void expect_session(String name, int code)
 fn void lsp_publishes_the_diagnostics_of_each_change() @test => expect_session("session", 0);
 fn void lsp_reads_open_files_and_reports_includes() @test => expect_session("include", 0);
 fn void lsp_finds_definitions() @test => expect_session("definition", 0);
+fn void lsp_shows_declarations_on_hover() @test => expect_session("hover", 0);

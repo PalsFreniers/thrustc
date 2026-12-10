@@ -1,0 +1,17 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/hover.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","id":10,"result":{"contents":{"kind":"markdown","value":"```thrust\nfn add int a int b -> int\n```\nstack: `int int -> int`\n\n---\n\nAdds."},"range":{"start":{"line":19,"character":6},"end":{"line":19,"character":9}}}}
+{"jsonrpc":"2.0","id":11,"result":{"contents":{"kind":"markdown","value":"```thrust\ndefine twice dup + end\n```"},"range":{"start":{"line":19,"character":10},"end":{"line":19,"character":15}}}}
+{"jsonrpc":"2.0","id":12,"result":{"contents":{"kind":"markdown","value":"```thrust\nconst LIMIT 10 end\n```\ntype: `int`\n\n---\n\nThe largest size.  \nIn bytes."},"range":{"start":{"line":19,"character":16},"end":{"line":19,"character":21}}}}
+{"jsonrpc":"2.0","id":13,"result":{"contents":{"kind":"markdown","value":"```thrust\nenum uint8 Color\n```\nsize 1, alignment 1"},"range":{"start":{"line":20,"character":2},"end":{"line":20,"character":7}}}}
+{"jsonrpc":"2.0","id":14,"result":{"contents":{"kind":"markdown","value":"```thrust\nColor::GREEN\n```\nvalue: `1`"},"range":{"start":{"line":20,"character":9},"end":{"line":20,"character":14}}}}
+{"jsonrpc":"2.0","id":15,"result":{"contents":{"kind":"markdown","value":"```thrust\nconst NAME \"thrust\" end\n```\ntype: `str`"},"range":{"start":{"line":20,"character":17},"end":{"line":20,"character":21}}}}
+{"jsonrpc":"2.0","id":16,"result":{"contents":{"kind":"markdown","value":"```thrust\nconst HALF 0.5 end\n```\ntype: `float64`"},"range":{"start":{"line":20,"character":26},"end":{"line":20,"character":30}}}}
+{"jsonrpc":"2.0","id":17,"result":{"contents":{"kind":"markdown","value":"```thrust\nconst BIG 2e+30 end\n```\ntype: `float64`"},"range":{"start":{"line":20,"character":33},"end":{"line":20,"character":36}}}}
+{"jsonrpc":"2.0","id":18,"result":{"contents":{"kind":"markdown","value":"```thrust\nstruct Point\n```\nsize 16, alignment 8\n\n---\n\nA point of the plane."},"range":{"start":{"line":21,"character":10},"end":{"line":21,"character":15}}}}
+{"jsonrpc":"2.0","id":19,"result":{"contents":{"kind":"markdown","value":"```thrust\nPoint p\n```\nbinding"},"range":{"start":{"line":21,"character":21},"end":{"line":21,"character":22}}}}
+{"jsonrpc":"2.0","id":20,"result":{"contents":{"kind":"markdown","value":"```thrust\nint y\n```\nmember of `Point`, type: `int`\n\n---\n\nThe ordinate."},"range":{"start":{"line":21,"character":23},"end":{"line":21,"character":24}}}}
+{"jsonrpc":"2.0","id":21,"result":{"contents":{"kind":"markdown","value":"```thrust\nalloc buffer\n```\ntype: `array Point`"},"range":{"start":{"line":22,"character":2},"end":{"line":22,"character":8}}}}
+{"jsonrpc":"2.0","id":22,"result":{"contents":{"kind":"markdown","value":"```thrust\nint a\n```\nbinding"},"range":{"start":{"line":16,"character":29},"end":{"line":16,"character":30}}}}
+{"jsonrpc":"2.0","id":23,"result":null}
+{"jsonrpc":"2.0","id":2,"result":null}
