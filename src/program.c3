@@ -72,6 +72,7 @@ struct Function
 	String         export_name;
 	InlineMode     inline_mode;
 	List{Variable} locals;
+	bool           failed;
 }
 
 enum StepKind : char

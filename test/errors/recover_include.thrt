@@ -1,0 +1,2 @@
+addin "recover_bad"
+fn main -> int as helper true + end

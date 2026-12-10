@@ -1,5 +1,5 @@
 module thrust;
-import std::collections, std::io::path;
+import std::collections, std::io::path, libc;
 
 const long MEMORY_ALIGNMENT = 16;
 
@@ -156,7 +156,16 @@ fn sz Unit.location_node(&self, Token* token, sz scope, sz scope_file)
 
 fn void check_entry(Program* program, String entry)
 {
+	JmpBuf point;
+	recovery = &point;
+	if (!libc::setjmp(&point)) check_signatures(program, entry);
+	recovery = null;
+}
+
+fn void check_signatures(Program* program, String entry)
+{
 	Function* main = program.find(entry);
+	if (!main && has_errors()) return; // its declaration may be the error
 	if (!main) die("function `%s` not found", entry);
 	if (main.signature.ins.len() != 0 || main.signature.outs.len() != 1 || main.signature.outs[0] != INT)
 	{
@@ -259,11 +268,15 @@ fn String generate(Program* program, Options* options, Target* target)
 		{
 			unit.append_declaration(&functions, function);
 		}
-		else
+		else if (!function.failed)
 		{
-			functions.append(lower_function(&unit, function));
+			JmpBuf point;
+			recovery = &point;
+			if (!libc::setjmp(&point)) functions.append(lower_function(&unit, function));
+			recovery = null;
 		}
 	}
+	if (has_errors()) abort_compilation();
 	DString global_memory;
 	global_memory.init(tmem);
 	if (program.memory > 0)

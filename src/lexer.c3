@@ -131,6 +131,12 @@ struct Lexer
 	int               saved_limit;
 }
 
+fn void Lexer.fail_after(&self, sz end, Loc loc, String message) @noreturn
+{
+	self.position = end;
+	fail_at(loc, "%s", message);
+}
+
 fn Lexer* new_lexer(String path, String source, String canonical = "", Token* from = null)
 {
 	return mem::tnew(Lexer, { .path = path, .canonical = canonical, .source = source, .line = 1, .first = true, .from = from, .saved_limit = -1 });
@@ -215,7 +221,8 @@ fn Token* Lexer.next(&self, bool same_line = false)
 					}
 					end++;
 				}
-				if (end >= source.len) fail_at(loc, "unclosed string literal");
+				// Every error moves past its text, so that the compilation can resume after it.
+				if (end >= source.len) self.fail_after(end, loc, "unclosed string literal");
 				token.text = source[start + 1 .. end - 1];
 				token.str = unescape(token.text);
 				token.kind = STR;
@@ -227,10 +234,10 @@ fn Token* Lexer.next(&self, bool same_line = false)
 				}
 			case '\'':
 				while (end < source.len && source[end] != '\'' && source[end] != '\n') end += source[end] == '\\' ? 2 : 1;
-				if (end >= source.len || source[end] != '\'') fail_at(loc, "unclosed character literal");
+				if (end >= source.len || source[end] != '\'') self.fail_after(end, loc, "unclosed character literal");
 				token.text = source[start + 1 .. end - 1];
 				token.str = unescape(token.text);
-				if (token.str.len != 1) fail_at(loc, "only a single byte is allowed inside of a character literal");
+				if (token.str.len != 1) self.fail_after(end + 1, loc, "only a single byte is allowed inside of a character literal");
 				token.kind = CHAR;
 				token.number = token.str[0];
 				end++;

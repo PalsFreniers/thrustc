@@ -26,7 +26,7 @@ fn void diagnose_child() @init
 	Program program = parse_file(source, &options, target);
 	check_entry(&program, program.entry);
 	(void)generate(&program, &options, target);
-	print_summary();
+	print_diagnostics();
 	os::exit(0);
 }
 
@@ -181,3 +181,9 @@ fn void arrays_only_have_a_length_and_data() @test => expect_diagnostic("array_e
 fn void unions_take_one_of_their_members() @test => expect_diagnostic("union_mismatch");
 fn void unions_reject_ambiguous_values() @test => expect_diagnostic("union_ambiguous");
 fn void unions_are_not_empty() @test => expect_diagnostic("union_empty");
+
+fn void errors_in_several_functions_are_all_reported() @test => expect_diagnostic("recover_functions");
+fn void definitions_after_an_error_are_still_read() @test => expect_diagnostic("recover_definitions");
+fn void calls_to_a_function_that_failed_are_not_errors() @test => expect_diagnostic("recover_calls");
+fn void errors_in_an_include_do_not_stop_the_file() @test => expect_diagnostic("recover_include");
+fn void the_compilation_stops_at_the_error_limit() @test => expect_diagnostic("error_limit");

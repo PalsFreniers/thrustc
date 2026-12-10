@@ -72,7 +72,7 @@ fn Token*? Parser.next(&self)
 		if (stream.lexer)
 		{
 			Token* token = self.read(stream.lexer);
-			if (token) return token;
+			if (token) return self.track(token);
 			self.finish_file(stream.lexer);
 		}
 		else if (try token = stream.tokens.pop())
@@ -82,6 +82,18 @@ fn Token*? Parser.next(&self)
 		self.streams.pop()!!;
 	}
 	return MISSING~;
+}
+
+<*
+ Counts the blocks that the words of the files leave open, whoever reads them, so that
+ `recover` finds the end of a definition. Replayed words (macros, unread) are not counted.
+*>
+fn Token* Parser.track(&self, Token* token)
+{
+	if (token.kind != KEYWORD) return token;
+	if (opens_block(token.keyword)) self.depth++;
+	if (token.keyword == END && self.depth > 0) self.depth--;
+	return token;
 }
 
 fn Token* Parser.read(&self, Lexer* lexer)
@@ -108,10 +120,15 @@ fn void Parser.finish_file(&self, Lexer* lexer)
 {
 	if (lexer.conditionals.len() > 0)
 	{
-		Token* opener = lexer.conditionals[lexer.conditionals.len() - 1].opener;
-		fail(opener, "unclosed `%s`", opener.text);
+		self.unclosed(lexer, lexer.conditionals[lexer.conditionals.len() - 1].opener);
 	}
 	if (lexer.saved_limit >= 0) self.expansion_limit = lexer.saved_limit;
+}
+
+fn void Parser.unclosed(&self, Lexer* lexer, Token* opener) @noreturn
+{
+	lexer.conditionals.clear(); // reported once, the compilation goes on after it
+	fail(opener, "unclosed `%s`", opener.text);
 }
 
 fn bool Parser.defined(&self, String name)
@@ -211,7 +228,7 @@ fn void Parser.skip(&self, Lexer* lexer)
 	{
 		Conditional* frame = self.frame_of(lexer, null);
 		Token* directive = lexer.next_directive();
-		if (!directive) fail(frame.opener, "unclosed `%s`", frame.opener.text);
+		if (!directive) self.unclosed(lexer, frame.opener);
 		switch (directive.text)
 		{
 			case "#if": case "#ifdef": case "#ifndef":
@@ -244,9 +261,13 @@ fn void Parser.directive(&self, Lexer* lexer, Token* token)
 	switch (token.text)
 	{
 		case "#if": case "#ifdef": case "#ifndef":
-			bool taken = self.test(lexer, token);
-			lexer.conditionals.push({ token, taken, false });
-			if (!taken) self.skip(lexer);
+			// Opened before the test: after an error in the condition, its `#end` still matches.
+			lexer.conditionals.push({ token, true, false });
+			if (!self.test(lexer, token))
+			{
+				lexer.conditionals[lexer.conditionals.len() - 1].taken = false;
+				self.skip(lexer);
+			}
 		case "#elif": case "#elifdef": case "#elifndef": case "#else":
 			Conditional* frame = self.frame_of(lexer, token);
 			self.check_order(frame, token);

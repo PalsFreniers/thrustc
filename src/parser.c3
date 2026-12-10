@@ -1,5 +1,5 @@
 module thrust;
-import std::collections, std::io::file, std::io::path, std::os;
+import std::collections, std::io::file, std::io::path, std::os, libc;
 
 const String FILE_EXT = ".thrt";
 
@@ -86,6 +86,7 @@ struct Parser
 	Function*               current;
 	long                    frame;
 	long                    iota;
+	long                    depth;
 }
 
 fn Program parse_file(String path, Options* options, Target* target)
@@ -106,7 +107,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.defines.init(tmem);
 	parser.multiple.init(tmem);
 	reset_types();
-	reset_diagnostics();
+	reset_diagnostics(options.error_limit);
 	parser.define_str(target.bits / 8);
 	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64 };
 	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64" };
@@ -121,10 +122,63 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.predefine_all();
 	parser.included.push(canonical_path(path));
 	parser.push_file(path, source);
+	JmpBuf point;
+	recovery = &point;
+	if (libc::setjmp(&point)) parser.recover();
 	while (try token = parser.next()) parser.parse(token);
 	parser.discard_pragmas();
 	if (try block = parser.blocks.pop()) fail(parser.program.ops[block].token, "unclosed block");
+	recovery = null;
 	return parser.program;
+}
+
+fn bool only_top_level(Keyword keyword)
+{
+	switch (keyword)
+	{
+		case MACRO: case CONST: case STRUCT: case UNION: case ENUM: case TYPE: case ALIAS: case FUNCTION: case EXTERN: case OPERATOR: return true;
+		default: return false;
+	}
+}
+
+<*
+ Skips what is left of the definition where an error happened, up to the `end` that
+ closes it, then the next declaration. The function stays known to its callers but is not compiled.
+*>
+fn void Parser.recover(&self)
+{
+	if (self.current) self.current.failed = true;
+	self.blocks.clear();
+	self.scopes.clear();
+	self.shadows.clear();
+	self.locals.clear();
+	self.current = null;
+	self.frame = 0;
+	self.evaluation = null;
+	self.pending = {};
+	// The rest of a macro or of a condition belongs to what failed.
+	while (self.streams.len() > 0 && !self.streams[self.streams.len() - 1].lexer) self.streams.pop()!!;
+	while (try token = self.next())
+	{
+		if (token.kind != KEYWORD) continue;
+		// `next` already counted the word: an `alloc` outside of any block leaves one open.
+		bool global = (token.keyword == MEMORY && self.depth == 1) || (token.keyword == INCLUDE && !self.depth);
+		if (only_top_level(token.keyword) || global)
+		{
+			// A declaration ends what failed even if its blocks were left open; it is read again.
+			self.depth = opens_block(token.keyword) ? 1 : 0;
+			self.unread(token);
+			return;
+		}
+		if (token.keyword == END && !self.depth) break;
+	}
+	// More `end` there closed the block that the error did not open (`else` without `if`).
+	while (try token = self.next())
+	{
+		if (token.kind == KEYWORD && token.keyword == END) continue;
+		self.unread(token);
+		return;
+	}
 }
 
 fn sz Parser.here(&self) @inline => self.program.ops.len();

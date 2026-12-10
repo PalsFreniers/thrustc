@@ -13,6 +13,7 @@ struct Options
 	bool         shared;
 	bool         unsafe_arrays;
 	int          expansion_limit;
+	int          error_limit;
 	String       output;
 	String       entry;
 	bool         entry_set;
@@ -48,6 +49,7 @@ fn void usage()
 		"    -I <path>             Add the path to the include search list\n"
 		"    -E <expansion-limit>  Macro and include expansion limit. (Default 1000)\n"
 		"    -D<name>              Define a name for #ifdef and #ifndef\n"
+		"    --error-limit <n>     Stop after n errors, 0 for no limit. (Default 20)\n"
 		"    --target-list         Print the available targets and exit.\n"
 		"  SUBCOMMAND:\n"
 		"    -c [OPTIONS] <file>  Compile the program\n"
@@ -156,6 +158,10 @@ fn int compile(Options* options, String source, String[] program_args)
 	String base = output_base(options, source);
 	Program program = parse_file(source, options, target);
 	foreach (arg : program.link_args) options.link_args.push(arg);
+	if (!options.library) check_entry(&program, program.entry);
+	// Stops on errors, before a function that failed reaches the graph or the IR.
+	String ir = generate(&program, options, target);
+	print_diagnostics();
 	if (options.flow_graph)
 	{
 		String dot = string::tformat("%s.dot", base);
@@ -163,11 +169,9 @@ fn int compile(Options* options, String source, String[] program_args)
 		file::save(dot, (char[])flow_graph(&program))!!;
 		run_command(options, { "dot", "-Tsvg", "-O", dot });
 	}
-	if (!options.library) check_entry(&program, program.entry);
 	String ll = string::tformat("%s.ll", base);
 	if (!options.silent) io::printfn("[INFO] Generating %s", ll);
-	file::save(ll, (char[])generate(&program, options, target))!!;
-	print_summary();
+	file::save(ll, (char[])ir)!!;
 	build(options, target, ll, base);
 	if (!options.run || options.library) return 0;
 	List{String} execution;
@@ -179,7 +183,7 @@ fn int compile(Options* options, String source, String[] program_args)
 
 fn int main(String[] args)
 {
-	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .entry = "main", .optimize = "-O0" };
+	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .error_limit = DEFAULT_ERROR_LIMIT, .entry = "main", .optimize = "-O0" };
 	options.include_paths.push("./lib");
 	if (try home = env::get_home_dir(tmem)) options.include_paths.push(string::tformat("%s/.local/lib/thrust", home));
 	Cli cli = { .args = args[1..] };
@@ -205,6 +209,13 @@ fn int main(String[] args)
 		else if (flag == "-I")
 		{
 			options.include_paths.push(cli.value(flag, "path"));
+		}
+		else if (flag == "--error-limit")
+		{
+			int? limit = cli.value(flag, "value").to_int();
+			if (catch limit) usage_error("the value of `--error-limit` must be an integer");
+			if (limit < 0) usage_error("the value of `--error-limit` must be 0 or more");
+			options.error_limit = limit;
 		}
 		else if (flag == "-E")
 		{

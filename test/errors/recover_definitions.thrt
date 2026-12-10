@@ -1,0 +1,4 @@
+const BROKEN 1 nowhere + end
+struct Point int x int y end
+alloc int counter 1 end
+fn main -> int as counter ,64 _ 0 end

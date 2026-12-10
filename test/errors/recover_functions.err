@@ -1,0 +1,7 @@
+[ERROR] test/errors/recover_functions.thrt:2:14 => unknown word `missing`
+    2 |   if true go missing end
+      |              ^~~~~~~
+[ERROR] test/errors/recover_functions.thrt:6:28 => invalid argument types for the `+` intrinsic: got `int bool`
+    6 | fn second -> int as 1 true + end
+      |                            ^
+2 errors

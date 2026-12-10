@@ -20,7 +20,24 @@ Première étape : améliorer les diagnostics. Décisions de l'utilisateur (2026
 ## Étapes (chacune validée par l'utilisateur, tests au vert, un commit)
 1. Diagnostics en données + nouveau format + extrait + couleurs + bilan  ← fait, commité
    (die() reste `[ERROR] message` sans bilan : à revoir à l’étape 3, ex. missing_main)
-2. Reprise sur plusieurs erreurs + --error-limit
-3. Texte des messages (liste à faire valider)
+2. Reprise sur plusieurs erreurs + --error-limit + tri par position  ← fait, commité
+   Décisions : limite atteinte → `[NOTE] too many errors, stopping now (use --error-limit to raise the limit of N)`
+   sans position, non compté ; `--error-limit 0` = pas de limite ; ~5 nouveaux tests multi-erreurs ;
+   montrer à l'utilisateur les .err qui gagnent une erreur après le bless.
+3. Texte des messages (liste à faire valider)  ← en cours
 Puis : --lsp.
 - Doc du format des erreurs (format, couleurs, NO_COLOR, bilan, --error-limit) : à faire en en+fr dans cli.md À LA FIN du chantier.
+
+## Comment marche la reprise (étape 2)
+- `recovery` (JmpBuf*, diag.c3) : `abort_compilation()` y fait un longjmp, ou exit s'il est null.
+  Points de reprise : parse_source (parser.c3), chaque fonction dans generate (unit.c3), check_entry.
+- Parser.depth : compte les blocs ouverts par les mots lus DANS LES FICHIERS (Parser.track, appelé dans next()),
+  pas par les mots rejoués (macros, unread, buffers). `recover()` saute jusqu'au retour à 0, s'arrête plus tôt
+  sur une déclaration de premier niveau (re-lue via unread, depth remis à 1/0), puis avale les `end` orphelins.
+- Function.failed : la fonction reste déclarée (pas de cascade chez ses appelants), elle n'est pas compilée.
+- Les erreurs du lexer et du préprocesseur doivent avancer dans le texte, sinon la reprise boucle
+  (Lexer.fail_after, Parser.unclosed vide les #if ; un #if est empilé avant l'évaluation de sa condition).
+- generate() termine par `if (has_errors()) abort_compilation();` → pas de .ll en cas d'erreur.
+- Affichage : `emit` ne fait que stocker. `print_diagnostics()` trie par fichier (ordre de première apparition),
+  ligne et colonne, chaque erreur avec ses notes, puis le bilan, puis vide la liste. Décision de l'utilisateur :
+  trier par position (2026-12-10). Une note sans fichier est une ligne brute (« too many expansions »).

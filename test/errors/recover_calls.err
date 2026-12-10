@@ -1,0 +1,4 @@
+[ERROR] test/errors/recover_calls.thrt:1:29 => unknown word `unknown_word`
+    1 | fn broken int n -> int as n unknown_word end
+      |                             ^~~~~~~~~~~~
+1 error

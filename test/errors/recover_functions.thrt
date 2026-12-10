@@ -1,0 +1,7 @@
+fn first -> int as
+  if true go missing end
+  1
+end
+fn fine -> int as 2 end
+fn second -> int as 1 true + end
+fn main -> int as first fine + second + end

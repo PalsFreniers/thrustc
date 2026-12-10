@@ -1,0 +1,2 @@
+fn broken int n -> int as n unknown_word end
+fn main -> int as 1 broken end

@@ -7,7 +7,7 @@ const String[] LINUX_TARGETS = { "linux-x64", "linux-x86", "linux-aarch64", "lin
 
 fn Options default_options(String target = "linux-x64")
 {
-	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .entry = "main", .optimize = "-O0", .target = target };
+	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .error_limit = DEFAULT_ERROR_LIMIT, .entry = "main", .optimize = "-O0", .target = target };
 	options.include_paths.push(string::tformat("%s/lib", PROGRAMS));
 	return options;
 }

@@ -1,0 +1,4 @@
+[ERROR] test/errors/recover_definitions.thrt:1:16 => unknown compile time word `nowhere`
+    1 | const BROKEN 1 nowhere + end
+      |                ^~~~~~~
+1 error

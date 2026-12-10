@@ -1,7 +1,8 @@
 module thrust;
-import std::io, std::os, std::os::env, std::collections;
+import std::io, std::os, std::os::env, std::collections, std::sort, libc;
 
 const int MAX_EXPANSION_NOTES = 10;
+const int DEFAULT_ERROR_LIMIT = 20;
 const String RESET = "\e[0m";
 const String BOLD = "\e[1m";
 
@@ -14,6 +15,7 @@ enum Severity : char (String label, String color)
 
 <*
  A message of the compiler. The notes of an error or a warning follow it in `diagnostics`.
+ A note without a file is a line printed as it is.
 *>
 struct Diagnostic
 {
@@ -28,11 +30,27 @@ List{Diagnostic} diagnostics;
 // The text of every file read by the current compilation, to print the line of an error.
 HashMap{String, String} sources;
 
-fn void reset_diagnostics()
+// Where `abort_compilation` resumes after an error, null to stop the compilation.
+JmpBuf* recovery;
+// The errors after which the compilation stops, 0 for no limit.
+int error_limit = DEFAULT_ERROR_LIMIT;
+
+fn void reset_diagnostics(int limit)
 {
 	diagnostics = {};
 	sources = {};
+	recovery = null;
+	error_limit = limit;
 }
+
+fn sz count(Severity severity)
+{
+	sz total;
+	foreach (diagnostic : diagnostics) if (diagnostic.severity == severity) total++;
+	return total;
+}
+
+fn bool has_errors() => count(ERROR) > 0;
 
 fn bool colored() => io::stderr().isatty() && !(env::tget_var("NO_COLOR") ?? "").len;
 
@@ -40,12 +58,75 @@ fn String paint(String text, String color) => colored() ? string::tformat("%s%s%
 
 fn void emit(Severity severity, Loc loc, String fmt, args...)
 {
-	Diagnostic diagnostic = { severity, loc, string::tformat(fmt, ...args) };
-	diagnostics.push(diagnostic);
-	String tag = paint(string::tformat("[%s]", severity.label), severity.color);
+	if (severity == ERROR && error_limit && count(ERROR) == error_limit)
+	{
+		print_sorted();
+		io::eprintfn("%s too many errors, stopping now (use --error-limit to raise the limit of %d)", paint("[NOTE]", Severity.NOTE.color), error_limit);
+		print_summary();
+		os::exit(1);
+	}
+	diagnostics.push({ severity, loc, string::tformat(fmt, ...args) });
+}
+
+fn void print_diagnostic(Diagnostic* diagnostic)
+{
+	Loc loc = diagnostic.loc;
+	if (!loc.file.len)
+	{
+		io::eprintn(diagnostic.message);
+		return;
+	}
+	String tag = paint(string::tformat("[%s]", diagnostic.severity.label), diagnostic.severity.color);
 	String where = paint(string::tformat("%s:%d:%d", loc.file, loc.line, loc.col), BOLD);
 	io::eprintfn("%s %s => %s", tag, where, diagnostic.message);
-	if (severity != NOTE) excerpt(loc, severity.color);
+	if (diagnostic.severity != NOTE) excerpt(loc, diagnostic.severity.color);
+}
+
+struct Group
+{
+	sz  first; // the error or warning in `diagnostics`, its notes follow it
+	sz  file;  // files are ordered as their first diagnostic
+	Loc loc;
+}
+
+fn int order(long a, long b) => a < b ? -1 : (a > b ? 1 : 0);
+
+fn int compare_groups(Group a, Group b)
+{
+	int by = order(a.file, b.file);
+	if (!by) by = order(a.loc.line, b.loc.line);
+	if (!by) by = order(a.loc.col, b.loc.col);
+	return by ? by : order(a.first, b.first);
+}
+
+<*
+ Prints the errors and warnings ordered by file and position, each with its notes.
+*>
+fn void print_sorted()
+{
+	List{Group} groups;
+	groups.tinit();
+	List{String} files;
+	files.tinit();
+	foreach (i, diagnostic : diagnostics)
+	{
+		if (diagnostic.severity == NOTE && i) continue;
+		sz rank = files.len();
+		foreach (j, file : files)
+		{
+			if (file != diagnostic.loc.file) continue;
+			rank = j;
+			break;
+		}
+		if (rank == files.len()) files.push(diagnostic.loc.file);
+		groups.push({ i, rank, diagnostic.loc });
+	}
+	quicksort(&groups, &compare_groups);
+	foreach (group : groups)
+	{
+		print_diagnostic(&diagnostics[group.first]);
+		for (sz i = group.first + 1; i < diagnostics.len() && diagnostics[i].severity == NOTE; i++) print_diagnostic(&diagnostics[i]);
+	}
 }
 
 <*
@@ -81,17 +162,22 @@ fn void excerpt(Loc loc, String color)
 fn String plural(sz count, String word) => string::tformat("%d %s%s", count, word, count == 1 ? "" : "s");
 
 <*
+ Prints the diagnostics and how many errors and warnings there are, then forgets them.
+*>
+fn void print_diagnostics()
+{
+	print_sorted();
+	print_summary();
+	diagnostics.clear();
+}
+
+<*
  Prints how many errors and warnings the compilation reported, if any.
 *>
 fn void print_summary()
 {
-	sz errors;
-	sz warnings;
-	foreach (diagnostic : diagnostics)
-	{
-		if (diagnostic.severity == ERROR) errors++;
-		if (diagnostic.severity == WARNING) warnings++;
-	}
+	sz errors = count(ERROR);
+	sz warnings = count(WARNING);
 	List{String} parts;
 	parts.tinit();
 	if (errors) parts.push(plural(errors, "error"));
@@ -99,9 +185,14 @@ fn void print_summary()
 	if (parts.len()) io::eprintn(string::tjoin(parts.array_view(), ", "));
 }
 
+<*
+ Leaves the current function or definition after an error, at the point that `recovery`
+ names, or stops the compilation when there is none.
+*>
 fn void abort_compilation() @noreturn
 {
-	print_summary();
+	if (recovery) libc::longjmp(recovery, 1);
+	print_diagnostics();
 	os::exit(1);
 }
 
@@ -119,7 +210,7 @@ fn void report(Token* token, String fmt, args...)
 	{
 		if (shown++ == MAX_EXPANSION_NOTES)
 		{
-			io::eprintn("...\n... too many expansions ...\n...");
+			diagnostics.push({ NOTE, {}, "...\n... too many expansions ...\n..." });
 			break;
 		}
 		note(from.loc, "expanded from `%s`", from.text);
@@ -140,6 +231,7 @@ fn void fail_at(Loc loc, String fmt, args...) @noreturn
 
 fn void die(String fmt, args...) @noreturn
 {
+	print_sorted();
 	io::eprintf("%s ", paint("[ERROR]", Severity.ERROR.color));
 	io::eprintfn(fmt, ...args);
 	os::exit(1);
