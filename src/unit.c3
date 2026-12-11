@@ -307,6 +307,7 @@ fn String generate(Program* program, Options* options, Target* target)
 	DString out;
 	out.init(tmem);
 	out.appendf("; thrust\n");
+	unit.append_module_asm(&out);
 	if (!options.library)
 	{
 		if (target.linux)

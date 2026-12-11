@@ -1,0 +1,14 @@
+struct Pair int a int b end
+
+fn twice int x -> int as x asm int x int x -> int as "mov {ret}, {x}" end end
+fn unknown int x -> int as x asm int x -> int as "mov {ret}, {y}" end end
+fn pair Pair p -> int as p asm Pair p -> int as "" end end
+fn text -> int as asm -> int as 42 end end
+fn arrows -> int as asm -> int -> int as "" end end
+fn unnamed int x -> int as x asm int -> int as "" end end
+fn brace -> int as asm -> int as "mov {ret, 1" end end
+fn uses_outside -> int as asm -> int uses as "mov {ret}, 1" end uses end
+
+asm "nop" 1 end
+
+fn main -> int as 0 end

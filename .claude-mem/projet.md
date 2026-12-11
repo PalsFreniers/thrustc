@@ -38,6 +38,7 @@ Les vérifications de type de la pile se font pendant le lowering (simulation de
 - project.c3 : project.phrt/lock.phrt, cibles, Resolver (dépendances chemin/git), new/init/build/run/test/update/fetch
 - tests.c3 : blocs `test`/`assert`, lanceur généré ; defer.c3, methods.c3 : `defer`, méthodes
 - hooks.c3 : `#pragma atinit`/`atexit` (résolution après le fichier, tables llvm.global_ctors/dtors, `thrust::fini`)
+- asm.c3 : blocs `asm` (dans une fonction : AsmBlock, opérandes nommés, `{nom}` → $N, contraintes LLVM ; hors fonction : Program.module_asm)
 
 ## Le langage, en bref
 Mots-clés : fn as -> end ret, if elif else, during … go … end (boucle), define (macro),

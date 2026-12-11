@@ -210,3 +210,53 @@ Renommez la fonction :
 fn parse_line as end
 fn main -> int as 0 end
 ```
+
+## E0215: bloc asm invalide
+
+Dans une fonction, `asm` liste ses valeurs, `as`, puis les lignes d'assembleur en chaînes, et `end`. Hors d'une fonction, il ne contient que des chaînes.
+
+```thrust
+fn answer -> int as asm -> int as 42 end end
+fn main -> int as answer end
+```
+
+Écrivez l'instruction dans une chaîne, et le résultat `{ret}` :
+
+```thrust
+fn answer -> int as asm -> int as "mov {ret}, 42" end end
+fn main -> int as answer end
+```
+
+## E0216: nom invalide dans asm
+
+Chaque valeur d'un `asm` a son propre nom, et `{nom}` dans le texte en désigne une. Un résultat sans nom s'appelle `ret`.
+
+```thrust
+fn add4 int x -> int as x asm int x -> int as "mov {ret}, {y}" "add {ret}, 4" end end
+fn main -> int as 1 add4 end
+```
+
+Nommez une valeur du bloc :
+
+```thrust
+fn add4 int x -> int as x asm int x -> int as "mov {ret}, {x}" "add {ret}, 4" end end
+fn main -> int as 1 add4 end
+```
+
+## E0217: valeur d'asm invalide
+
+Une valeur d'`asm` va dans un registre : c'est un entier, un `bool` ou un pointeur.
+
+```thrust
+struct Pair int a int b end
+fn first Pair p -> int as p asm Pair p -> int as "mov {ret}, 0" end end
+fn main -> int as 1 2 first end
+```
+
+Passez les membres un par un :
+
+```thrust
+struct Pair int a int b end
+fn first Pair p -> int as p.a asm int a -> int as "mov {ret}, {a}" end end
+fn main -> int as 1 2 first end
+```

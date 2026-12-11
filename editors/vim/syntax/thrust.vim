@@ -6,7 +6,7 @@ endif
 " Words are separated by whitespace: `\%(^\|\s\)\@<=` starts a word, `\%(\s\|$\)\@=` ends it.
 syntax keyword thrustConditional if elif else go
 syntax keyword thrustRepeat during
-syntax keyword thrustStatement end ret as in at defer try unwrap test assert
+syntax keyword thrustStatement end ret as in at defer try unwrap test assert asm
 syntax keyword thrustDefine fn define alloc const struct union enum type alias extern operator strict let peek addin namespace use private
 syntax keyword thrustOperator sizeof alignof offsetof offset reset static_assert istype funcall addrof
 syntax keyword thrustBoolean true false

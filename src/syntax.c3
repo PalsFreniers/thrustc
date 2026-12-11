@@ -309,6 +309,7 @@ enum Keyword : char (String word)
 	UNWRAP   { "unwrap" },
 	TEST     { "test" },
 	ASSERTION { "assert" },
+	ASM      { "asm" },
 }
 
 enum TokenKind : char (String label)

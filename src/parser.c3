@@ -276,7 +276,7 @@ fn void Parser.recover(&self)
 		Token* token = next;
 		if (token.kind != KEYWORD) continue;
 		// `next` already counted the word: an `alloc` outside of any block leaves one open.
-		bool global = (token.keyword == MEMORY && (self.depth == 1 || outside)) || (token.keyword == INCLUDE && (!self.depth || outside));
+		bool global = ((token.keyword == MEMORY || token.keyword == ASM) && (self.depth == 1 || outside)) || (token.keyword == INCLUDE && (!self.depth || outside));
 		if (only_top_level(token.keyword) || global)
 		{
 			// A declaration ends what failed even if its blocks were left open; it is read again.
@@ -577,6 +577,7 @@ fn void Parser.keyword(&self, Token* token)
 		case TRY:      self.try_word(token);
 		case TEST:     self.test_block(token);
 		case ASSERTION: self.assertion(token);
+		case ASM:      self.asm_block(token);
 		case UNWRAP:
 			if (!self.current) self.function_only(token);
 			self.program.ops.push({ .kind = UNWRAP, .token = token });

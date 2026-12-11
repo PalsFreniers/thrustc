@@ -46,6 +46,9 @@ enum Code : ushort (String id)
 	UNFINISHED_SIGNATURE   { "E0212" },
 	SIGNATURE_SYNTAX       { "E0213" },
 	FUNCTION_NAME          { "E0214" },
+	ASM_SYNTAX             { "E0215" },
+	ASM_NAME               { "E0216" },
+	ASM_OPERAND            { "E0217" },
 	// Definitions and names: doc/pages/*/errors/names.md
 	UNKNOWN_WORD           { "E0301" },
 	UNKNOWN_TYPE           { "E0302" },

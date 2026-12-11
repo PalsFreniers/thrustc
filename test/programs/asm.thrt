@@ -1,0 +1,42 @@
+addin "std"
+
+// A function of the module, in assembly, called through `extern`.
+#if ARCH "x64" = ARCH "x86" = |
+asm ".globl thrust_answer" "thrust_answer:" "  mov eax, 42" "  ret" end
+#elif ARCH "aarch64" =
+asm ".globl thrust_answer" "thrust_answer:" "  mov w0, #42" "  ret" end
+#else
+asm ".globl thrust_answer" "thrust_answer:" "  li a0, 42" "  ret" end
+#end
+extern thrust_answer -> int32 end
+
+// A register chosen by the compiler, and a result without a name.
+fn add4 int x -> int as
+  #if ARCH "x64" = ARCH "x86" = |
+  x asm int x -> int as "mov {ret}, {x}" "add {ret}, 4" end
+  #elif ARCH "aarch64" =
+  x asm int x -> int as "add {ret}, {x}, #4" end
+  #else
+  x asm int x -> int as "addi {ret}, {x}, 4" end
+  #end
+end
+
+// Registers imposed, two results, and registers that the code changes.
+fn divide int a int b -> int int as
+  #if ARCH "x64" =
+  a b asm int a:rax int b -> int q:rax int r:rdx as "cqo" "idiv {b}" end
+  #elif ARCH "x86" =
+  a b asm int a:eax int b -> int q:eax int r:edx as "cdq" "idiv {b}" end
+  #elif ARCH "aarch64" =
+  a b asm int a:x1 int b:x2 -> int q:x3 int r uses x4 as "sdiv {q}, {a}, {b}" "msub x4, {q}, {b}, {a}" "mov {r}, x4" end
+  #else
+  a b asm int a:a1 int b:a2 -> int q:a3 int r uses a4 as "div {q}, {a}, {b}" "rem a4, {a}, {b}" "mv {r}, a4" end
+  #end
+end
+
+fn main -> int as
+  38 add4 dump
+  17 5 divide let int q int r in q dump r dump end
+  thrust_answer @int dump
+  0
+end

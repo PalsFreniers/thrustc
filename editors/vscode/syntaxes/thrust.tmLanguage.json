@@ -6,7 +6,7 @@
     { "include": "#strings" },
     { "name": "constant.character.thrust", "match": "(?<=^|\\s)'(\\\\.|[^'\\\\])'(?=\\s|$)" },
     { "name": "meta.preprocessor.thrust", "match": "^\\s*#(if|elif|ifdef|elifdef|ifndef|elifndef|else|end|error|warning|pragma)\\b" },
-    { "name": "keyword.control.thrust", "match": "(?<=^|\\s)(if|elif|else|go|during|end|ret|defer|try|unwrap|test|assert)(?=\\s|$)" },
+    { "name": "keyword.control.thrust", "match": "(?<=^|\\s)(if|elif|else|go|during|end|ret|defer|try|unwrap|test|assert|asm)(?=\\s|$)" },
     { "name": "storage.type.thrust", "match": "(?<=^|\\s)(fn|define|alloc|const|struct|union|enum|type|alias|extern|operator|strict|let|peek|in|as|at|addin|namespace|use|private)(?=\\s|$)" },
     { "name": "keyword.operator.thrust", "match": "(?<=^|\\s)(sizeof|alignof|offsetof|offset|reset|static_assert|istype|funcall|addrof|->)(?=\\s|$)" },
     { "name": "constant.language.thrust", "match": "(?<=^|\\s)(true|false|null)(?=\\s|$)" },

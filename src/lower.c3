@@ -219,6 +219,7 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case UNWRAP:        self.unwrap(op);
 		case ASSERT_OPEN:   self.asserts.push(stack.len());
 		case ASSERT_CHECK:  self.assertion(op);
+		case ASM:           self.inline_asm(op);
 		default:            break;
 	}
 }

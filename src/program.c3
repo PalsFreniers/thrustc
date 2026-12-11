@@ -50,6 +50,7 @@ enum OpKind : char (String label)
 	UNWRAP        { "unwrap" },
 	ASSERT_OPEN   { "assert" },
 	ASSERT_CHECK  { "end of assert" },
+	ASM           { "asm" },
 }
 
 struct Variable
@@ -125,6 +126,7 @@ struct Op
 	long[]    indices;
 	Symbol*[] bound;
 	String    space;     // The namespace of a method call, for the private methods.
+	AsmBlock* block;     // Of an `asm` in a function.
 }
 
 <*
@@ -154,6 +156,7 @@ struct Program
 	List{Hook}      inits;
 	List{Hook}      exits;
 	Function*       fini;   // `thrust::fini`, which the compiler defines.
+	List{String}    module_asm; // The lines of the `asm` blocks outside of the functions.
 }
 
 fn Function* Program.find(&self, String name)

@@ -1,0 +1,40 @@
+[ERROR E0216] test/errors/asm.thrt:3:42 => the value `x` is already named in this `asm`
+    3 | fn twice int x -> int as x asm int x int x -> int as "mov {ret}, {x}" end end
+      |                                          ^
+[NOTE] test/errors/asm.thrt:3:36 => it is named here
+[HELP] give each value its own name; a result without a name is `ret`
+[ERROR E0216] test/errors/asm.thrt:4:50 => `{y}` names no value of this `asm`
+    4 | fn unknown int x -> int as x asm int x -> int as "mov {ret}, {y}" end end
+      |                                                  ^~~~~~~~~~~~~~~~
+[HELP] its values are `ret`, `x`
+[ERROR E0217] test/errors/asm.thrt:5:32 => a value of `asm` is an integer, a `bool` or a pointer, not `Pair`
+    5 | fn pair Pair p -> int as p asm Pair p -> int as "" end end
+      |                                ^~~~
+[HELP] pass the members of a struct one by one, or the address of the value
+[ERROR E0215] test/errors/asm.thrt:6:33 => the text of `asm` is strings, one by line, but found an integer
+    6 | fn text -> int as asm -> int as 42 end end
+      |                                 ^~
+[HELP] write `asm <type> <name> … -> <type> [<name>] … uses <register> … as "<line>" … end`, or `asm "<line>" … end` outside of a function
+[ERROR E0215] test/errors/asm.thrt:7:32 => `->` cannot be used twice in `asm`
+    7 | fn arrows -> int as asm -> int -> int as "" end end
+      |                                ^~
+[HELP] write `asm <type> <name> … -> <type> [<name>] … uses <register> … as "<line>" … end`, or `asm "<line>" … end` outside of a function
+[ERROR E0215] test/errors/asm.thrt:8:38 => expected the name of the value after its type in `asm`, but found a keyword
+    8 | fn unnamed int x -> int as x asm int -> int as "" end end
+      |                                      ^~
+[HELP] write `asm <type> <name> … -> <type> [<name>] … uses <register> … as "<line>" … end`, or `asm "<line>" … end` outside of a function
+[ERROR E0215] test/errors/asm.thrt:9:34 => `{` opens a name that no `}` closes; write `{{` for a brace
+    9 | fn brace -> int as asm -> int as "mov {ret, 1" end end
+      |                                  ^~~~~~~~~~~~~
+[HELP] write `asm <type> <name> … -> <type> [<name>] … uses <register> … as "<line>" … end`, or `asm "<line>" … end` outside of a function
+[ERROR E0301] test/errors/asm.thrt:10:65 => unknown word `uses`
+   10 | fn uses_outside -> int as asm -> int uses as "mov {ret}, 1" end uses end
+      |                                                                 ^~~~
+[HELP] did you mean `use`?
+[ERROR E0215] test/errors/asm.thrt:12:11 => `asm` outside of a function holds strings, one by line, but found an integer
+   12 | asm "nop" 1 end
+      |           ^
+[HELP] write `asm <type> <name> … -> <type> [<name>] … uses <register> … as "<line>" … end`, or `asm "<line>" … end` outside of a function
+aborting due to 9 previous errors
+Some of these have detailed explanations: E0215, E0216, E0217, E0301.
+For more information about one of them, try `thrust --explain E0215`.

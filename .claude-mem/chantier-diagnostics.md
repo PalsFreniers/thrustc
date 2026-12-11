@@ -191,3 +191,20 @@ Puis : --lsp.
   Enrobage par fonction avec drapeau (une seule exécution). llvm.global_ctors/dtors. _start Linux : init_array, main, thrust::fini, exit.
   `fn thrust::fini as` prédéfinie : ELF = parcourt .fini_array à l envers ; bibliothèques et cibles non ELF = appelle la liste thrust directement.
   Arrêts sur erreur (unwrap 101, assert 102, oom) ne lancent PAS les atexit.
+
+## Chantier asm + std/crt (décisions du 2026-12-11, avant S1)
+- C2 `asm` (compilateur), toujours volatile :
+  - premier niveau : `asm "ligne" "ligne" … end` = assembleur du module, une chaîne par ligne (pour `_start:`, `.globl`).
+  - dans une fonction : `asm int x int n:rax -> int quotient int rest:rdx uses rcx r11 as "…" "…" end` : entrées prises sur la pile,
+    résultats rendus, nommés comme des paramètres ; un résultat sans nom = `ret`. `nom:registre` impose le registre, sinon le compilateur choisit.
+    Citation dans le texte : `{nom}` (le $ reste à l assembleur). `uses` (CONTEXTUEL, pas réservé, décision 2026-12-11) + registres en mots nus ; mémoire et drapeaux écrasés D OFFICE.
+  - syntaxe : celle de nasm par défaut = Intel sans préfixes sur x86 (inteldialect, `.intel_syntax noprefix` pour le module) ; aarch64/riscv : la seule syntaxe.
+- C3 std/crt :
+  - `addin "std/crt"` ajouté AUTOMATIQUEMENT à tout exécutable (comme crt1.o) ; `--freestanding` (CLI + réglage `freestanding` dans project.phrt)
+    l empêche, le programme définit alors son `_start` (`#pragma export "_start"` ou asm). Cibles sans OS (elf-*, mcu, wasm) : freestanding implicite.
+  - Linux : `_start` écrit dans std/crt avec asm (par architecture) ; réserve (argc + envc) × sizeof str sur sa pile pour les vues.
+  - Cibles avec libc (macOS, BSD, Windows, Android) : std/crt exporte la fonction C `main(argc, argv)`. Le compilateur ne génère plus de point d entrée.
+  - Noms prédéfinis par le compilateur : `thrust::main` (fonction d entrée, -e / #pragma entry), `thrust::argv`, `thrust::envp`,
+    `thrust::init` et `thrust::fini` (parcours des tables). La lib les appelle/remplit.
+  - `#c` SUPPRIMÉ ; `#v` = arguments et `#e` = environnement, de type `array str` (longueurs calculées au démarrage).
+  - memset/memcpy/memmove/memcmp passent de std/mem/bytes à std/crt.

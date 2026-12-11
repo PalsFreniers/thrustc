@@ -1,0 +1,26 @@
+addin "io"
+
+// A function written in assembly, called through `extern`.
+asm
+  ".globl answer"
+  "answer:"
+  "  mov eax, 42"
+  "  ret"
+end
+extern answer -> int32 end
+
+fn add4 int x -> int as
+  x asm int x -> int as "mov {ret}, {x}" "add {ret}, 4" end
+end
+
+// `idiv` divides rdx:rax: the registers are imposed.
+fn divide int a int b -> int int as
+  a b asm int a:rax int b -> int quotient:rax int rest:rdx as "cqo" "idiv {b}" end
+end
+
+fn main -> int as
+  38 add4 print
+  17 5 divide print print
+  answer @int print
+  0
+end
