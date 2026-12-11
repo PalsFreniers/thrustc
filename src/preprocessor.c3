@@ -56,7 +56,7 @@ fn void Parser.push_file(&self, String file, String source, Token* from = null)
 {
 	String canonical = canonical_path(file);
 	Stream* stream = mem::tnew(Stream);
-	sources.set(file, source);
+	compilation.add_source(file, source);
 	stream.lexer = new_lexer(file, source, canonical, from);
 	self.enter_file(stream);
 	self.streams.push(stream);

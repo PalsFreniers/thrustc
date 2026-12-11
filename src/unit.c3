@@ -160,9 +160,9 @@ fn sz Unit.location_node(&self, Token* token, sz scope, sz scope_file)
 fn void check_entry(Program* program, String entry)
 {
 	JmpBuf point;
-	recovery = &point;
+	compilation.recovery = &point;
 	if (!libc::setjmp(&point)) check_signatures(program, entry);
-	recovery = null;
+	compilation.recovery = null;
 }
 
 fn void check_signatures(Program* program, String entry)
@@ -285,9 +285,9 @@ fn String generate(Program* program, Options* options, Target* target)
 		else if (!function.failed)
 		{
 			JmpBuf point;
-			recovery = &point;
+			compilation.recovery = &point;
 			if (!libc::setjmp(&point)) functions.append(lower_function(&unit, function));
-			recovery = null;
+			compilation.recovery = null;
 		}
 	}
 	if (has_errors()) abort_compilation();

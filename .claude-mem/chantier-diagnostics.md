@@ -53,7 +53,7 @@ Puis : --lsp.
 - Doc du format des erreurs (format, couleurs, NO_COLOR, bilan, --error-limit) : faite (cli.md, section Errors and warnings).
 
 ## Comment marche la reprise (étape 2)
-- `recovery` (JmpBuf*, diag.c3) : `abort_compilation()` y fait un longjmp, ou exit s'il est null.
+- `compilation.recovery` (JmpBuf*, diag.c3) : `abort_compilation()` y fait un longjmp, ou exit s'il est null.
   Points de reprise : parse_source (parser.c3), chaque fonction dans generate (unit.c3), check_entry.
 - Parser.depth : compte les blocs ouverts par les mots lus DANS LES FICHIERS (Parser.track, appelé dans next()),
   pas par les mots rejoués (macros, unread, buffers). `recover()` saute jusqu'au retour à 0, s'arrête plus tôt
@@ -89,7 +89,7 @@ Puis : --lsp.
 - Éditeurs : config documentée pour VS Code (petite extension client), Neovim, Helix, + serveur conforme pour les autres.
 - L'utilisateur utilise surtout **Vim** : veut un plugin Vim (syntaxe, détection de type/indent, …) SANS client LSP automatique.
 - JSON : std::encoding::json de la stdlib C3 (~/.local/lib/std/encoding/json.c3).
-- Rappel : diag.c3 a un `shortcut:` (diagnostics/sources globaux en tmem, une compilation à la fois) à revoir pour le serveur.
+- diag.c3 : `Compilation` (arène propre, sur l allocateur libc pour que les tests ne la comptent pas comme fuite) atteinte par le pointeur `compilation` ; `begin_compilation` (dans new_parser, editor_options, @init) libère la précédente. Les textes sont COPIÉS dedans (`add`, `add_source`) ; `copy_diagnostics()` les recopie en tmem (project_diagnostics du LSP).
 - Ordre : L1 serveur + diagnostics, L2 définition, L3 survol, L4 complétion, L5 éditeurs (editors/vim, editors/vscode, configs Neovim/Helix dans la doc) + doc.
 - Plugin Vim (editors/vim/) : syntaxe + ftdetect, indentation, réglages filetype (commentaires //, matchit). PAS de :make/quickfix, PAS de client LSP auto.
 

@@ -178,7 +178,7 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	parser.packages.init(tmem);
 	parser.generics.init(tmem);
 	reset_types();
-	reset_diagnostics(options.error_limit);
+	begin_compilation(options.error_limit);
 	references.tinit();
 	parser.define_str(target.bits / 8);
 	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64 };
@@ -205,7 +205,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	// Read before the file.
 	if (options.prelude.len()) parser.push_buffer(options.prelude.array_view());
 	JmpBuf point;
-	recovery = &point;
+	compilation.recovery = &point;
 	bool instancing;
 	if (libc::setjmp(&point)) parser.recover();
 	// The bodies of the generic functions are compiled after the file, once per instance.
@@ -227,7 +227,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 		instancing = true;
 	}
 	while (parser.next_instance());
-	recovery = null;
+	compilation.recovery = null;
 	return parser.program;
 }
 

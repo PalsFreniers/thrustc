@@ -112,14 +112,16 @@ fn Project read_project(String file, Options* options)
 *>
 fn Parser* project_parser(String file, Options* options)
 {
-	HashMap{String, String} before = sources;
-	List{Diagnostic} reported = diagnostics;
+	Compilation* before = compilation;
+	compilation = null;
 	Parser* parser = new_parser(file, options, find_target(host_target_name()));
-	before.@each(; String name, String text) { sources.set(name, text); };
+	before.sources.@each(; String name, String text) { compilation.add_source(name, text); };
 	// The warnings about the dependencies read before, for the editor.
-	foreach (diagnostic : reported) diagnostics.push(diagnostic);
+	foreach (diagnostic : before.diagnostics) compilation.add(diagnostic);
+	before.memory.free();
+	alloc::free(&allocators::LIBC_ALLOCATOR, before);
 	parser.push_file(file, read_source(file));
-	recovery = null;
+	compilation.recovery = null;
 	return parser;
 }
 

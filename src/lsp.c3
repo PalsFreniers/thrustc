@@ -20,7 +20,7 @@ JmpBuf* bailout;
 // The standard library, after the directories of the project of a file: the options of the server do not have it.
 String[] editor_library;
 // What reading the project of the last file gave: its errors, or the dependencies that are not cloned.
-List{Diagnostic} project_diagnostics;
+Diagnostic[] project_diagnostics;  // In the memory of the message, after the compilation of the file.
 
 const int LSP_ERROR = 1;
 const int LSP_WARNING = 2;
@@ -233,7 +233,7 @@ fn void close_document(String uri)
 }
 
 <*
- Compiles the file without building it. The compilation stops early on some errors: they are in `diagnostics`.
+ Compiles the file without building it. The compilation stops early on some errors: they are in `compilation`.
 *>
 fn void compile_for_editor(Options* options, String path)
 {
@@ -244,7 +244,7 @@ fn void compile_for_editor(Options* options, String path)
 	defer bailout = null;
 	if (libc::setjmp(&point))
 	{
-		recovery = null;
+		compilation.recovery = null;
 		return;
 	}
 	Program program = parse_file(path, options, target);
@@ -259,7 +259,7 @@ fn void check_document(Options* options, OutStream output, String uri)
 	Options compiling = editor_options(options, path);
 	if (is_project_file(path))
 	{
-		diagnostics = {};
+		begin_compilation(0);
 	}
 	else
 	{
@@ -268,8 +268,8 @@ fn void check_document(Options* options, OutStream output, String uri)
 	foreach (diagnostic : project_diagnostics)
 	{
 		// The compilation forgot the text of `project.phrt`, which places them.
-		if (diagnostic.loc.file.len && !sources.has_key(diagnostic.loc.file)) sources.set(diagnostic.loc.file, read_source(diagnostic.loc.file));
-		diagnostics.push(diagnostic);
+		if (diagnostic.loc.file.len && !compilation.sources.has_key(diagnostic.loc.file)) compilation.add_source(diagnostic.loc.file, read_source(diagnostic.loc.file));
+		compilation.add(diagnostic);
 	}
 	publish(output, uri);
 }
@@ -284,9 +284,8 @@ fn bool is_project_file(String path) => (path.file_tbasename() ?? "") == PROJECT
 *>
 fn Options editor_options(Options* global, String path)
 {
-	// Those of the last compilation are in the memory of the last message.
-	diagnostics = {};
-	sources = {};
+	// Not those of the last message.
+	begin_compilation(0);
 	project_diagnostics = {};
 	Options plain = *global;
 	plain.silent = true;
@@ -301,8 +300,8 @@ fn Options editor_options(Options* global, String path)
 	defer bailout = null;
 	if (libc::setjmp(&point))
 	{
-		recovery = null;
-		project_diagnostics = diagnostics;
+		compilation.recovery = null;
+		project_diagnostics = compilation.copy_diagnostics();
 		return plain;
 	}
 	Project project = read_project(file, global);
@@ -332,7 +331,7 @@ fn Options editor_options(Options* global, String path)
 		options = project.options(best ?: &every, global, editor_library, false, offline: true);
 	}
 	options.silent = true;
-	project_diagnostics = diagnostics;
+	project_diagnostics = compilation.copy_diagnostics();
 	return options;
 }
 
@@ -436,7 +435,7 @@ fn void publish(OutStream output, String uri)
 {
 	List{EditorDiagnostic} found;
 	found.tinit();
-	foreach (diagnostic : diagnostics)
+	foreach (diagnostic : compilation.diagnostics)
 	{
 		if (!diagnostic.severity.attached())
 		{
@@ -491,7 +490,7 @@ fn void publish(OutStream output, String uri)
 fn String range_json(Loc loc)
 {
 	if (loc.line < 1) return `{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}`;
-	String text = sources.get(loc.file) ?? "";
+	String text = compilation.sources.get(loc.file) ?? "";
 	String[] lines = text.tsplit("\n");
 	String line = loc.line <= lines.len ? lines[loc.line - 1] : "";
 	sz col = min((sz)loc.col - 1, line.len);
@@ -610,7 +609,7 @@ fn String shown_value(DataType type, long value, String text)
 *>
 fn String doc_comment(Loc loc)
 {
-	String? source = sources.get(loc.file);
+	String? source = compilation.sources.get(loc.file);
 	if (catch source) return "";
 	String[] lines = source.tsplit("\n");
 	sz last = (sz)loc.line - 2;

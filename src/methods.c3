@@ -259,19 +259,19 @@ fn void Parser.lower_instance(&self, Program* program, Token* use, Symbol* owner
 {
 	self.program = *program;
 	JmpBuf point;
-	JmpBuf* outer = recovery;
-	recovery = &point;
+	JmpBuf* outer = compilation.recovery;
+	compilation.recovery = &point;
 	if (libc::setjmp(&point))
 	{
 		self.recover();
 		*program = self.program;
-		recovery = outer;
+		compilation.recovery = outer;
 		abort_compilation();
 	}
 	if (@ok(self.method_instance(use, owner, method)))
 	{
 		while (self.next_instance()) while (try token = self.next()) self.parse(token);
 	}
-	recovery = outer;
+	compilation.recovery = outer;
 	*program = self.program;
 }

@@ -28,29 +28,75 @@ struct Diagnostic
 	String   message;
 }
 
-// In temporary memory, emptied by `parse_source` at the start of every compilation.
-// shortcut: only valid inside one compilation, own them in a session object when --lsp keeps several.
-List{Diagnostic} diagnostics;
-// The text of every file read by the current compilation, to print the line of an error.
-HashMap{String, String} sources;
-
-// Where `abort_compilation` resumes after an error, null to stop the compilation.
-JmpBuf* recovery;
-// The errors after which the compilation stops, 0 for no limit.
-int error_limit = DEFAULT_ERROR_LIMIT;
-
-fn void reset_diagnostics(int limit)
+<*
+ The diagnostics of one compilation and the text of the files it read, in memory of its own: they stay valid
+ when the temporary memory is freed, until the next compilation begins.
+*>
+struct Compilation
 {
-	diagnostics = {};
-	sources = {};
-	recovery = null;
-	error_limit = limit;
+	DynamicArenaAllocator   memory;
+	List{Diagnostic}        diagnostics;
+	HashMap{String, String} sources;     // To print the line of an error.
+	JmpBuf*                 recovery;    // Where `abort_compilation` resumes after an error, null to stop.
+	int                     error_limit; // The errors after which the compilation stops, 0 for no limit.
 }
+
+// The compilation going on, or the last one.
+Compilation* compilation;
+
+fn void first_compilation() @init => begin_compilation(DEFAULT_ERROR_LIMIT);
+
+<*
+ Frees the last compilation and begins a new one, `parse_source` at the start of every program.
+*>
+fn void begin_compilation(int limit)
+{
+	// It outlives the calls that make it, until the next one: the tests do not count it as their leak.
+	Allocator system = &allocators::LIBC_ALLOCATOR;
+	if (compilation)
+	{
+		compilation.memory.free();
+		alloc::free(system, compilation);
+	}
+	compilation = alloc::new(system, Compilation);
+	compilation.memory.init(system, 64 * 1024);
+	compilation.diagnostics.init(&compilation.memory);
+	compilation.sources.init(&compilation.memory);
+	compilation.error_limit = limit;
+}
+
+<*
+ Keeps `diagnostic`, with a copy of its texts.
+*>
+fn void Compilation.add(&self, Diagnostic diagnostic)
+{
+	diagnostic.loc.file = diagnostic.loc.file.copy(&self.memory);
+	diagnostic.message = diagnostic.message.copy(&self.memory);
+	self.diagnostics.push(diagnostic);
+}
+
+fn void Compilation.add_source(&self, String file, String text) => self.sources.set(file, text.copy(&self.memory));
+
+<*
+ Copies of the diagnostics in temporary memory, to keep after the compilation.
+*>
+fn Diagnostic[] Compilation.copy_diagnostics(&self)
+{
+	Diagnostic[] copies = mem::talloc_array(Diagnostic, self.diagnostics.len());
+	foreach (i, diagnostic : self.diagnostics)
+	{
+		copies[i] = diagnostic;
+		copies[i].loc.file = diagnostic.loc.file.tcopy();
+		copies[i].message = diagnostic.message.tcopy();
+	}
+	return copies;
+}
+
 
 fn sz count(Severity severity)
 {
 	sz total;
-	foreach (diagnostic : diagnostics) if (diagnostic.severity == severity) total++;
+	foreach (diagnostic : compilation.diagnostics) if (diagnostic.severity == severity) total++;
 	return total;
 }
 
@@ -64,16 +110,16 @@ fn String paint(String text, String color) => colored() ? string::tformat("%s%s%
 
 fn void emit(Severity severity, Loc loc, String code, String fmt, args...)
 {
-	if (severity == ERROR && error_limit && count(ERROR) == error_limit)
+	if (severity == ERROR && compilation.error_limit && count(ERROR) == compilation.error_limit)
 	{
 		// The editor keeps the errors found so far.
 		if (bailout) libc::longjmp(bailout, 1);
 		print_sorted();
-		io::eprintfn("%s too many errors, stopping now (use --error-limit to raise the limit of %d)", paint("[NOTE]", Severity.NOTE.color), error_limit);
+		io::eprintfn("%s too many errors, stopping now (use --error-limit to raise the limit of %d)", paint("[NOTE]", Severity.NOTE.color), compilation.error_limit);
 		print_summary();
 		os::exit(1);
 	}
-	diagnostics.push({ severity, loc, code, string::tformat(fmt, ...args) });
+	compilation.add({ severity, loc, code, string::tformat(fmt, ...args) });
 }
 
 fn void print_diagnostic(Diagnostic* diagnostic)
@@ -117,7 +163,7 @@ fn void print_sorted()
 	groups.tinit();
 	List{String} files;
 	files.tinit();
-	foreach (i, diagnostic : diagnostics)
+	foreach (i, diagnostic : compilation.diagnostics)
 	{
 		if (diagnostic.severity.attached() && i) continue;
 		sz rank = files.len();
@@ -133,8 +179,8 @@ fn void print_sorted()
 	quicksort(&groups, &compare_groups);
 	foreach (group : groups)
 	{
-		print_diagnostic(&diagnostics[group.first]);
-		for (sz i = group.first + 1; i < diagnostics.len() && diagnostics[i].severity.attached(); i++) print_diagnostic(&diagnostics[i]);
+		print_diagnostic(&compilation.diagnostics[group.first]);
+		for (sz i = group.first + 1; i < compilation.diagnostics.len() && compilation.diagnostics[i].severity.attached(); i++) print_diagnostic(&compilation.diagnostics[i]);
 	}
 }
 
@@ -144,7 +190,7 @@ fn void print_sorted()
 *>
 fn void excerpt(Loc loc, String color)
 {
-	String? source = sources.get(loc.file);
+	String? source = compilation.sources.get(loc.file);
 	if (catch source) return;
 	if (loc.line < 1 || loc.len < 1) return; // a whole file, or a word that the compiler made
 	for (int line = 1; line < loc.line; line++)
@@ -230,7 +276,7 @@ fn void print_diagnostics()
 {
 	print_sorted();
 	print_summary();
-	diagnostics.clear();
+	compilation.diagnostics.clear();
 }
 
 <*
@@ -261,7 +307,7 @@ fn void print_explain_hint()
 	List{String} ids;
 	ids.tinit();
 	Severity severity;
-	foreach (diagnostic : diagnostics)
+	foreach (diagnostic : compilation.diagnostics)
 	{
 		if (!diagnostic.code.len || ids.contains(diagnostic.code)) continue;
 		ids.push(diagnostic.code);
@@ -279,12 +325,12 @@ fn void print_explain_hint()
 }
 
 <*
- Leaves the current function or definition after an error, at the point that `recovery`
+ Leaves the current function or definition after an error, at the point that `Compilation.recovery`
  names, or stops the compilation when there is none.
 *>
 fn void abort_compilation() @noreturn
 {
-	if (recovery) libc::longjmp(recovery, 1);
+	if (compilation.recovery) libc::longjmp(compilation.recovery, 1);
 	if (bailout) libc::longjmp(bailout, 1);
 	print_diagnostics();
 	os::exit(1);
@@ -341,7 +387,7 @@ fn void die(String fmt, args...) @noreturn
 {
 	if (bailout)
 	{
-		diagnostics.push({ ERROR, {}, "", string::tformat(fmt, ...args) });
+		compilation.add({ ERROR, {}, "", string::tformat(fmt, ...args) });
 		libc::longjmp(bailout, 1);
 	}
 	print_sorted();
