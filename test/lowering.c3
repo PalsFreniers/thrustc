@@ -246,12 +246,16 @@ fn void hosted_targets_get_a_c_main() @test
 fn void libraries_have_no_entry_point() @test
 {
 	String ir = ir_of("extern far -> end fn near as far end", find_target("linux-x64"), true);
-	foreach (String text : { "declare void @far()", "define void @near()", "@thrust.argv = external global [2 x i64]", "@thrust.envp = external global [2 x i64]" })
+	foreach (String text : { "declare void @far()", "define void @near()", "@thrust.argv = weak global [2 x i64]", "@thrust.envp = weak global [2 x i64]" })
 	{
 		test::@check(ir.contains(text), "%s", text);
 	}
 	test::@check(!ir.contains("_start"), "no start");
 	test::@check(!ir.contains("thrust.main"), "no entry function");
+	String filled = ir_of("fn near as end", find_target("linux-x64"), true, crt: true);
+	test::@check(filled.contains("{ i32 0, ptr @\"std::crt::arguments\", ptr null }"), "the arguments of a C program first in .init_array");
+	test::@check(filled.contains("define weak void @\"std::crt::arguments\"("), "the standard library is weak");
+	test::@check(!filled.contains("define weak void @near("), "the functions of the library are not");
 }
 
 fn void arguments_come_from_globals() @test

@@ -574,7 +574,9 @@ fn String Lowerer.assemble(&self)
 	parameters.init(tmem);
 	foreach (i, type : function.signature.ins) parameters.appendf("%s%s %%p%d", i ? ", " : "", unit.parameter_type(type), i);
 	String attribute = function.inline_mode == ALWAYS ? " alwaysinline" : (function.inline_mode == NEVER ? " noinline" : "");
-	out.appendf("define %s%s @%s(%s)%s !dbg !%d {\nentry:\n", function.internal ? "internal " : "", unit.return_type(&function.signature), unit.symbol(function), parameters.str_view(), attribute, self.scope);
+	// In a library, the standard library is weak: the program that links it, or another library, has the same functions.
+	String linkage = function.internal ? "internal " : unit.options.library && function.name.starts_with("std::") ? "weak " : "";
+	out.appendf("define %s%s @%s(%s)%s !dbg !%d {\nentry:\n", linkage, unit.return_type(&function.signature), unit.symbol(function), parameters.str_view(), attribute, self.scope);
 	if (self.frame > 0) out.appendf("  %%frame = alloca [%d x i8], align %d\n", self.frame, MEMORY_ALIGNMENT);
 	foreach (slot : self.slots) out.append(slot);
 	foreach (variable : function.locals)

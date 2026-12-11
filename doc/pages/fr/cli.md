@@ -148,4 +148,4 @@ Les appels système `call0` … `call6` n'existent que sur les cibles Linux. Sur
 
 ## Bibliothèques
 
-Avec `-static` ou `-shared`, thrust construit une bibliothèque avec l'ABI C et sans point d'entrée. Ses fonctions sont exportées sous leur nom, que `#pragma export` et `#pragma internal` modifient, voir [Préprocesseur](preprocessor).
+Avec `-static` ou `-shared`, thrust construit une bibliothèque avec l'ABI C et sans point d'entrée. Ses fonctions sont exportées sous leur nom, que `#pragma export` et `#pragma internal` modifient, voir [Préprocesseur](preprocessor). Les fonctions de la bibliothèque standard sont faibles dans une bibliothèque : le programme qui la lie, ou une autre bibliothèque, a les mêmes, et l'éditeur de liens en garde une copie.

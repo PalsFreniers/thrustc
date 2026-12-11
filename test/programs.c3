@@ -181,6 +181,30 @@ fn void libraries_use_the_c_abi() @test
 	test::eq(execute({ executable }).out, "42 1 0\n");
 }
 
+fn void libraries_read_the_arguments_of_the_program() @test
+{
+	Options library = test_options(string::tformat("%s/arglib", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/arguments.thrt", PROGRAMS), {});
+	// The library has the standard library too: it is weak there, and the arguments come from the program.
+	Options program = test_options(string::tformat("%s/use_arguments", BUILD));
+	program.link_args.push(string::tformat("%s/arglib.a", BUILD));
+	compile(&program, string::tformat("%s/library/use_arguments.thrt", PROGRAMS), {});
+	test::eq(execute({ string::tformat("%s/use_arguments", BUILD), "a", "b" }).code, 33);
+	String? compiler = find_in_path("cc");
+	if (catch compiler) return;
+	String executable = string::tformat("%s/arguments_c", BUILD);
+	test::eq(execute({ compiler, string::tformat("%s/library/arguments.c", PROGRAMS), string::tformat("%s/arglib.a", BUILD), "-o", executable }).code, 0);
+	test::eq(execute({ executable, "x" }).out, "2\n");
+	Options shared = test_options(string::tformat("%s/libargshared", BUILD));
+	shared.library = true;
+	shared.shared = true;
+	compile(&shared, string::tformat("%s/library/arguments.thrt", PROGRAMS), {});
+	String linked = string::tformat("%s/arguments_shared", BUILD);
+	test::eq(execute({ compiler, string::tformat("%s/library/arguments.c", PROGRAMS), string::tformat("%s/libargshared.so", BUILD), string::tformat("-Wl,-rpath,%s", BUILD), "-o", linked }).code, 0);
+	test::eq(execute({ linked, "x", "y" }).out, "3\n");
+}
+
 fn void shared_libraries_are_built() @test
 {
 	Options library = test_options(string::tformat("%s/sharedlib", build_dir()));

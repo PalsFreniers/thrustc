@@ -1,0 +1,30 @@
+// What a library gets from `std/crt`: in a C program, nothing fills `#v` and `#e`, so the library fills them
+// itself, first in `.init_array`, with the argc, argv and envp that glibc, macOS and FreeBSD give to its
+// functions. musl and Windows give nothing: `#v` and `#e` stay empty there.
+addin "std/crt/memory"
+addin "std/crt/views"
+
+namespace std
+namespace crt
+  #if LIBC
+  extern malloc uint size -> ptr end
+  private fn reserve uint size -> ptr as size malloc end
+  #else
+  addin "std/sys/linux"
+  // Pages of the system, never given back: the views live as long as the program.
+  private fn reserve uint size -> ptr as null size 3 34 -1 0 sys::linux::mmap @ptr end
+  #end
+
+  // A thrust program fills them before: the views are only filled when they are empty.
+  fn arguments int32 argc ptr argv ptr envp as
+    thrust::argv.len 0 = argv null != & if go
+      argc @uint envp count let uint total uint variables in
+        total variables + sizeof str * reserve let ptr space in
+          argv space total views thrust::argv .
+          envp space total sizeof str * + variables views thrust::envp .
+        end
+      end
+    end
+  end
+end
+end

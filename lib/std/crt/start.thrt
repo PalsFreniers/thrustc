@@ -2,34 +2,10 @@
 // the entry function through `thrust::main`, then those of `#pragma atexit`, and stops with its status.
 
 addin "std/crt/memory"
+addin "std/crt/views"
 
 namespace std
 namespace crt
-  #if LIBC
-  extern strlen ptr text -> uint end
-  #else
-  // The one of `std/crt/memory`.
-  private fn strlen ptr text -> uint as text c_strlen end
-  #end
-
-  // The number of pointers before the null one at `strings`.
-  private fn count ptr strings -> uint as
-    0 @uint during dup sizeof ptr * strings + ,ptr null != go 1 + end
-  end
-
-  // Writes a `str` at `space` for each of the `total` C strings of `strings`: the view of them.
-  private fn views ptr strings ptr space uint total -> array str as
-    0 @uint during dup total < go
-      let uint i in
-        strings i sizeof ptr * + ,ptr let ptr text in
-          text strlen text @ptr(uint8) space i sizeof str * + @ptr(str) .
-        end
-        i 1 +
-      end
-    end _
-    total space @ptr(str)
-  end
-
   #if LIBC
   extern malloc uint size -> ptr end
 

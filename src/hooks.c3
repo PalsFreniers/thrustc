@@ -193,8 +193,11 @@ fn void Unit.append_init(&self, DString* out)
 
 fn void Unit.append_table(&self, DString* out, String table, List{Hook} hooks, bool exit)
 {
-	if (!hooks.len()) return;
-	out.appendf("@%s = appending global [%d x { i32, ptr, ptr }] [", table, hooks.len());
+	Function* first = exit ? null : self.program.arguments;
+	if (!hooks.len() && !first) return;
+	out.appendf("@%s = appending global [%d x { i32, ptr, ptr }] [", table, hooks.len() + (first ? 1 : 0));
+	// The libc gives argc, argv and envp to the functions of `.init_array`, which `#pragma atinit` cannot take.
+	if (first) out.appendf("{ i32, ptr, ptr } { i32 0, ptr @%s, ptr null }%s", self.symbol(first), hooks.len() ? ", " : "");
 	foreach (i, hook : hooks)
 	{
 		String function = exit ? string::tformat("@thrust.exit.%d", i) : string::tformat("@%s", self.symbol(hook.function));
@@ -273,11 +276,17 @@ fn bool Parser.arguments_word(&self, Token* token)
 *>
 fn bool Target.hosted(&self) => self.os != "none";
 
-fn Token*[] crt_words()
+fn Token*[] crt_words(String file)
 {
 	Loc place = { "<crt>", 0, 0, 0 };
 	Token*[] words = mem::talloc_array(Token*, 2);
 	words[0] = mem::tnew(Token, { .kind = KEYWORD, .keyword = INCLUDE, .text = "addin", .loc = place });
-	words[1] = mem::tnew(Token, { .kind = STR, .text = "\"std/crt\"", .str = "std/crt", .loc = place });
+	words[1] = mem::tnew(Token, { .kind = STR, .text = string::tformat("\"%s\"", file), .str = file, .loc = place });
 	return words;
+}
+
+fn Function* Parser.function_named(&self, String name)
+{
+	if (try symbol = self.lookup(name)) if (symbol.kind == FUNCTION) return symbol.function;
+	return null;
 }

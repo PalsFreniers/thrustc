@@ -1,0 +1,4 @@
+// Links the library of `arguments.thrt`: both read the arguments of this program.
+extern count -> int end
+
+fn main -> int as count #v.len @int 10 * + end

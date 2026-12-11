@@ -208,7 +208,8 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	// Read before the file.
 	if (options.prelude.len()) parser.push_buffer(options.prelude.array_view());
 	// Read first: as crt1.o in C, the start of an executable comes from the standard library.
-	if (!options.library && !options.freestanding && target.hosted()) parser.push_buffer(crt_words());
+	// A library gets `std/crt/library`, that fills `#v` and `#e` in a C program.
+	if (!options.freestanding && target.hosted()) parser.push_buffer(crt_words(options.library ? "std/crt/library" : "std/crt"));
 	JmpBuf point;
 	compilation.recovery = &point;
 	bool instancing;
@@ -221,6 +222,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 		if (completion_point) parser.notice_end();
 		parser.discard_pragmas();
 		parser.resolve_hooks();
+		if (options.library) parser.program.arguments = parser.function_named("std::crt::arguments");
 		if (try block = parser.blocks.pop())
 		{
 			Token* opener = parser.program.ops[block].token;

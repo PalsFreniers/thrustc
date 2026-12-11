@@ -148,4 +148,4 @@ The system calls `call0` … `call6` only exist on Linux targets. On other targe
 
 ## Libraries
 
-With `-static` or `-shared`, thrust builds a library with the C ABI and no entry point. Its functions are exported under their name, which `#pragma export` and `#pragma internal` change, see [Preprocessor](preprocessor).
+With `-static` or `-shared`, thrust builds a library with the C ABI and no entry point. Its functions are exported under their name, which `#pragma export` and `#pragma internal` change, see [Preprocessor](preprocessor). The functions of the standard library are weak in a library: the program that links it, or another library, has the same ones, and the linker keeps one copy.

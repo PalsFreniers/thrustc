@@ -190,14 +190,8 @@ fn void Unit.append_arguments(&self, DString* out)
 {
 	foreach (String name : { "thrust.argv", "thrust.envp" })
 	{
-		if (self.options.library)
-		{
-			out.appendf("@%s = external global [2 x %s]\n", name, self.word_type);
-		}
-		else
-		{
-			out.appendf("@%s = global [2 x %s] zeroinitializer, align %d\n", name, self.word_type, self.program.word);
-		}
+		// Weak in a library: the program has them, else a C program links it and `std/crt/library` fills them.
+		out.appendf("@%s = %sglobal [2 x %s] zeroinitializer, align %d\n", name, self.options.library ? "weak " : "", self.word_type, self.program.word);
 	}
 	out.append("\n");
 }

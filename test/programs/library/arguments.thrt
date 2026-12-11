@@ -1,0 +1,3 @@
+// A library that reads the arguments of the program that links it, a C program or a thrust one.
+#pragma export "count"
+fn count -> int as #v.len @int end

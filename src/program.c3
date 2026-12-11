@@ -157,6 +157,7 @@ struct Program
 	List{Hook}      exits;
 	Function*       init;   // `thrust::init` and `thrust::fini`, which the compiler defines.
 	Function*       fini;
+	Function*       arguments; // `std::crt::arguments` of a library: first in `.init_array`, with argc, argv and envp.
 	List{String}    module_asm; // The lines of the `asm` blocks outside of the functions.
 }
 

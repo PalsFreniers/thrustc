@@ -213,3 +213,16 @@ Puis : --lsp.
   - Fait : `_start` asm → `thrust_crt_size` (taille des vues) → réserve sur la pile → `thrust_crt_start` (remplit, init, main, fini, exit).
     Libc : `main` C via malloc. `strlen` ajouté dans std/crt/memory (LLVM -O2 change la boucle de longueur en strlen).
     Tests : parse_text et ir_of compilent sans crt (freestanding), `ir_of(..., crt: true)` pour les tests du démarrage.
+
+## Décisions 2026-12-11 (après C3)
+- C3b `#v`/`#e` dans une bibliothèque liée à un programme C (aujourd hui : référence indéfinie à thrust.argv) : « Faible + constructeur » :
+  la lib DÉFINIT thrust.argv/envp en weak (vides) ; std/crt ajoute aux libs une fonction de .init_array qui, si vides, les remplit avec
+  argc/argv/envp passés par glibc/macOS/FreeBSD (prototype C vérifié : lien et dlopen). Vides sur musl et Windows (pas de repli).
+- S1 std::io :
+  - tampon stdout « comme la libc » : par ligne si terminal (ioctl TCGETS), sinon quand plein ; stderr sans tampon ; 4 KiB ; vidé par atexit et io::flush.
+  - méthodes :print :println :eprint :eprintln sur entiers (décimal, uint8 = nombre), bool (true/false), str, ptr (0x… hexa, null → `(null)`).
+  - erreurs : print ne rend rien et garde la première erreur ; io::flush rend Result[bool, sys::Error].
+  - type io::Writer (fd + tampon + première erreur), stdout global, réutilisé par fs (S6).
+  - lecture : io::read (array uint8 -> Result[uint,Error]) et io::read_line dans un tampon donné ; le \n est GARDÉ (0 = fin), ligne trop longue :
+    rend ce qui tient, la suite à l appel suivant (comme fgets). Version String en S3.
+  - méthodes sur types natifs déclarées dans std::io : trouvées sans `use` (vérifié).
