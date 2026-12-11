@@ -297,8 +297,8 @@ fn void git_dependencies_over_the_network() @test
 		path::mkdir(string::tformat("%s/src", app), true)!!;
 		file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"librepo\"\nfn main -> int as librepo::answer dump 21 librepo::twice dump 0 end\n")!!;
 		String header = string::tformat("project \"app\" as addin \"%s/test/programs/lib\" end\nexecutable app as main \"src/main.thrt\" end\n", (String)path::tcwd()!!);
-		// The first commit, then the default branch.
-		foreach (revision : (String[2]){ " commit \"4d362047\"", "" })
+		// The first commit, its tag, its branch, then the default branch.
+		foreach (revision : (String[4]){ " commit \"4d362047\"", " tag \"v1\"", " branch \"matser\"", "" })
 		{
 			file::save(string::tformat("%s/project.phrt", app), (char[])string::tformat("%sdependency librepo as git \"%s\"%s end\n", header, url, revision))!!;
 			Run run = thrust({ "run", "-s" }, app, extra.array_view());
