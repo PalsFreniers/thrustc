@@ -1,0 +1,60 @@
+# str
+
+`addin "std/str"` works on strings: it searches them, cuts them, compares them, reads numbers from them and decodes their UTF-8 characters. Its words are in `std::str`, in the order of the reading: `text "b" str::find`. They count bytes, and only `str::utf8` knows characters; none of them allocates memory.
+
+@example text_functions
+
+## Searching
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `str::find` | `str text str needle -> Option[uint]` | The byte where `needle` starts the first time; an empty `needle` is at 0. |
+| `str::rfind` | `str text str needle -> Option[uint]` | The byte where it starts the last time; an empty `needle` is at the end. |
+| `str::contains` | `str text str needle -> bool` | Whether `needle` is in `text`. |
+| `str::starts_with`, `str::ends_with` | `str text str part -> bool` | Whether `text` starts or ends with `part`. |
+| `str::count` | `str text str needle -> uint` | The times that `needle` is in `text`, without overlaps; an empty `needle` counts `text.len` + 1 times. |
+
+## Cutting
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `str::slice` | `str text uint first uint last -> str` | The bytes from `first` to `last`, `last` excluded; bounds out of the string stop the program. |
+| `str::trim`, `str::trim_start`, `str::trim_end` | `str text -> str` | Without the spaces, `\t`, `\n`, `\v`, `\f` and `\r` around, before or after. |
+| `str::split` | `str text str separator -> str::Split` | The parts between the separators: `a,,b` gives `a`, an empty part and `b`. An empty separator gives the whole text. |
+| `str::lines` | `str text -> str::Split` | The lines, without a `\r` at their end, and without an empty part after the last `\n`. |
+| `str::Split:next` | `ptr str::Split -> Option[str]` | The next part, `none` after the last one. |
+
+A `str::Split` changes as it gives its parts: a binding of one is given to `:next` with `addrof`, as in the example.
+
+## Comparing
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `str::compare` | `str a str b -> int` | -1 when `a` comes before `b`, 0 when they are equal, 1 when it comes after: byte by byte, a string before the longer ones that start with it. |
+| `str::equal` | `str a str b -> bool` | Whether they have the same bytes. |
+| `str::compare_ascii` | `str a str b -> int` | As `compare`, with `A` to `Z` read as `a` to `z`. |
+
+## Numbers
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `str::parse_int` | `str text uint base -> Result[int64,str::ParseError]` | The signed integer of `text` in `base`, from 2 to 16. |
+| `str::parse_uint` | `str text uint base -> Result[uint64,str::ParseError]` | The unsigned integer, without `-`. |
+
+The spaces around the number are ignored, a `+` or a `-` can come before it, then the prefix of the base, `0x`, `0o` or `0b`, and a `_` can come between two digits: ` -0x1_ff ` in base 16 is -511. A base out of 2 to 16 stops the program. `str::ParseError` says why a string is not a number:
+
+| Error | When |
+| --- | --- |
+| `EMPTY` | Nothing but spaces. |
+| `INVALID_DIGIT` | A byte that is not a digit of the base, a sign or a `_` out of its place, or a `-` for `parse_uint`, even before 0. |
+| `OVERFLOW` | A number too large for the type. |
+
+## UTF-8
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `str::utf8::decode` | `str text uint i -> uint32 uint` | The code point at byte `i` and the number of its bytes; `i` out of the string stops the program. |
+| `str::utf8::count` | `str text -> uint` | The characters of `text`. |
+| `str::utf8::valid` | `str text -> bool` | Whether `text` is valid UTF-8. |
+
+An invalid sequence, such as a lone byte, a cut sequence, a sequence longer than needed, a surrogate or a value past U+10FFFF, is U+FFFD on one byte: decoding goes on at the next byte, and it counts as one character.

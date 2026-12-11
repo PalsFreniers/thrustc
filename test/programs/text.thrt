@@ -1,0 +1,33 @@
+// `std::str`: searching, cutting, comparing, reading numbers and decoding UTF-8; the errors of parse are printed
+// as numbers: 0 EMPTY, 1 INVALID_DIGIT, 2 OVERFLOW.
+addin "std/io"
+addin "std/str"
+use std
+fn show option::Option[uint] o as if o.present go o.value :println else "none" :println end end
+fn int_of str t uint b as t b str::parse_int let result::Result[int64,str::ParseError] r in if r.ok go r.value :println else r.error @int32 :println end end end
+fn uint_of str t uint b as t b str::parse_uint let result::Result[uint64,str::ParseError] r in if r.ok go r.value :println else r.error @int32 :println end end end
+fn main -> int as
+  "hello world" "o" str::find show
+  "hello world" "o" str::rfind show
+  "hello world" "z" str::find show
+  "hello" "" str::find show "hello" "" str::rfind show
+  "aaaa" "aa" str::count :println "abc" "" str::count :println
+  "hello" "he" str::starts_with :println "hello" "lo" str::ends_with :println "hello" "ell" str::contains :println
+  "[" :print "  a b \t\n" str::trim :print "]" :println
+  "hello" 1 @uint 3 @uint str::slice :println
+  "abc" "abd" str::compare :println "abc" "ab" str::compare :println "ab" "ab" str::compare :println
+  "ABC" "abc" str::compare_ascii :println "ab" "ab" str::equal :println
+  "a,,b" "," str::split let str::Split parts in
+    true during go addrof parts :next let option::Option[str] p in if p.present go "<" :print p.value :print ">" :println end p.present end end
+  end
+  "one\r\ntwo\n\nthree\n" str::lines let str::Split parts in
+    true during go addrof parts :next let option::Option[str] p in if p.present go "[" :print p.value :print "]" :println end p.present end end
+  end
+  " -42 " 10 @uint int_of "0xff" 16 @uint int_of "1_000" 10 @uint int_of "-9223372036854775808" 10 @uint int_of
+  "9223372036854775808" 10 @uint int_of "" 10 @uint int_of "1__0" 10 @uint int_of "_1" 10 @uint int_of "12a" 10 @uint int_of
+  "-0" 10 @uint uint_of "+18446744073709551615" 10 @uint uint_of "18446744073709551616" 10 @uint uint_of "0b101" 2 @uint uint_of "0x" 16 @uint uint_of
+  "héllo €" str::utf8::count :println "héllo" str::utf8::valid :println "\xff" str::utf8::valid :println
+  "€" 0 @uint str::utf8::decode let uint32 c uint n in c :print " " :print n :println end
+  "\xed\xa0\x80" str::utf8::valid :println "\xc0\x80" str::utf8::valid :println
+  0
+end

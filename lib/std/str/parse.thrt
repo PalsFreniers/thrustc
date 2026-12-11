@@ -1,0 +1,108 @@
+// Numbers read from strings: `parse_int` and `parse_uint` in a base from 2 to 16.
+addin "std/option/result"
+addin "std/str/cut"
+addin "std/str/compare"
+
+namespace std
+namespace str
+  // Why a string is not a number.
+  enum int32 ParseError
+    EMPTY          // Nothing but spaces.
+    INVALID_DIGIT  // A byte that is not a digit of the base, or a sign or a `_` out of its place.
+    OVERFLOW       // A number too large for the type.
+  end
+
+  // The value of the digit `byte`, or 16 when it is none.
+  private fn digit uint8 byte -> uint as
+    if byte '0' @uint8 >= byte '9' @uint8 <= & go byte '0' @uint8 - @uint ret end
+    if byte 'a' @uint8 >= byte 'f' @uint8 <= & go byte 'a' @uint8 - 10 @uint8 + @uint ret end
+    if byte 'A' @uint8 >= byte 'F' @uint8 <= & go byte 'A' @uint8 - 10 @uint8 + @uint ret end
+    16 @uint
+  end
+
+  private fn is_digit uint8 byte uint base -> bool as byte digit base < end
+
+  // `0x`, `0o` or `0b` before the digits, when it is the one of `base`.
+  private fn prefix_of uint base -> str as
+    if base 16 @uint = go "0x" ret end
+    if base 8 @uint = go "0o" ret end
+    if base 2 @uint = go "0b" ret end
+    ""
+  end
+
+  // The digits of `text` after its spaces, its sign and its prefix: whether it is negative, and the magnitude, at most
+  // `limit`.
+  private fn magnitude str text uint base bool signed uint64 limit -> bool result::Result[uint64,ParseError] as
+    if base 2 @uint < base 16 @uint > | go "std::str::parse" "the base goes from 2 to 16" option::fail end
+    text trim let str digits in
+      if digits.len 0 @uint = go false ParseError::EMPTY result::err[uint64,ParseError] ret end
+      digits.data ,8 let uint8 first in
+        if first '-' @uint8 = go
+          if signed ! go false ParseError::INVALID_DIGIT result::err[uint64,ParseError] ret end
+          true digits 1 @uint digits.len slice
+        else if first '+' @uint8 = go
+          false digits 1 @uint digits.len slice
+        else
+          false digits
+        end end
+      end
+    end
+    let bool negative str digits in
+      // The prefix of the base, when a digit follows it.
+      base prefix_of let str lead in
+        if lead.len 0 @uint > digits.len 2 @uint > & go
+          digits.data ,8 '0' @uint8 = digits.data 1 + ,8 lower lead.data 1 + ,8 = &
+        else false end
+      end
+      if go digits 2 @uint digits.len slice else digits end
+      let str digits in
+        if digits.len 0 @uint = go negative ParseError::INVALID_DIGIT result::err[uint64,ParseError] ret end
+        0 @uint64 0 @uint during dup digits.len < go
+          let uint64 value uint i in
+            digits.data i + ,8 let uint8 byte in
+              if byte '_' @uint8 = go
+                // Only between two digits.
+                if i 0 @uint > i 1 + digits.len < & go
+                  digits.data i + 1 - ,8 base is_digit digits.data i + 1 + ,8 base is_digit &
+                else false end
+                let bool between in
+                  if between ! go negative ParseError::INVALID_DIGIT result::err[uint64,ParseError] ret end
+                end
+                value
+              else
+                byte digit let uint d in
+                  if d base >= go negative ParseError::INVALID_DIGIT result::err[uint64,ParseError] ret end
+                  if value limit d @uint64 - base @uint64 / > go negative ParseError::OVERFLOW result::err[uint64,ParseError] ret end
+                  value base @uint64 * d @uint64 +
+                end
+              end
+            end
+            i 1 +
+          end
+        end _
+        let uint64 value in negative value result::ok[uint64,ParseError] end
+      end
+    end
+  end
+
+  // The signed integer of `text` in `base`: spaces around, a sign, the prefix of the base (`0x`, `0o`, `0b`) and `_`
+  // between two digits are allowed.
+  fn parse_int str text uint base -> result::Result[int64,ParseError] as
+    text base true 1 @uint64 63 @uint64 << magnitude try let bool negative uint64 value in
+      if negative go
+        0 @uint64 value - @int64
+      else
+        if value 1 @uint64 63 @uint64 << = go ParseError::OVERFLOW result::err[int64,ParseError] ret end
+        value @int64
+      end
+      result::ok[int64,ParseError]
+    end
+  end
+
+  // The unsigned integer of `text` in `base`, as `parse_int` without `-`.
+  fn parse_uint str text uint base -> result::Result[uint64,ParseError] as
+    text base false 0 @uint64 1 @uint64 - magnitude try let bool negative uint64 value in value end
+    result::ok[uint64,ParseError]
+  end
+end
+end

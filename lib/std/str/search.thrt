@@ -1,0 +1,60 @@
+// Searching a string: `find`, `rfind`, `contains`, `starts_with`, `ends_with` and `count`, on bytes.
+addin "std/option/option"
+
+namespace std
+namespace str
+  // Whether `needle` is at byte `place` of `text`.
+  private fn matches str text uint place str needle -> bool as
+    if place needle.len + text.len > go false ret end
+    0 @uint during dup needle.len < go
+      let uint i in
+        if text.data place + i + ,8 needle.data i + ,8 != go false ret end
+        i 1 +
+      end
+    end _
+    true
+  end
+
+  // The byte where `needle` starts the first time in `text`; an empty `needle` is at 0.
+  fn find str text str needle -> option::Option[uint] as
+    0 @uint during dup needle.len + text.len <= go
+      let uint place in
+        if text place needle matches go place option::some[uint] ret end
+        place 1 +
+      end
+    end _
+    option::none[uint]
+  end
+
+  // The byte where `needle` starts the last time in `text`; an empty `needle` is at the end.
+  fn rfind str text str needle -> option::Option[uint] as
+    if needle.len text.len > go option::none[uint] ret end
+    text.len needle.len - 1 + during dup 0 @uint > go
+      let uint place in
+        if text place 1 - needle matches go place 1 - option::some[uint] ret end
+        place 1 -
+      end
+    end _
+    option::none[uint]
+  end
+
+  fn contains str text str needle -> bool as text needle find :is_some end
+
+  fn starts_with str text str start -> bool as text 0 @uint start matches end
+
+  fn ends_with str text str last -> bool as
+    if last.len text.len > go false ret end
+    text text.len last.len - last matches
+  end
+
+  // The times that `needle` is in `text`, without overlaps; an empty `needle` is before each byte and at the end.
+  fn count str text str needle -> uint as
+    if needle.len 0 @uint = go text.len 1 + ret end
+    0 @uint 0 @uint during dup needle.len + text.len <= go
+      let uint n uint place in
+        if text place needle matches go n 1 + place needle.len + else n place 1 + end
+      end
+    end _
+  end
+end
+end

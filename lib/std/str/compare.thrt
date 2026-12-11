@@ -1,0 +1,36 @@
+// Comparing strings by their bytes: `compare`, `equal` and `compare_ascii`.
+
+namespace std
+namespace str
+  // `A` to `Z` as `a` to `z`.
+  private fn lower uint8 byte -> uint8 as
+    if byte 'A' @uint8 >= byte 'Z' @uint8 <= & go byte 32 @uint8 + else byte end
+  end
+
+  private fn order str a str b bool fold -> int as
+    a.len b.len [-] let uint common in
+      0 @uint during dup common < go
+        let uint i in
+          a.data i + ,8 b.data i + ,8
+          if fold go let uint8 x uint8 y in x lower y lower end end
+          let uint8 x uint8 y in
+            if x y < go -1 ret end
+            if x y > go 1 ret end
+          end
+          i 1 +
+        end
+      end _
+    end
+    if a.len b.len < go -1 else if a.len b.len > go 1 else 0 end end
+  end
+
+  // -1 when `a` comes before `b`, 0 when they are equal, 1 when it comes after: byte by byte, and a string before
+  // the longer ones that start with it.
+  fn compare str a str b -> int as a b false order end
+
+  fn equal str a str b -> bool as if a.len b.len = go a b false order 0 = else false end end
+
+  // As `compare`, with `A` to `Z` read as `a` to `z`.
+  fn compare_ascii str a str b -> int as a b true order end
+end
+end

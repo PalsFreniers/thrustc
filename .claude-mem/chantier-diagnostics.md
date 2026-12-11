@@ -235,3 +235,14 @@ Puis : --lsp.
   - flottants dès S2 : :print avec 6 décimales (%f) ; fmt avec précision ; EXACT comme printf (grands entiers) ; -0.000000 garde le signe,
     inf/-inf/nan (majuscules avec upper), largeur oui, zeros non.
   - fmt::str : la précision limite le nombre d OCTETS (%.3s).
+- S3 str/String (décisions 2026-12-11) :
+  - fonctions dans le namespace std::str, ordre naturel (`text "b" str::find`) ; familles : recherche (find/rfind → Option[uint], contains,
+    starts_with, ends_with, count), découpe (slice : bornes hors chaîne = ARRÊT du programme ; split/lines = itérateur str::Split, `:next` → Option[str] ;
+    trim/trim_start/trim_end), comparaison (compare -1/0/1, equal, ordre insensible à la casse ASCII), conversion (parse_int/parse_uint/parse_float).
+  - parse : Result[T, str::ParseError] enum EMPTY / INVALID_DIGIT / OVERFLOW (pas de position) ; base 2..16 ; signe + et - (- toujours refusé par
+    parse_uint, même -0) ; espaces autour ignorés ; préfixe 0x/0o/0b accepté s il correspond à la base ; `_` seulement ENTRE deux chiffres (aussi dans float).
+  - parse_float : syntaxe décimale de strtod (1.5, .5, 5., -2e10, inf/infinity/nan casse ignorée, pas d hexa), EXACT (le plus proche, comme strtod).
+  - String : std::str::String, ptr Arena (null = tas), str::new / str::new_in, capacité doublée, mémoire épuisée = arrêt avec message ;
+    méthodes :append :view :free :push (octet) :push_char (UTF-8) :clear :reserve :insert :remove :truncate :pop (Option[uint8]).
+  - UTF-8 : std::str::utf8 : decode (point de code + longueur ; invalide = U+FFFD et avance d UN octet), count, valid ; String:push_char.
+  - io::read_line_to : ajoute toute la ligne (\n compris) à une String qui grandit ; Result[uint, sys::Error], 0 à la fin.

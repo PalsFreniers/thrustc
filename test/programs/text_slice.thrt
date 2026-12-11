@@ -1,0 +1,5 @@
+// Bounds out of the string stop the program.
+addin "std/str"
+use std
+
+fn main -> int as "abc" 2 @uint 5 @uint str::slice _ _ 0 end

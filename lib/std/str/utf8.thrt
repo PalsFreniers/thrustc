@@ -1,0 +1,66 @@
+// The characters of UTF-8 strings: `utf8::decode`, `utf8::count` and `utf8::valid`. An invalid sequence (a lone
+// byte, a cut sequence, a sequence longer than needed, a surrogate, past U+10FFFF) is U+FFFD on one byte.
+addin "std/option/option"
+
+namespace std
+namespace str
+namespace utf8
+  private const REPLACEMENT 65533 end
+
+  // The code point at byte `i` of `text`, and the number of its bytes; `i` out of the string stops the program.
+  fn decode str text uint i -> uint32 uint as
+    if i text.len >= go "std::str::utf8::decode" "the index is out of the string" option::fail end
+    text.data i + ,8 @uint32 let uint32 lead in
+      if lead 128 @uint32 < go lead 1 @uint ret end
+      if lead 194 @uint32 < lead 244 @uint32 > | go REPLACEMENT @uint32 1 @uint ret end
+      // The bits of the lead byte, the number of bytes, and the smallest code point that needs them.
+      if lead 223 @uint32 <= go
+        lead 31 @uint32 & 2 @uint 128 @uint32
+      else if lead 239 @uint32 <= go
+        lead 15 @uint32 & 3 @uint 2048 @uint32
+      else
+        lead 7 @uint32 & 4 @uint 65536 @uint32
+      end end
+    end
+    let uint32 value uint length uint32 least in
+      if i length + text.len > go REPLACEMENT @uint32 1 @uint ret end
+      value 1 @uint during dup length < go
+        let uint32 bits uint k in
+          text.data i + k + ,8 @uint32 let uint32 byte in
+            if byte 128 @uint32 < byte 191 @uint32 > | go REPLACEMENT @uint32 1 @uint ret end
+            bits 6 @uint32 << byte 63 @uint32 & | k 1 +
+          end
+        end
+      end _
+      let uint32 code in
+        if code least < code 1114111 @uint32 > | code 55296 @uint32 >= code 57343 @uint32 <= & | go
+          REPLACEMENT @uint32 1 @uint ret
+        end
+        code length
+      end
+    end
+  end
+
+  // The characters of `text`, an invalid byte counting as one.
+  fn count str text -> uint as
+    0 @uint 0 @uint during dup text.len < go
+      let uint n uint i in n 1 + i text i decode let uint32 code uint length in length end + end
+    end _
+  end
+
+  // Whether `text` is valid UTF-8.
+  fn valid str text -> bool as
+    0 @uint during dup text.len < go
+      let uint i in
+        text i decode let uint32 code uint length in
+          // A U+FFFD of the text takes 3 bytes: on one byte, it says that the byte is invalid.
+          if code REPLACEMENT @uint32 = length 1 @uint = & go false ret end
+          i length +
+        end
+      end
+    end _
+    true
+  end
+end
+end
+end

@@ -1,0 +1,21 @@
+addin "std/io"
+addin "std/str"
+use std
+
+fn main -> int as
+  // The sum of the numbers between the commas; one that does not parse counts as 0.
+  0 @int64 "12, -5, 1_000, x" "," str::split let str::Split fields in
+    true during go
+      addrof fields :next let int64 sum option::Option[str] field in
+        if field.present go sum 0 @int64 field.value 10 @uint str::parse_int :or + else sum end
+        field.present
+      end
+    end
+  end
+  :println
+  "key=value" "=" str::find let option::Option[uint] place in
+    "key=value" place.value 1 + 9 @uint str::slice :println
+  end
+  "naïve" str::utf8::count :println
+  0
+end

@@ -154,6 +154,18 @@ fn void divisions_of_64_bits_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("divide", target, "-O2");
 }
 
+fn void strings_of_the_library_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("text", target, "-O2");
+}
+
+fn void slices_check_their_bounds() @test
+{
+	Outcome outcome = build_and_run("text_slice");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::str::slice: the bounds are out of the string\n");
+}
+
 fn void formats_refuse_an_unknown_base() @test
 {
 	Outcome outcome = build_and_run("formats_base");

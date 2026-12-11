@@ -1,0 +1,60 @@
+// Parts of a string: `slice`, `trim`, `trim_start`, `trim_end`, and the parts between separators with `split`
+// and `lines`.
+addin "std/str/search"
+
+namespace std
+namespace str
+  // The bytes from `first` to `last`, `last` excluded; bounds out of the string stop the program.
+  fn slice str text uint first uint last -> str as
+    if first last > last text.len > | go "std::str::slice" "the bounds are out of the string" option::fail end
+    last first - text.data first +
+  end
+
+  // A space, `\t`, `\n`, `\v`, `\f` or `\r`.
+  private fn blank uint8 byte -> bool as byte 32 @uint8 = byte 9 @uint8 >= byte 13 @uint8 <= & | end
+
+  fn trim_start str text -> str as
+    0 @uint during dup let uint i in if i text.len < go text.data i + ,8 blank else false end end go 1 + end
+    let uint i in text.len i - text.data i + end
+  end
+
+  fn trim_end str text -> str as
+    text.len during dup let uint i in if i 0 @uint > go text.data i + 1 - ,8 blank else false end end go 1 - end
+    text.data
+  end
+
+  fn trim str text -> str as text trim_start trim_end end
+
+  // The parts of a string between its separators: `:next` gives them one after the other, then `none`.
+  struct Split str rest str separator bool done bool lines end
+
+  // The parts between the `separator`s: `a,,b` gives `a`, an empty part and `b`. An empty `separator` gives the whole
+  // text.
+  fn split str text str separator -> Split as text separator false false end
+
+  // The lines: the parts between the `\n`s, without a `\r` at their end, and without an empty part after the last `\n`.
+  fn lines str text -> Split as text "\n" false true end
+
+  fn Split:next ptr Split self -> option::Option[str] as
+    if self.done go option::none[str] ret end
+    self.rest let str rest in
+      if self.separator.len 0 @uint = go option::none[uint] else rest self.separator find end
+      let option::Option[uint] found in
+        if found.present go
+          rest 0 @uint found.value slice
+          rest found.value self.separator.len + rest.len slice self .Split.rest
+          if self.lines self.rest.len 0 @uint = & go true self .Split.done end
+        else
+          true self .Split.done
+          if self.lines rest.len 0 @uint = & go option::none[str] ret end
+          rest
+        end
+      end
+    end
+    if self.lines go
+      let str part in if part "\r" ends_with go part 0 @uint part.len 1 - slice else part end end
+    end
+    option::some[str]
+  end
+end
+end
