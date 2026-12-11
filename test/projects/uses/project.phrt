@@ -1,6 +1,6 @@
 // A project that uses the library of another one, which has its own dependency.
 project "uses" as addin "../../programs/lib" link_arg "--as-needed" end
 
-dependency shapes as path "../shapes" end
+dependency shapes as path "../shapes" version "~0.3" end
 
 executable uses as main "src/main.thrt" end

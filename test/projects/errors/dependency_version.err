@@ -1,0 +1,6 @@
+[ERROR E1104] $ROOT/project.phrt:1:34 => the project of the dependency `a` has the version `1.4.2`, `^2.0` is asked
+    1 | dependency a as path "a" version "^2.0" end
+      |                                  ^~~~~~
+[HELP] use a version of the dependency that `^2.0` accepts, or change the requirement
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

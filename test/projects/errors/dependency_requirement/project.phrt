@@ -1,0 +1,2 @@
+dependency a as path "a" version "1.x" end
+executable app as main "m.thrt" end

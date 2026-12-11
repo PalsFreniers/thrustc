@@ -1,0 +1,1 @@
+static_library a as main "a.thrt" end

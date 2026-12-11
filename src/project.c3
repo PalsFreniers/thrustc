@@ -33,6 +33,7 @@ struct DependencyBlock
 	Token* git;
 	Token* kind;      // `tag`, `branch` or `commit`; none for the default branch.
 	Token* revision;
+	Token* version;   // The versions of its project that are accepted, such as `^1.2`.
 }
 
 struct Dependency
@@ -51,6 +52,7 @@ struct Package
 	String[]         search_paths;  // Its `addin` directories, the directory of its root file, the standard library.
 	List{Dependency} dependencies;  // Its own only: those of a dependency are not seen by the project.
 	List{Token*}     links;         // The `link_arg` of the library of a dependency.
+	String           version;       // The `version` of its project.
 }
 
 struct Project
@@ -211,6 +213,10 @@ fn void Project.dependency(&self, Parser* parser, Token* keyword)
 				if (block.kind) project_error(word, PROJECT_SETTING, string::tformat("the dependency `%s` already has a `%s`", name.text, block.kind.text), "give one of `tag`, `branch` and `commit`, or none for the default branch");
 				block.kind = word;
 				block.revision = project_value(parser, word, STR, string::tformat("a string, the %s to check out", word.text));
+			case "version":
+				block.version = project_value(parser, word, STR, "a string, the versions of the project that are accepted, such as \"^1.2\"");
+				int[3] lower, upper;
+				if (!version_range(block.version.str, &lower, &upper)) project_error(block.version, PROJECT_SETTING, string::tformat("`%s` is not a version requirement", block.version.str), "write `1.2` or `^1.2` for the compatible versions, `~1.2` for 1.2.*, `=1.2.3` for one version, `>=1.2` for any later one");
 			default:
 				report(word, PROJECT_SETTING, "`%s` is not a setting of a dependency", word.text);
 				help("a dependency is found with `path \"<directory>\"`, the directory of its project, or with `git \"<url>\"` and one of `tag`, `branch` and `commit`");
@@ -640,6 +646,12 @@ fn bool Locked.matches(&self, DependencyBlock* block)
  The dependencies of a project and of its dependencies, each read once; the git ones are cloned in
  `build/deps` of the project, at the commits of its `lock.phrt`.
 *>
+struct Source
+{
+	Token* place;
+	String directory;
+}
+
 struct Resolver
 {
 	Options*                          options;
@@ -648,6 +660,7 @@ struct Resolver
 	List{String}                      loading;
 	HashMap{String, Package*}         known;
 	HashMap{String, DependencyBlock*} fetched;
+	HashMap{String, Source}           sources;  // The directory of each dependency name in the graph.
 	HashMap{String, Locked}           locked;
 	List{Locked}                      lock;
 	String                            update;  // The dependency `thrust update` re-resolves, `*` for all.
@@ -663,6 +676,7 @@ fn Package* Project.package(&self, Options* options, String[] library, String up
 	Resolver resolver = { .options = options, .library = library, .root = canonical_path(self.root), .update = update, .offline = offline };
 	resolver.loading.tinit();
 	resolver.known.tinit();
+	resolver.sources.tinit();
 	resolver.fetched.tinit();
 	resolver.lock.tinit();
 	resolver.loading.push(resolver.root);
@@ -732,6 +746,20 @@ fn void Project.add_dependencies(&self, Package* package, Resolver* resolver)
 	{
 		String directory = block.git ? resolver.fetch(block) : canonical_path(self.path(block.path.str));
 		if (!directory.len) continue;
+		if (try first = resolver.sources.get(block.name.text))
+		{
+			if (first.directory != directory)
+			{
+				report(block.path ?: block.git, PROJECT_DEPENDENCY, "the dependency `%s` comes from two sources", block.name.text);
+				note(first.place.loc, "declared here with another one");
+				help("the dependencies named `%s` in the project and in its dependencies must be the same project: give them one source, or other names", block.name.text);
+				abort_compilation();
+			}
+		}
+		else
+		{
+			resolver.sources.set(block.name.text, { block.path ?: block.git, directory });
+		}
 		if (resolver.loading.contains(directory))
 		{
 			report(block.name, PROJECT_DEPENDENCY, "the dependency `%s` depends on the project that uses it", block.name.text);
@@ -744,6 +772,7 @@ fn void Project.add_dependencies(&self, Package* package, Resolver* resolver)
 			found = load_dependency(block, directory, resolver);
 			resolver.known.set(directory, found);
 		}
+		if (block.version) check_version(block, found.version);
 		package.dependencies.push({ block.name.text, found });
 	}
 }
@@ -845,7 +874,7 @@ fn Package* load_dependency(DependencyBlock* block, String directory, Resolver* 
 		abort_compilation();
 	}
 	Build* build = project.find(libraries[0]);
-	Package* package = mem::tnew(Package, { .is_dependency = true, .root = project.main(build) });
+	Package* package = mem::tnew(Package, { .is_dependency = true, .root = project.main(build), .version = project.version });
 	List{String} paths;
 	paths.tinit();
 	foreach (part : (Build*[2]){ &project.common, build }) foreach (include : part.includes) paths.push(project.path(include));
@@ -920,4 +949,97 @@ fn void check_links(Token*[] links)
 			abort_compilation();
 		}
 	}
+}
+
+<*
+ The numbers of a version such as `1.2.3`, padded with zeros: how many are given, or 0 when it is not one.
+*>
+fn int version_parts(String text, int[3]* parts)
+{
+	// shortcut: a pre-release or build suffix (`-beta`, `+git`) is not a version here; read them if projects use them.
+	String[] words = text.tsplit(".");
+	if (words.len > 3) return 0;
+	*parts = {};
+	foreach (i, word : words)
+	{
+		if (!word.len || word.len > 9) return 0;
+		foreach (c : word) if (!c.is_digit()) return 0;
+		(*parts)[i] = word.to_int()!!;
+	}
+	return (int)words.len;
+}
+
+<*
+ The versions that `text` accepts, from `lower` included to `upper` excluded (all zeros for no bound), as cargo
+ reads `>=1.2`, `=1.2.3`, `^1.2`, `~1.2`, and `1.2` for `^1.2`. False when it is not a requirement.
+*>
+fn bool version_range(String text, int[3]* lower, int[3]* upper)
+{
+	String op = "^";
+	foreach (prefix : (String[4]){ ">=", "=", "^", "~" })
+	{
+		if (text.starts_with(prefix))
+		{
+			op = prefix;
+			text = text[prefix.len..];
+			break;
+		}
+	}
+	int count = version_parts(text, lower);
+	if (!count) return false;
+	*upper = {};
+	if (op == ">=") return true;
+	// The number raised for the bound: the first non-zero one for `^`, the minor for `~`, the last given for `=`.
+	int bump = count - 1;
+	if (op == "~") bump = count > 1 ? 1 : 0;
+	if (op == "^")
+	{
+		for (int i = 0; i < count; i++)
+		{
+			if ((*lower)[i])
+			{
+				bump = i;
+				break;
+			}
+		}
+	}
+	*upper = *lower;
+	(*upper)[bump]++;
+	for (int i = bump + 1; i < 3; i++) (*upper)[i] = 0;
+	return true;
+}
+
+fn int compare_versions(int[3] a, int[3] b)
+{
+	for (int i = 0; i < 3; i++) if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
+	return 0;
+}
+
+<*
+ Whether `version` is one that `requirement` accepts.
+*>
+fn bool version_matches(String requirement, String version)
+{
+	int[3] lower, upper, parts;
+	if (!version_range(requirement, &lower, &upper) || !version_parts(version, &parts)) return false;
+	return compare_versions(parts, lower) >= 0 && (compare_versions(upper, {}) == 0 || compare_versions(parts, upper) < 0);
+}
+
+<*
+ The error when the project of a dependency has no version that its `version` accepts.
+*>
+fn void check_version(DependencyBlock* block, String version)
+{
+	if (version_matches(block.version.str, version)) return;
+	if (!version.len)
+	{
+		report(block.version, PROJECT_DEPENDENCY, "the project of the dependency `%s` has no version, `%s` is asked", block.name.text, block.version.str);
+		help("give it one with `version \"<version>\"` in its `project` block, or remove the requirement");
+	}
+	else
+	{
+		report(block.version, PROJECT_DEPENDENCY, "the project of the dependency `%s` has the version `%s`, `%s` is asked", block.name.text, version, block.version.str);
+		help("use a version of the dependency that `%s` accepts, or change the requirement", block.version.str);
+	}
+	abort_compilation();
 }

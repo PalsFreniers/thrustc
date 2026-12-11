@@ -1,3 +1,5 @@
+project "shapes" as version "0.3.1" end
+
 dependency math as path "../math" end
 
 static_library shapes as

@@ -64,6 +64,8 @@ dependency shapes as path "../shapes" end
 
 makes the library of another project reachable: the project in `../shapes` has one `static_library` or `shared_library`, and `addin "shapes/circle"` reads `circle.thrt` in the directory of its root file. `addin "shapes"` alone reads its root file. The files of `shapes` are compiled with the program, with the `addin` directories of its library, and the `link_arg` of its library are given to the linker, once each; the other settings are those of the project that builds. Two versions of one library cannot be linked: `-l:libssl.so.1.1` and `-l:libssl.so.3`, or `-lfoo` with other `-L`.
 
+A dependency can ask for versions of its project, `dependency shapes as path "../shapes" version "^1.2" end`, read as cargo does: `1.2` or `^1.2` takes the compatible versions, from 1.2.0 to before 2.0.0 (from 0.2.0 to before 0.3.0 for `^0.2`), `~1.2` the versions 1.2.*, `=1.2.3` that one only, and `>=1.2` any later one. The build stops when the `version` of the project of the dependency is not one of them, or when it has none.
+
 Each project sees its own dependencies only: when `shapes` depends on `math`, the files of `shapes` reach `math`, but the project must declare `math` too to use it.
 
 ### Git dependencies
@@ -74,7 +76,7 @@ dependency json as git "https://example.com/json.git" tag "v1.0" end
 
 takes the project from a git repository, at a `tag`, a `branch` or a `commit`; without one, at its default branch. The first build clones it into `build/deps/json`, with the `git` command, and writes its commit to `lock.phrt`, next to `project.phrt`: keep this file with the project. The builds after it take that commit, without the network, even when the branch has moved on. `thrust update` takes the commits of the tags and branches again, and `thrust update json` only that of `json`. `thrust fetch` clones them without building, for the editor, which does not use the network.
 
-When `project.phrt` changes the url or the revision of a dependency, the next build takes it again, and only it. The git dependencies of the dependencies are cloned into `build/deps` of the project too, with their commits in its `lock.phrt`: two of them with one name must come from the same url, at the same revision. `thrust clean` removes the clones with the rest of `build`: the next build clones them again at the commits of `lock.phrt`.
+When `project.phrt` changes the url or the revision of a dependency, the next build takes it again, and only it. The git dependencies of the dependencies are cloned into `build/deps` of the project too, with their commits in its `lock.phrt`: two of them with one name must come from the same url, at the same revision. Two dependencies with one name, in the project and in its dependencies, must be the same project. `thrust clean` removes the clones with the rest of `build`: the next build clones them again at the commits of `lock.phrt`.
 
 ## Commands
 

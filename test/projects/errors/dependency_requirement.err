@@ -1,0 +1,6 @@
+[ERROR E1102] $ROOT/project.phrt:1:34 => `1.x` is not a version requirement
+    1 | dependency a as path "a" version "1.x" end
+      |                                  ^~~~~
+[HELP] write `1.2` or `^1.2` for the compatible versions, `~1.2` for 1.2.*, `=1.2.3` for one version, `>=1.2` for any later one
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1102`.

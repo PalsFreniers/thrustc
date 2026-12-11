@@ -1,0 +1,7 @@
+[ERROR E1104] $ROOT/b/project.phrt:1:22 => the dependency `a` comes from two sources
+    1 | dependency a as path "../c/a" end
+      |                      ^~~~~~~~
+[NOTE] $ROOT/project.phrt:1:22 => declared here with another one
+[HELP] the dependencies named `a` in the project and in its dependencies must be the same project: give them one source, or other names
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

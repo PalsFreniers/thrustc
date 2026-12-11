@@ -1,0 +1,2 @@
+dependency a as path "../c/a" end
+static_library b as main "b.thrt" end

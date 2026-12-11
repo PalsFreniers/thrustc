@@ -869,7 +869,7 @@ fn void Parser.complete_include(&self, Token* name)
 	}
 }
 
-const String[] DEPENDENCY_SETTINGS = { "path", "git", "tag", "branch", "commit" };
+const String[] DEPENDENCY_SETTINGS = { "path", "git", "tag", "branch", "commit", "version" };
 
 <*
  The completions in `project.phrt`: the blocks outside of one, the settings inside.

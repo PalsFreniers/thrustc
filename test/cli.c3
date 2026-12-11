@@ -306,3 +306,11 @@ fn void git_dependencies_over_the_network() @test
 		}
 	}
 }
+
+fn void version_requirements_read_as_cargo() @test
+{
+	String[2][*] accepted = { { "1.2", "1.9.0" }, { "^1.2.3", "1.2.3" }, { "^0.2", "0.2.7" }, { "^0.0.3", "0.0.3" }, { "~1.2", "1.2.9" }, { "=1.2.3", "1.2.3" }, { "=1.2", "1.2.5" }, { ">=1.2", "7.0.0" }, { "1", "1.5" } };
+	String[2][*] refused = { { "1.2", "2.0.0" }, { "1.2", "1.1.9" }, { "^0.2", "0.3.0" }, { "^0.0.3", "0.0.4" }, { "~1.2", "1.3.0" }, { "=1.2.3", "1.2.4" }, { ">=1.2", "1.1" }, { "1.2", "" }, { "1.2", "1.2.0-beta" }, { "1.x", "1.0.0" }, { "", "1.0.0" }, { "1.2.3.4", "1.2.3" } };
+	foreach (pair : accepted) test::@check(version_matches(pair[0], pair[1]), "`%s` refuses %s", pair[0], pair[1]);
+	foreach (pair : refused) test::@check(!version_matches(pair[0], pair[1]), "`%s` accepts %s", pair[0], pair[1]);
+}
