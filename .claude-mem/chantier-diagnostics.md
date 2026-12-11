@@ -19,12 +19,12 @@ Première étape : améliorer les diagnostics. Décisions de l'utilisateur (2026
 
 ## Étapes (chacune validée par l'utilisateur, tests au vert, un commit)
 1. Diagnostics en données + nouveau format + extrait + couleurs + bilan  ← fait, commité
-   (die() reste `[ERROR] message` sans bilan : à revoir à l’étape 3, ex. missing_main)
+   (die() reste `[ERROR] message` sans bilan pour les erreurs de la CLI ; main absent = E0901 : réglé)
 2. Reprise sur plusieurs erreurs + --error-limit + tri par position  ← fait, commité
    Décisions : limite atteinte → `[NOTE] too many errors, stopping now (use --error-limit to raise the limit of N)`
    sans position, non compté ; `--error-limit 0` = pas de limite ; ~5 nouveaux tests multi-erreurs ;
    montrer à l'utilisateur les .err qui gagnent une erreur après le bless.
-3. Texte des messages + aide au développeur « à la Rust »  ← en cours
+3. Texte des messages + aide au développeur « à la Rust »  ← fait (toutes les catégories ont leur page)
    « Style Rust » = le CONTENU (conseils pour corriger, suggestions, codes, --explain), PAS le rendu graphique :
    on garde `[ERROR] file:line:col => message` + extrait (rendu B).
    Validé par l'utilisateur : G1 positions (main absent, signature coupée), G2 piles/notes (`nothing`,
@@ -50,7 +50,7 @@ Première étape : améliorer les diagnostics. Décisions de l'utilisateur (2026
    Plan : 3a = G1–G5 + [HELP] + bilan rustc (fait, commité) ; 3b = codes + --explain + pages doc + lot E01 (fait, commité) ; 3c… = les autres catégories.
    Suggestions : distance de Damerau (une interversion = 1), au plus 2, moins pour les mots courts, jamais autant que de lettres.
 Puis : --lsp.
-- Doc du format des erreurs (format, couleurs, NO_COLOR, bilan, --error-limit) : à faire en en+fr dans cli.md À LA FIN du chantier.
+- Doc du format des erreurs (format, couleurs, NO_COLOR, bilan, --error-limit) : faite (cli.md, section Errors and warnings).
 
 ## Comment marche la reprise (étape 2)
 - `recovery` (JmpBuf*, diag.c3) : `abort_compilation()` y fait un longjmp, ou exit s'il est null.
@@ -149,3 +149,10 @@ Puis : --lsp.
 - À TESTER PLUS TARD (demandé 2026-12-10, validation P5) : dépendance passant de `commit "x"` à rien (garde l ancien commit), url avec `"` dans project.lock (pas d échappement), dépôts https/ssh (seul file:// testé). Aussi P4 : `link` d une dépendance non transmis.
 - P6 décisions (2026-12-10) : `test "nom" … end` (nouveau mot), seulement dans les fichiers de `tests/` du projet compilés par `thrust test`, erreur ailleurs. Les fichiers de tests/ voient les dossiers des cibles (dossiers des fichiers racines + `include` de toutes les cibles) + les dépendances ; le `main` d un exécutable n est pas l entrée en test. `assert "message" <code qui laisse un bool> end` (bloc comme static_assert, message obligatoire), erreur hors d un bloc `test` (la lib standard aura ses fonctions d assertion plus tard). Échec : `fichier:ligne: assertion failed: <message>` sur stderr, code 102. Un processus par test ; `thrust test [filtre]` ; une ligne par test (`... ok` / `FAILED` + sa sortie), puis `N passed, M failed`, sortie 1 si échec ; `-s` = échecs + résumé seulement.
 - P8 syntaxe des projets (demandé 2026-12-10) : fichier `project.phrt`, verrou `lock.phrt`. Tous les blocs avec `as … end` (`executable demo as main "src/main.thrt" end`, `project "demo" as … end`, `dependency x as path "…" end`, `locked x as … end`). `include` → `addin "dir"`, `link` → `link_arg`. `define NOM <tokens> end` = vraie macro injectée dans le programme compilé (ex. `define SHOUT "loud" puts end`), vide = seulement pour #ifdef. `dependency` garde son nom.
+
+## Reste à faire avant la lib standard (décisions 2026-12-11)
+- R4 (en premier) : test/libRepo = petit projet bibliothèque thrust avec son propre git (commit + tag v1), ignoré par le dépôt du compilateur ; l utilisateur le pousse sur GitHub ; puis test réseau optionnel (THRUST_NETWORK=1) en https ET ssh avec ses urls.
+- R1 : passer de `commit "x"` à aucune révision RE-RÉSOUT (le verrou note la révision demandée) ; échapper les `"`/`\` des urls dans lock.phrt.
+- R2 : les `link_arg` de la lib d une dépendance (et des siennes) sont transmis au projet qui compile ; doublons supprimés ; erreur si la même lib C est demandée en versions différentes (`-l:libssl.so.1` / `.so.3`, chemins explicites, ou `-lfoo` avec des `-L` différents), avec les deux dépendances en cause.
+- R3 : deux dépendances par chemin de même nom mais de dossiers différents = E1104 ; `version "<exigence>"` dans un bloc dependency, opérateurs `>=1.2`, `=1.2.3`, `^1.2`, `~1.2`, "1.2" seul = ^1.2 (semver, 0.x à la cargo) ; erreur si le projet de la dépendance n a pas de version ou une version qui ne convient pas.
+- R5 : objet `Compilation` (diagnostics, textes des sources, limite d erreurs, point de reprise) créé et libéré à chaque compilation, atteint par un pointeur courant (les appels de fail/report ne changent pas) ; remplace le `shortcut:` de diag.c3.

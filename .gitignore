@@ -9,3 +9,4 @@ test/errors/*
 !test/errors/*.err
 !test/errors/*.out*
 !test/errors/*/
+test/libRepo/

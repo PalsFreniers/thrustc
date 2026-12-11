@@ -615,7 +615,7 @@ struct Locked
 {
 	String name;
 	String url;
-	String kind;     // `tag` or `branch`, or empty for a commit and the default branch.
+	String kind;     // `tag`, `branch` or `commit` (written `revision`), empty for the default branch.
 	String revision;
 	String commit;
 }
@@ -623,7 +623,7 @@ struct Locked
 fn bool Locked.matches(&self, DependencyBlock* block)
 {
 	if (self.url != block.git.str) return false;
-	if (!block.kind || block.kind.text == "commit") return !self.kind.len && (!block.kind || self.commit.starts_with(block.revision.str));
+	if (!block.kind) return !self.kind.len;
 	return self.kind == block.kind.text && self.revision == block.revision.str;
 }
 
@@ -666,17 +666,22 @@ fn Package* Project.package(&self, Options* options, String[] library, String up
 	DString text;
 	text.tinit();
 	text.append("// Written by thrust: the commits of the git dependencies. Keep it with the project, `thrust update` changes it.\n");
-	// shortcut: urls are written without escapes, a `"` in one breaks the file; escape them if that happens.
 	foreach (&entry : resolver.lock)
 	{
-		text.appendf("\nlocked %s as\n  git \"%s\"\n", entry.name, entry.url);
-		if (entry.kind.len) text.appendf("  %s \"%s\"\n", entry.kind, entry.revision);
+		text.appendf("\nlocked %s as\n  git %s\n", entry.name, quoted(entry.url));
+		// The commit that was asked is written `revision`: `commit` is the one checked out.
+		if (entry.kind.len) text.appendf("  %s %s\n", entry.kind == "commit" ? "revision" : entry.kind, quoted(entry.revision));
 		text.appendf("  commit \"%s\"\nend\n", entry.commit);
 	}
 	String old = (String)file::load_temp(lock) ?? "";
 	if ((resolver.lock.len() || old.len) && old != text.str_view()) file::save(lock, (char[])text.str_view())!!;
 	return package;
 }
+
+<*
+ `text` as a string of the language, with its `"` and `\` escaped.
+*>
+fn String quoted(String text) => string::tformat("\"%s\"", text.treplace("\\", "\\\\").treplace("\"", "\\\""));
 
 fn HashMap{String, Locked} read_lock(String file, Options* options)
 {
@@ -697,6 +702,9 @@ fn HashMap{String, Locked} read_lock(String file, Options* options)
 			{
 				case "git":    entry.url = value;
 				case "commit": entry.commit = value;
+				case "revision":
+					entry.kind = "commit";
+					entry.revision = value;
 				case "tag":
 				case "branch":
 					entry.kind = word.text;
@@ -772,7 +780,7 @@ fn String Resolver.fetch(&self, DependencyBlock* block)
 		commit = self.clone(block, directory, revision, false);
 	}
 	Locked entry = { .name = name, .url = block.git.str, .commit = commit };
-	if (block.kind && block.kind.text != "commit")
+	if (block.kind)
 	{
 		entry.kind = block.kind.text;
 		entry.revision = block.revision.str;

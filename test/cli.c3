@@ -21,13 +21,17 @@ fn void command_child() @init
 	os::exit(command_line(args.array_view()));
 }
 
-fn Run thrust(String[] args, String directory = "")
+fn Run thrust(String[] args, String directory = "", String[] extra = {})
 {
 	DString line;
 	line.tinit();
 	foreach (i, arg : args) line.appendf(i ? "\n%s" : "%s", arg);
 	// The environment is replaced: `c3c` is found through PATH.
-	return execute({ SELF }, { string::tformat("%s=%s", COMMAND_VARIABLE, line.str_view()), string::tformat("PATH=%s", env::tget_var("PATH") ?? ""), string::tformat("%s=%s", DIRECTORY_VARIABLE, directory.len ? directory : ".") });
+	List{String} environment;
+	environment.tinit();
+	environment.push_all({ string::tformat("%s=%s", COMMAND_VARIABLE, line.str_view()), string::tformat("PATH=%s", env::tget_var("PATH") ?? ""), string::tformat("%s=%s", DIRECTORY_VARIABLE, directory.len ? directory : ".") });
+	environment.push_all(extra);
+	return execute({ SELF }, environment.array_view());
 }
 
 fn void run_compiles_and_runs_with_the_arguments() @test
@@ -194,6 +198,22 @@ fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
 	test::@check(thrust({ "update", "-s", "nope" }, app).err.contains("the project has no git dependency `nope`"), "update nope");
 	test::eq(thrust({ "update", "-s", "math" }, app).code, 0);
 	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
+	// A commit, then no revision again: the default branch is taken again, without `update`.
+	String first = execute({ "git", "-C", math, "rev-parse", "--short=8", "v1" }).out.trim();
+	file::save(project, (char[])string::tformat("%sdependency math as git \"%s\" commit \"%s\" end\n", header, url, first))!!;
+	test::eq(thrust({ "run", "-s" }, app).out, "3\n");
+	test::@check(read_text(lock).contains(string::tformat("  revision \"%s\"\n  commit \"", first)), "%s", read_text(lock));
+	file::save(project, (char[])string::tformat("%sdependency math as git \"%s\" end\n", header, url))!!;
+	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
+	// The strings of the lock are escaped: an url with a `"` is read back.
+	String quote = string::tformat("%s/ma\"th", root);
+	test::eq(execute({ "cp", "-r", math, quote }).code, 0);
+	file::save(project, (char[])string::tformat("%sdependency math as git \"file://%s/ma\\\"th\" end\n", header, root))!!;
+	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
+	test::@check(read_text(lock).contains("ma\\\"th\""), "%s", read_text(lock));
+	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
+	file::save(project, (char[])string::tformat("%sdependency math as git \"%s\" end\n", header, url))!!;
+	test::eq(thrust({ "run", "-s" }, app).out, "5\n");
 	// After `clean`, the clone comes back at the commit of the lock: `fetch` clones without building.
 	String locked = read_text(lock);
 	test::eq(thrust({ "clean", "-s" }, app).code, 0);
@@ -246,4 +266,39 @@ fn void projects_run_their_tests() @test
 	test::eq(passing.out, "1 passed, 0 failed\n");
 	test::eq(thrust({ "clean", "-s" }, root).code, 0);
 	test::@check(thrust({ "test" }, string::tformat("%s/uses", PROJECTS)).err.contains("the project has no `tests` directory"), "no tests");
+}
+
+const String NETWORK_REPOSITORY = "github.com/PalsFreniers/thrustlibrepotest.git";
+
+<*
+ The copy of `test/libRepo` on GitHub, cloned over https, http, ssh and, when it is here, from the disk. Only
+ with THRUST_NETWORK set: it needs the network, and for ssh a key that GitHub knows.
+*>
+fn void git_dependencies_over_the_network() @test
+{
+	if (catch env::tget_var("THRUST_NETWORK")) return;
+	if (catch find_in_path("git")) return;
+	String root = (String)path::tnew(fresh_directory(string::tformat("%s/network", build_dir())))!!.absolute(tmem)!!;
+	List{String} urls;
+	urls.tinit();
+	urls.push_all({ string::tformat("https://%s", NETWORK_REPOSITORY), string::tformat("http://%s", NETWORK_REPOSITORY), "git@github.com:PalsFreniers/thrustlibrepotest.git", "ssh://git@github.com/PalsFreniers/thrustlibrepotest.git" });
+	if (file::is_dir("test/libRepo/.git")) urls.push(string::tformat("file://%s/test/libRepo", (String)path::tcwd()!!));
+	// ssh finds the key of the user through them.
+	List{String} extra;
+	extra.tinit();
+	foreach (String name : { "HOME", "SSH_AUTH_SOCK" }) if (try value = env::tget_var(name)) extra.push(string::tformat("%s=%s", name, value));
+	foreach (i, url : urls)
+	{
+		String app = string::tformat("%s/app%d", root, i);
+		path::mkdir(string::tformat("%s/src", app), true)!!;
+		file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"librepo\"\nfn main -> int as librepo::answer dump 21 librepo::twice dump 0 end\n")!!;
+		String header = string::tformat("project \"app\" as addin \"%s/test/programs/lib\" end\nexecutable app as main \"src/main.thrt\" end\n", (String)path::tcwd()!!);
+		// The first commit, then the default branch.
+		foreach (revision : (String[2]){ " commit \"4d362047\"", "" })
+		{
+			file::save(string::tformat("%s/project.phrt", app), (char[])string::tformat("%sdependency librepo as git \"%s\"%s end\n", header, url, revision))!!;
+			Run run = thrust({ "run", "-s" }, app, extra.array_view());
+			test::@check(run.out == "42\n42\n", "%s%s:\n%s%s", url, revision, run.out, run.err);
+		}
+	}
 }
