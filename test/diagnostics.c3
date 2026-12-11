@@ -246,3 +246,4 @@ fn void try_and_unwrap_belong_to_functions() @test => expect_diagnostic("option_
 fn void method_declarations_are_checked() @test => expect_diagnostic("method_declarations");
 fn void private_methods_stay_in_their_namespace() @test => expect_diagnostic("method_private");
 fn void unknown_methods_of_generic_types() @test => expect_diagnostic("method_generic_unknown");
+fn void pragmas_of_the_start_and_the_exit() @test => expect_diagnostic("hooks");

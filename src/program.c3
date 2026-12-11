@@ -127,6 +127,16 @@ struct Op
 	String    space;     // The namespace of a method call, for the private methods.
 }
 
+<*
+ A function of `#pragma atinit` or `#pragma atexit`, with its priority.
+*>
+struct Hook
+{
+	Function* function;
+	long      priority;
+	Token*    token;    // Its name in the pragma.
+}
+
 struct Program
 {
 	List{Op}        ops;
@@ -141,6 +151,9 @@ struct Program
 	String          path;
 	List{String}    link_args;
 	List{Function*} tests;
+	List{Hook}      inits;
+	List{Hook}      exits;
+	Function*       fini;   // `thrust::fini`, which the compiler defines.
 }
 
 fn Function* Program.find(&self, String name)

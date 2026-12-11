@@ -203,8 +203,8 @@ fn void pointer_arithmetic_and_casts() @test
 
 fn void linux_executables_are_freestanding() @test
 {
-	String ir = ir_of("fn init as end fn main -> int as 0 end");
-	foreach (String text : { "module asm \".globl _start", "define void @thrust.start(ptr %sp)", "call void @init()", "call i64 @thrust.main()", "@thrust.argc = global i64 0", "syscall" })
+	String ir = ir_of("fn main -> int as 0 end");
+	foreach (String text : { "module asm \".globl _start", "define void @thrust.start(ptr %sp)", "call void @thrust.init()", "call i64 @thrust.main()", "call void @thrust.fini()", "@thrust.argc = global i64 0", "syscall" })
 	{
 		test::@check(ir.contains(text), "%s", text);
 	}
@@ -406,4 +406,28 @@ fn void conditional_code_changes_the_generated_ir() @test
 	test::@check(x64.contains("store i64 64") || x64.contains("ret i64 64"), "64-bit branch");
 	String x86 = ir_of("fn main -> int as\n#if BITS 64 =\n64\n#else\n32\n#end\nend", find_target("linux-x86"));
 	test::@check(x86.contains("ret i32 32"), "32-bit branch");
+}
+
+fn void pragmas_fill_the_tables_of_the_start_and_the_exit() @test
+{
+	String source = "fn a as end fn b as end\n#pragma atinit a\n#pragma atexit b 7\nfn main -> int as 0 end";
+	String ir = ir_of(source);
+	foreach (String text : { "@llvm.global_ctors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 65535, ptr @a, ptr null }]",
+		"@llvm.global_dtors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 7, ptr @thrust.exit.0, ptr null }]",
+		"call void @b()", "@__fini_array_end", "@__init_array_start" })
+	{
+		test::@check(ir.contains(text), "%s", text);
+	}
+	// A library sees the table of the whole program: its `thrust::fini` calls its own functions.
+	String library = ir_of("fn b as end fn c as end\n#pragma atexit b 7\n#pragma atexit c\nfn f as thrust::fini end", find_target("linux-x64"), true);
+	test::@check(library.contains("define internal void @thrust.fini() {\nentry:\n  call void @thrust.exit.1()\n  call void @thrust.exit.0()\n"), "direct calls");
+	test::@check(!library.contains("@__fini_array_end"), "no bounds");
+	test::@check(library.contains("call void @thrust.fini()"), "call");
+}
+
+fn void exit_order_follows_the_priorities() @test
+{
+	Hook[*] hooks = { { null, 65535, null }, { null, 200, null }, { null, 65535, null }, { null, 300, null } };
+	sz[] order = exit_order(&hooks);
+	test::@check(order.len == 4 && order[0] == 2 && order[1] == 0 && order[2] == 3 && order[3] == 1, "order");
 }

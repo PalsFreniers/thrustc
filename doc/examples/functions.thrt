@@ -6,6 +6,7 @@ fn divmod int a int b -> int int as
 end
 
 fn init as "init runs before main\n" puts end
+#pragma atinit init
 
 fn main -> int as
   17 5 divmod print print

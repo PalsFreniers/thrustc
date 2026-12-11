@@ -48,5 +48,18 @@ Un pragma s'applique à la déclaration qui le suit.
 | `#pragma entry <nom>` | Choisit la fonction d'entrée, sauf si `-e` est donné. |
 | `#pragma expansion_limit N` | Change la limite d'expansions pour le fichier courant. |
 | `#pragma multiple` | Permet d'inclure le fichier courant plusieurs fois. |
+| `#pragma atinit <nom> [priorité]`, `#pragma atexit …` | Exécute une fonction au démarrage ou à la sortie, où qu'il soit écrit, voir plus bas. |
 
 @example pragmas
+
+## Démarrage et sortie
+
+`#pragma atinit <fonction> [priorité]` exécute une fonction avant la fonction d'entrée, et `#pragma atexit <fonction> [priorité]` en exécute une quand le programme se termine : quand la fonction d'entrée rend la main, ou quand le programme appelle `thrust::fini`.
+
+@example atexit
+
+- Le pragma peut être n'importe où, même avant la fonction. Son nom est trouvé comme le trouverait un appel à cet endroit : une fonction `private` du namespace marche, et une fonction générique prend ses types, comme `flush[int]`.
+- La fonction a la signature `fn <nom> as`, et chaque pragma l'enregistre une fois.
+- La priorité est un nombre ou une constante entière de 0 à 65535, et 65535 sans priorité. Les fonctions d'`atinit` passent de la plus petite priorité à la plus grande, celles d'`atexit` de la plus grande à la plus petite. À priorité égale, `atinit` suit l'ordre des pragmas et `atexit` l'ordre inverse, comme en C avec `__attribute__((constructor))` et `destructor`.
+- Chaque fonction d'`atexit` s'exécute une fois, même quand `thrust::fini` est rappelée, par exemple par l'une d'elles. Un programme qui s'arrête sur une erreur, comme `unwrap` sur un `none` ou un `assert` raté, ne les exécute pas.
+- Les fonctions vont dans les tables `.init_array` et `.fini_array` du programme. Un exécutable Linux les exécute comme la bibliothèque C, avec les constructeurs et les destructeurs des objets C donnés à l'éditeur de liens. Dans une bibliothèque, c'est le programme qui la charge qui les exécute, et `thrust::fini` exécute celles de la bibliothèque.

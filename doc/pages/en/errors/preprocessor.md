@@ -379,6 +379,24 @@ Close the comment:
 fn main -> int as 0 end
 ```
 
+## E0123: invalid priority
+
+The priority of `#pragma atinit` and `#pragma atexit` is a number or an integer constant from 0 to 65535. Without one, it is 65535.
+
+```thrust
+fn close as end
+#pragma atexit close 70000
+fn main -> int as 0 end
+```
+
+Give a priority in the range:
+
+```thrust
+fn close as end
+#pragma atexit close 100
+fn main -> int as 0 end
+```
+
 ## W0101: #warning directive
 
 `#warning "message"` prints that message as a warning, the compilation goes on.

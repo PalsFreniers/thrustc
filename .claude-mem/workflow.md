@@ -2,9 +2,9 @@
 
 Lancer depuis la racine du projet (les tests utilisent des chemins relatifs).
 
-- Compiler : `c3c build` → `build/thrust` (environ 6 s)
-- Tests : `c3c test` (environ 21 s). État au 2026-12-10 : **342/342 passent**.
-- Utiliser : `build/thrust -c -r fichier.thrt`, avec `-I doc/examples/lib` pour les exemples de la doc
+- Compiler : `c3c build` → `build/thrust` (environ 8 s)
+- Tests : `c3c test --test-filter nothing` (environ 11 s) puis `build/testrun` (environ 16 s). État au 2026-12-11 : **418/418 passent**.
+- Utiliser : `build/thrust run fichier.thrt` (ou `compile`, `-c` gardé), avec `-I doc/examples/lib` pour les exemples de la doc
 - Doc : `doc/rundoc.sh`
 - Sources de la stdlib C3 : `~/.local/lib/std/` (c'est là qu'il faut les lire, ne pas chercher ailleurs ;
   il existe aussi un `c3lsp` dans ~/.local/bin)
@@ -15,7 +15,7 @@ Lancer depuis la racine du projet (les tests utilisent des chemins relatifs).
 - `c3c build` ne recompile PAS `build/testrun`. Pour le recompiler : `c3c test --test-filter <nom>`.
 - Ensuite, lancer directement `build/testrun` (environ 10 s), éventuellement avec `--test-filter <sous-chaîne>`.
 - Le lanceur de tests de C3 vérifie les fuites mémoire à chaque test : pas de globales allouées sur le tas
-  (`ONHEAP`). Utiliser la mémoire temporaire et la remettre à zéro à chaque compilation.
+  (`ONHEAP`). Utiliser la mémoire temporaire ; exception : `Compilation` (diag.c3), sur l allocateur libc.
 - `THRUST_BLESS=1 build/testrun` réécrit les `.err` attendus avec la sortie obtenue
   (helper `expect_err` dans support.c3). Relire ensuite le diff avec git.
 - `thrust -c fichier` écrit l'exécutable et le `.ll` À CÔTÉ de la source : utiliser `-o` vers le scratchpad.
@@ -36,4 +36,5 @@ Lancer depuis la racine du projet (les tests utilisent des chemins relatifs).
 - Nouvelle fonctionnalité : test + page de doc en/ ET fr/ (sinon docs.c3 échoue) + exemple .thrt/.out.
 - Nouveau diagnostic : test/errors/x.thrt + x.err + une ligne `expect_diagnostic` dans diagnostics.c3.
 - Style C3 : tabulations, accolades sur leur propre ligne, fonctions courtes `=>`, mémoire temporaire (`tformat`, `tmem`).
-- Format des erreurs : `fichier:ligne:col: ERROR: message` (backticks autour des noms).
+- Format des erreurs : `[ERROR E0404] fichier:ligne:col => message` + extrait, notes, `[HELP]`, bilan (voir doc/pages/en/cli.md).
+- Autres tests : cli.c3 (sous-commandes, projets, git ; enfant via THRUST_COMMAND/THRUST_DIRECTORY), lsp.c3 (sessions test/lsp/*.in → .out), explain.c3 (pages d erreurs), projets d essai dans test/projects/ (erreurs : test/projects/errors/<cas> + .err).

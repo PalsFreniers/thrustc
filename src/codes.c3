@@ -30,6 +30,7 @@ enum Code : ushort (String id)
 	EXPANSION_LIMIT_VALUE  { "E0120" },
 	EXPANSION_LIMIT        { "E0121" },
 	UNCLOSED_COMMENT       { "E0122" },
+	HOOK_PRIORITY          { "E0123" },
 	// Syntax and blocks: doc/pages/*/errors/syntax.md
 	UNCLOSED_BLOCK         { "E0201" },
 	EXPECTED_TOKEN         { "E0202" },
@@ -128,8 +129,9 @@ enum Code : ushort (String id)
 	// Program and targets: doc/pages/*/errors/program.md
 	NO_ENTRY               { "E0901" },
 	ENTRY_SIGNATURE        { "E0902" },
-	INIT_SIGNATURE         { "E0903" },
+	HOOK_SIGNATURE         { "E0903" },
 	LINUX_ONLY             { "E0904" },
+	HOOK_TWICE             { "E0905" },
 	// Generics: doc/pages/*/errors/generics.md
 	GENERIC_WITHOUT_TYPES  { "E1001" },
 	TYPE_ARGUMENT_COUNT    { "E1002" },

@@ -1,0 +1,37 @@
+[ERROR E0301] test/errors/hooks.thrt:6:16 => unknown function `missing`
+    6 | #pragma atexit missing
+      |                ^~~~~~~
+[ERROR E0903] test/errors/hooks.thrt:7:16 => function `result` is registered with `#pragma atexit` and should have the signature `fn result as`
+    7 | #pragma atexit result
+      |                ^~~~~~
+[NOTE] test/errors/hooks.thrt:2:4 => `result` is declared here
+[HELP] the functions of `#pragma atinit` and `#pragma atexit` take no arguments and return nothing
+[ERROR E0903] test/errors/hooks.thrt:8:16 => `#pragma atexit` registers a function, but `TEN` is a constant
+    8 | #pragma atexit TEN
+      |                ^~~
+[NOTE] test/errors/hooks.thrt:1:7 => `TEN` is declared here
+[ERROR E1001] test/errors/hooks.thrt:9:16 => the generic function `generic` needs its types
+    9 | #pragma atexit generic
+      |                ^~~~~~~
+[NOTE] test/errors/hooks.thrt:4:4 => `generic` is declared here
+[HELP] give them between brackets, for example `generic[int]`
+[ERROR E0905] test/errors/hooks.thrt:12:16 => function `twice` is already registered with `#pragma atexit`
+   12 | #pragma atexit twice
+      |                ^~~~~
+[NOTE] test/errors/hooks.thrt:10:16 => it is registered here
+[HELP] remove one of the pragmas: the function runs once
+[ERROR E0123] test/errors/hooks.thrt:13:22 => the priority of `#pragma atexit` should be a constant from 0 to 65535
+   13 | #pragma atexit twice 70000
+      |                      ^~~~~
+[HELP] write a number or the name of an integer constant; without a priority, it is 65535
+[ERROR E0116] test/errors/hooks.thrt:14:9 => `#pragma atexit` expects a function name and an optional priority
+   14 | #pragma atexit
+      |         ^~~~~~
+[HELP] write it as `#pragma atexit flush 100`
+[ERROR E0116] test/errors/hooks.thrt:15:24 => `#pragma atinit` expects a function name and an optional priority
+   15 | #pragma atinit twice 1 2
+      |                        ^
+[HELP] write it as `#pragma atinit setup 100`
+aborting due to 8 previous errors
+Some of these have detailed explanations: E0116, E0123, E0301, E0903, E0905, E1001.
+For more information about one of them, try `thrust --explain E0116`.

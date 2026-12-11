@@ -379,6 +379,24 @@ Fermez le commentaire :
 fn main -> int as 0 end
 ```
 
+## E0123: priorité invalide
+
+La priorité de `#pragma atinit` et `#pragma atexit` est un nombre ou une constante entière de 0 à 65535. Sans priorité, elle vaut 65535.
+
+```thrust
+fn close as end
+#pragma atexit close 70000
+fn main -> int as 0 end
+```
+
+Donnez une priorité dans l'intervalle :
+
+```thrust
+fn close as end
+#pragma atexit close 100
+fn main -> int as 0 end
+```
+
 ## W0101: directive #warning
 
 `#warning "message"` affiche ce message comme un warning, la compilation continue.

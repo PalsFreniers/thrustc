@@ -355,8 +355,8 @@ fn void Parser.no_arguments(&self, Token* name, List{Token*}* arguments)
 	if (arguments.len() > 0) self.pragma_usage(name, (*arguments)[0], "`#pragma %s` takes no arguments");
 }
 
-const String[] PRAGMAS = { "multiple", "deprecated", "link_arg", "inline", "noinline", "export", "internal", "pack", "expansion_limit", "entry" };
-const String[] PRAGMA_FORMS = { "#pragma multiple", "#pragma deprecated \"message\"", "#pragma link_arg \"argument\"", "#pragma inline", "#pragma noinline", "#pragma export \"symbol\"", "#pragma internal", "#pragma pack 4", "#pragma expansion_limit 100", "#pragma entry start" };
+const String[] PRAGMAS = { "multiple", "deprecated", "link_arg", "inline", "noinline", "export", "internal", "pack", "expansion_limit", "entry", "atinit", "atexit" };
+const String[] PRAGMA_FORMS = { "#pragma multiple", "#pragma deprecated \"message\"", "#pragma link_arg \"argument\"", "#pragma inline", "#pragma noinline", "#pragma export \"symbol\"", "#pragma internal", "#pragma pack 4", "#pragma expansion_limit 100", "#pragma entry start", "#pragma atinit setup 100", "#pragma atexit flush 100" };
 
 fn void Parser.pragma_usage(&self, Token* name, Token* at, String fmt, String what = "") @noreturn
 {
@@ -423,6 +423,10 @@ fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 		case "entry":
 			Token* entry = self.argument(name, &arguments, WORD, "a function name");
 			if (!self.options.entry_set) self.set_entry(entry.text);
+		case "atinit":
+		case "atexit":
+			if (self.pending.token == name) self.pending.token = null;
+			self.hook(name, &arguments);
 		default:
 			if (self.pending.token == name) self.pending.token = null;
 			warn(name, UNKNOWN_PRAGMA, "unknown pragma `%s`", name.text);

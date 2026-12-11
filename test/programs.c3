@@ -1,8 +1,8 @@
 module thrust;
 import std::io::file;
 
-const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings" };
-const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions" };
+const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks" };
 
 fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
 {
@@ -16,6 +16,7 @@ fn void arithmetic_and_logic() @test => expect_output("arithmetic");
 fn void stack_manipulation() @test => expect_output("stack");
 fn void control_flow() @test => expect_output("control_flow");
 fn void functions_structs_and_init() @test => expect_output("functions");
+fn void functions_run_at_start_and_exit() @test => expect_output("hooks");
 fn void memory_widths_and_locals() @test => expect_output("memory");
 fn void compile_time_evaluation() @test => expect_output("compile_time");
 fn void strings_and_characters() @test => expect_output("strings");

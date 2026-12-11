@@ -30,19 +30,21 @@ Give it the signature `fn main -> int as`:
 fn main -> int as 0 end
 ```
 
-## E0903: invalid init function
+## E0903: invalid function of atinit or atexit
 
-A function named `init` runs before the entry function. It takes no arguments and returns nothing.
+`#pragma atinit` and `#pragma atexit` register a function that runs before the entry function or when the program ends. It takes no arguments and returns nothing, and the name is that of a function.
 
 ```thrust
-fn init -> int as 0 end
+fn setup -> int as 0 end
+#pragma atinit setup
 fn main -> int as 0 end
 ```
 
-Give it the signature `fn init as`:
+Give it the signature `fn setup as`:
 
 ```thrust
-fn init as end
+fn setup as end
+#pragma atinit setup
 fn main -> int as 0 end
 ```
 
@@ -59,5 +61,24 @@ Remove the system call, or compile for a Linux target:
 
 ```thrust
 // thrust --target elf-x64
+fn main -> int as 0 end
+```
+
+## E0905: function registered twice
+
+A function is registered once with `#pragma atinit`, and once with `#pragma atexit`: it runs once.
+
+```thrust
+fn close as end
+#pragma atexit close
+#pragma atexit close
+fn main -> int as 0 end
+```
+
+Remove one of the pragmas:
+
+```thrust
+fn close as end
+#pragma atexit close
 fn main -> int as 0 end
 ```

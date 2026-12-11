@@ -3,8 +3,7 @@
 Compilateur écrit en **C3** (c3c 0.8.6 dans ~/.local/bin) pour **thrust**, un langage à pile
 typé et compilé (famille Forth/Porth). Fichiers source `.thrt`. Il génère de l'IR LLVM (`.ll`),
 puis appelle `c3c compile <ll>` pour produire l'exécutable. Pas de runtime ni de libc par défaut.
-Tout est dans un seul module `thrust`. Environ 8 000 lignes denses (src ~5 300, test ~2 300).
-**Pas de dépôt git** : aucune annulation possible, attention aux suppressions.
+Tout est dans un seul module `thrust`. src ~10 800 lignes (2026-12-11). Dépôt git (branche `matser`).
 
 ## Pipeline
 `main.c3` (CLI) → `parse_file` (parser.c3) → lexer + préprocesseur → `Program` (liste d'`Op`)
@@ -34,7 +33,11 @@ Les vérifications de type de la pile se font pendant le lowering (simulation de
 - unit.c3 : Unit (déclarations, debug info, point d'entrée), check_entry, generate
 - target.c3 : table TARGETS (linux/bsd/macos/windows/wasm/elf…), host_target_name
 - flowgraph.c3 : export dot (`-cf`)
-- diag.c3 : note/warn/report/fail/die (les erreurs terminent le processus, exit 1)
+- diag.c3 : `Compilation` (diagnostics, sources, reprise, limite), note/warn/report/fail/help/die, affichage trié + bilan
+- codes.c3 : enum Code, pages d explication ($embed) ; options.c3 : lecture des options
+- project.c3 : project.phrt/lock.phrt, cibles, Resolver (dépendances chemin/git), new/init/build/run/test/update/fetch
+- tests.c3 : blocs `test`/`assert`, lanceur généré ; defer.c3, methods.c3 : `defer`, méthodes
+- hooks.c3 : `#pragma atinit`/`atexit` (résolution après le fichier, tables llvm.global_ctors/dtors, `thrust::fini`)
 
 ## Le langage, en bref
 Mots-clés : fn as -> end ret, if elif else, during … go … end (boucle), define (macro),

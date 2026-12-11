@@ -1,0 +1,11 @@
+addin "io"
+
+fn open_log as "log opened\n" puts end
+fn close_log as "log closed\n" puts end
+fn goodbye as "goodbye\n" puts end
+
+#pragma atinit open_log
+#pragma atexit close_log 100
+#pragma atexit goodbye
+
+fn main -> int as "main\n" puts 0 end

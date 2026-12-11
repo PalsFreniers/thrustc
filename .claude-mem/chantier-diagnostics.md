@@ -156,3 +156,37 @@ Puis : --lsp.
 - R2 : les `link_arg` de la lib d une dépendance (et des siennes) sont transmis au projet qui compile ; doublons supprimés ; erreur si la même lib C est demandée en versions différentes (`-l:libssl.so.1` / `.so.3`, chemins explicites, ou `-lfoo` avec des `-L` différents), avec les deux dépendances en cause.
 - R3 : deux dépendances par chemin de même nom mais de dossiers différents = E1104 ; `version "<exigence>"` dans un bloc dependency, opérateurs `>=1.2`, `=1.2.3`, `^1.2`, `~1.2`, "1.2" seul = ^1.2 (semver, 0.x à la cargo) ; erreur si le projet de la dépendance n a pas de version ou une version qui ne convient pas.
 - R5 : objet `Compilation` (diagnostics, textes des sources, limite d erreurs, point de reprise) créé et libéré à chaque compilation, atteint par un pointeur courant (les appels de fail/report ne changent pas) ; remplace le `shortcut:` de diag.c3.
+
+## Chantier lib standard complète (décisions du 2026-12-11)
+- Plateforme : Linux seul (appels système), mais TOUT passe par `std::sys`, prévu pour recevoir d autres OS plus tard.
+- Rangement : `lib/std/<module>/<fichier>.thrt` ; `addin "std/io"` (= lib/std/io.thrt, inclut tout io), `addin "std/io/<fichier>"` (un fichier), `addin "std"` (tout).
+- mem, option, testing DÉPLACÉS dans std/ (`addin "mem"` ne marche plus) ; compilateur (try/unwrap, thrust test), doc et tests mis à jour.
+- Espaces de noms : `std::io::`, `std::mem::`, `std::check::`… (`use std::io` pour raccourcir).
+- Modules : sys, io, fmt (texte ↔ nombres), str + String, list (List[T], tri, recherche), map (Map[K,V], Set[T]), fs, os (args, env, exit, horloge), math, check.
+- Erreurs du système : `Result[T, std::sys::Error]`, Error = enum tiré de errno.
+- io : affichage par MÉTHODE `:print` (le type choisit ; une struct utilisateur a la sienne), avec `:println`, `:eprint`, `:eprintln`.
+- Tampon : stdout tamponné, vidé par un NOUVEAU `#pragma atexit <nom> [priorité]` (comme destructor de gcc) : n importe où, fonction `fn -> as` ;
+  la plus petite priorité passe en dernier, sans priorité = après celles qui en ont, à égalité ordre inverse de déclaration.
+  Appelées à la fin de main ET par os::exit.
+- str : octets, + quelques fonctions UTF-8 (compter/parcourir les caractères).
+- String/List/Map : tas de mem par défaut, arène au choix à la création (pointeur d allocateur gardé) ; mémoire épuisée en grandissant = arrêt avec message.
+- Map/Set : clés hachées par la méthode `:hash` et comparées par `=` (lib fournit :hash pour entiers, bool, str ; struct utilisateur = fn K:hash + operator =).
+- Assertions de la lib : `std::check::that` (bool + message), `std::check::equal[T]`… ; échec = message sur stderr, code 102.
+- Doc : library.md devient un index, une sous-page `library/<module>` par module (en + fr).
+- Helpers à la main (doc/examples/lib/io.thrt, test/programs/lib/std.thrt et sys.thrt) : TOUS remplacés par std/io, sorties revues.
+- PLUS TARD (ne pas oublier) : io::format à trous (`"x = {}"`) attend les VARIADIQUES (prévues avec d autres fonctionnalités),
+  y compris les variadiques des génériques ; les génériques à paramètres CONSTANTS viendront en même temps :
+  syntaxe `[uint N]` (type puis nom, comme les paramètres ; un nom seul = un type), valeur de tout type connu à la compilation.
+- Questions de détail de chaque module : posées au début de son étape.
+- Étapes (un commit chacune, validée par l utilisateur) : C1 `#pragma atexit` (compilateur) ; S0 std/ + sys + déplacement mem/option/testing ;
+  S1 io ; S2 fmt ; S3 str/String ; S4 list ; S5 map/set ; S6 fs ; S7 os ; S8 math ; S9 check ;
+  S10 intégration (hello world de `thrust new`, helpers remplacés, index de la doc).
+- AJOUT (demandé 2026-12-11) : le démarrage (`_start`, comme crt0/crt1 de la libc) passe dans la lib standard, pour TOUTES
+  les cibles, afin qu un programme freestanding puisse définir son propre `_start` comme en C. Étape après S0 (besoin de sys) ;
+  ses questions (choix du démarrage, option freestanding, cibles sans OS) au début de l étape. C1 garde le _start du compilateur en attendant.
+- C1 décisions : `#pragma atexit|atinit <nom> [prio]` n importe où, nom résolu comme un appel à cet endroit (private ok, instance
+  explicite `f[int]` ok), prio constante 0..65535 (absente = 65535), ordre gcc (fini à l envers : sans prio d abord, plus petite en dernier,
+  égalité = inverse de déclaration). Signature `fn f as` stricte, deux fois = erreur. La fonction `init` par son nom disparaît.
+  Enrobage par fonction avec drapeau (une seule exécution). llvm.global_ctors/dtors. _start Linux : init_array, main, thrust::fini, exit.
+  `fn thrust::fini as` prédéfinie : ELF = parcourt .fini_array à l envers ; bibliothèques et cibles non ELF = appelle la liste thrust directement.
+  Arrêts sur erreur (unwrap 101, assert 102, oom) ne lancent PAS les atexit.

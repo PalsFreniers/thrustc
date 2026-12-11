@@ -151,7 +151,8 @@ struct Parser
 	Token*                  last;     // The last word read, where an error of a name is reported.
 	List{Names}             outer;
 	List{Deferred}          deferred; // Of the blocks open in the function.
-	Token*                  returning; // The `ret` read again after the deferred code.    // Those of the code that instantiates a generic, see `enter_generic`.
+	Token*                  returning; // The `ret` read again after the deferred code.
+	List{PendingHook}       hooks;    // The pragmas `atinit` and `atexit`, resolved after the file.    // Those of the code that instantiates a generic, see `enter_generic`.
 }
 
 fn Program parse_file(String path, Options* options, Target* target)
@@ -192,6 +193,7 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	}
 	foreach (name : options.defines) parser.defines.set(name, true);
 	parser.predefine_all();
+	parser.declare_fini();
 	return parser;
 }
 
@@ -215,6 +217,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 		if (instancing) continue;
 		if (completion_point) parser.notice_end();
 		parser.discard_pragmas();
+		parser.resolve_hooks();
 		if (try block = parser.blocks.pop())
 		{
 			Token* opener = parser.program.ops[block].token;

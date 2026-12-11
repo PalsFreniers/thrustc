@@ -30,19 +30,21 @@ Donnez-lui la signature `fn main -> int as` :
 fn main -> int as 0 end
 ```
 
-## E0903: fonction init invalide
+## E0903: fonction d'atinit ou d'atexit invalide
 
-Une fonction nommée `init` s'exécute avant la fonction d'entrée. Elle ne prend pas d'arguments et ne renvoie rien.
+`#pragma atinit` et `#pragma atexit` enregistrent une fonction qui s'exécute avant la fonction d'entrée ou quand le programme se termine. Elle ne prend pas d'arguments et ne renvoie rien, et le nom est celui d'une fonction.
 
 ```thrust
-fn init -> int as 0 end
+fn setup -> int as 0 end
+#pragma atinit setup
 fn main -> int as 0 end
 ```
 
-Donnez-lui la signature `fn init as` :
+Donnez-lui la signature `fn setup as` :
 
 ```thrust
-fn init as end
+fn setup as end
+#pragma atinit setup
 fn main -> int as 0 end
 ```
 
@@ -59,5 +61,24 @@ Retirez l'appel système, ou compilez pour une cible Linux :
 
 ```thrust
 // thrust --target elf-x64
+fn main -> int as 0 end
+```
+
+## E0905: fonction enregistrée deux fois
+
+Une fonction s'enregistre une fois avec `#pragma atinit`, et une fois avec `#pragma atexit` : elle s'exécute une fois.
+
+```thrust
+fn close as end
+#pragma atexit close
+#pragma atexit close
+fn main -> int as 0 end
+```
+
+Retirez l'un des pragmas :
+
+```thrust
+fn close as end
+#pragma atexit close
 fn main -> int as 0 end
 ```

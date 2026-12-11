@@ -181,29 +181,25 @@ fn void check_signatures(Program* program, String entry)
 		help("the program starts there without arguments, and its result is the exit status: use `#c` and `#v` for the command line");
 		abort_compilation();
 	}
-	Function* init = program.find("init");
-	if (init && (init.signature.ins.len() != 0 || init.signature.outs.len() != 0))
-	{
-		report(init.token, INIT_SIGNATURE, "function `init` should have the signature `fn init as`");
-		help("`init` runs before the entry function, without arguments or results");
-		abort_compilation();
-	}
 }
 
 fn void Unit.append_entry(&self, DString* out)
 {
 	String t = self.word_type;
-	bool init = self.program.find("init") != null;
 	out.appendf("@thrust.argc = global %s 0\n@thrust.argv = global ptr null\n\n", t);
 	if (self.target.linux)
 	{
 		SyscallAbi abi = syscall_abi(self.target.arch);
 		out.appendf("define void @thrust.start(ptr %%sp) {\nentry:\n  %%argc = load %s, ptr %%sp\n", t);
 		out.appendf("  store %s %%argc, ptr @thrust.argc\n  %%argv = getelementptr i8, ptr %%sp, %s %d\n", t, t, self.program.word);
-		out.append("  store ptr %argv, ptr @thrust.argv\n");
-		if (init) out.append("  call void @init()\n");
-		out.appendf("  %%code = call %s @thrust.main()\n", t);
+		out.append("  store ptr %argv, ptr @thrust.argv\n  call void @thrust.init()\n");
+		out.appendf("  %%code = call %s @thrust.main()\n  call void @thrust.fini()\n", t);
 		out.appendf("  call %s asm sideeffect \"%s\", \"={%s},{%s},{%s},%s\"(%s %d, %s %%code)\n  unreachable\n}\n", t, abi.instruction, abi.result, abi.registers[0], abi.registers[1], abi.clobbers, t, abi.exit_number, t);
+		// As the start of the libc: the constructors of the C objects linked in run too.
+		out.append("\n@__init_array_start = extern_weak hidden global ptr\n@__init_array_end = extern_weak hidden global ptr\n");
+		out.append("define internal void @thrust.init() {\nentry:\n  br label %loop\n");
+		out.append("loop:\n  %at = phi ptr [ @__init_array_start, %entry ], [ %next, %body ]\n  %more = icmp ne ptr %at, @__init_array_end\n  br i1 %more, label %body, label %out\n");
+		out.append("body:\n  %function = load ptr, ptr %at\n  call void %function()\n  %next = getelementptr ptr, ptr %at, i32 1\n  br label %loop\nout:\n  ret void\n}\n");
 		return;
 	}
 	int bits = self.target.bits;
@@ -215,7 +211,6 @@ fn void Unit.append_entry(&self, DString* out)
 		argc = "%wide";
 	}
 	out.appendf("  store %s %s, ptr @thrust.argc\n  store ptr %%argv, ptr @thrust.argv\n", t, argc);
-	if (init) out.append("  call void @init()\n");
 	out.appendf("  %%code = call %s @thrust.main()\n", t);
 	String result = "%code";
 	if (bits != 32)
@@ -291,6 +286,7 @@ fn String generate(Program* program, Options* options, Target* target)
 		}
 	}
 	if (has_errors()) abort_compilation();
+	unit.append_hooks(&functions);
 	DString global_memory;
 	global_memory.init(tmem);
 	if (program.memory > 0)

@@ -1,6 +1,6 @@
 [WARNING W0102] test/errors/pp_unknown_pragma.thrt:1:9 => unknown pragma `colour`
     1 | #pragma colour "blue"
       |         ^~~~~~
-[HELP] the pragmas are `multiple`, `deprecated`, `link_arg`, `inline`, `noinline`, `export`, `internal`, `pack`, `expansion_limit`, `entry`
+[HELP] the pragmas are `multiple`, `deprecated`, `link_arg`, `inline`, `noinline`, `export`, `internal`, `pack`, `expansion_limit`, `entry`, `atinit`, `atexit`
 1 warning emitted
 For more information about this warning, try `thrust --explain W0102`.

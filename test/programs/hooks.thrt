@@ -1,0 +1,30 @@
+addin "std"
+
+const LATE 200 end
+
+fn first as "first\n" puts end
+fn last as "last\n" puts end
+fn late as "late\n" puts end
+fn again as "again\n" puts thrust::fini end
+fn early as "early\n" puts end
+fn setup as "setup\n" puts end
+
+namespace tools
+  private fn close as "close\n" puts end
+  #pragma atexit close 300
+end
+
+fn show[T] as sizeof T dump end
+
+#pragma atexit first
+#pragma atexit late LATE
+#pragma atexit last
+#pragma atexit again
+#pragma atexit show[int32]
+#pragma atinit setup
+#pragma atinit early 100
+#pragma atinit declared_later
+
+fn declared_later as "declared later\n" puts end
+
+fn main -> int as "main\n" puts 0 end

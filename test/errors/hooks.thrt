@@ -1,0 +1,17 @@
+const TEN 10 end
+fn result -> int as 0 end
+fn twice as end
+fn generic[T] as end
+
+#pragma atexit missing
+#pragma atexit result
+#pragma atexit TEN
+#pragma atexit generic
+#pragma atexit twice
+#pragma atinit twice
+#pragma atexit twice
+#pragma atexit twice 70000
+#pragma atexit
+#pragma atinit twice 1 2
+
+fn main -> int as 0 end

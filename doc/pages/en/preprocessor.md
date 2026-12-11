@@ -48,5 +48,18 @@ A pragma applies to the declaration that follows it.
 | `#pragma entry <name>` | Chooses the entry function, unless `-e` is given. |
 | `#pragma expansion_limit N` | Changes the limit of expansions for the current file. |
 | `#pragma multiple` | Lets the current file be included several times. |
+| `#pragma atinit <name> [priority]`, `#pragma atexit …` | Runs a function at the start or at the exit, wherever it is written, see below. |
 
 @example pragmas
+
+## Start and exit
+
+`#pragma atinit <function> [priority]` runs a function before the entry function, and `#pragma atexit <function> [priority]` runs one when the program ends: when the entry function returns, or when the program calls `thrust::fini`.
+
+@example atexit
+
+- The pragma can be anywhere, even before the function. Its name is found as a call at that place would find it: a `private` function of the namespace works, and a generic function takes its types, such as `flush[int]`.
+- The function has the signature `fn <name> as`, and is registered once by each pragma.
+- The priority is a number or an integer constant from 0 to 65535, and 65535 without one. The functions of `atinit` run from the lowest priority to the highest, those of `atexit` from the highest to the lowest. For the same priority, `atinit` follows the order of the pragmas and `atexit` the reverse order, as in C with `__attribute__((constructor))` and `destructor`.
+- Each function of `atexit` runs once, even when `thrust::fini` is called again, for example by one of them. A program that stops on an error, such as `unwrap` on a `none` or a failed `assert`, does not run them.
+- The functions go in the tables `.init_array` and `.fini_array` of the program. A Linux executable runs them as the C library does, with the constructors and destructors of the C objects given to the linker. In a library, the program that loads it runs them, and `thrust::fini` runs those of the library.

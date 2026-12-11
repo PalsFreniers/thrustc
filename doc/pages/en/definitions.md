@@ -33,7 +33,7 @@ The parameters are taken from the stack in order: the last parameter is the top 
 @example functions
 
 - `main`, with the signature `fn main -> int as`, is the entry point, and its result is the exit code. `-e` or `#pragma entry` choose another function.
-- A function named `init`, with the signature `fn init as`, runs before `main`.
+- `#pragma atinit` and `#pragma atexit` run functions before `main` and when the program ends, see [Preprocessor](preprocessor#start-and-exit).
 - `addrof <parameter>` gives the address of a copy of the parameter, see [Memory](memory).
 - Functions use the C ABI, so they can be called from C and call C.
 

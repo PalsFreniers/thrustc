@@ -33,7 +33,7 @@ Les paramètres sont pris sur la pile dans l'ordre : le dernier paramètre est l
 @example functions
 
 - `main`, de signature `fn main -> int as`, est le point d'entrée, et son résultat est le code de sortie. `-e` ou `#pragma entry` choisissent une autre fonction.
-- Une fonction nommée `init`, de signature `fn init as`, s'exécute avant `main`.
+- `#pragma atinit` et `#pragma atexit` exécutent des fonctions avant `main` et quand le programme se termine, voir [Préprocesseur](preprocessor#démarrage-et-sortie).
 - `addrof <paramètre>` donne l'adresse d'une copie du paramètre, voir [Mémoire](memory).
 - Les fonctions utilisent l'ABI C : elles peuvent être appelées depuis le C et appeler du C.
 

@@ -5,6 +5,7 @@ struct Point int x int y end
 alloc int ready end
 
 fn init as 41 ready . end
+#pragma atinit init
 
 fn fact int n -> int as
   if n 1 <= go 1 else n n 1 - fact * end
