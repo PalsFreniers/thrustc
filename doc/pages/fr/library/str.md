@@ -40,6 +40,7 @@ Un `str::Split` change en donnant ses parties : un binding se donne à `:next` a
 | --- | --- | --- |
 | `str::parse_int` | `str text uint base -> Result[int64,str::ParseError]` | L'entier signé de `text` en base `base`, de 2 à 16. |
 | `str::parse_uint` | `str text uint base -> Result[uint64,str::ParseError]` | L'entier non signé, sans `-`. |
+| `str::parse_float` | `str text -> Result[float64,str::ParseError]` | Le flottant le plus proche du nombre décimal de `text`. |
 
 Les espaces autour du nombre sont ignorés, un `+` ou un `-` peut le précéder, puis le préfixe de la base, `0x`, `0o` ou `0b`, et un `_` peut venir entre deux chiffres : ` -0x1_ff ` en base 16 vaut -511. Une base hors de 2 à 16 arrête le programme. `str::ParseError` dit pourquoi une chaîne n'est pas un nombre :
 
@@ -48,6 +49,8 @@ Les espaces autour du nombre sont ignorés, un `+` ou un `-` peut le précéder,
 | `EMPTY` | Rien que des espaces. |
 | `INVALID_DIGIT` | Un octet qui n'est pas un chiffre de la base, un signe ou un `_` mal placé, ou un `-` pour `parse_uint`, même devant 0. |
 | `OVERFLOW` | Un nombre trop grand pour le type. |
+
+`str::parse_float` lit les nombres décimaux de `strtod` : des espaces autour, un signe, des chiffres avec un point qui peut les commencer ou les finir (`.5`, `5.`), un exposant (`-2e10`, `1.5E+3`), et `_` entre deux chiffres, ou `inf`, `infinity` et `nan` dans n'importe quelle casse. Les flottants hexadécimaux ne sont pas lus. Le résultat est le flottant le plus proche du nombre, une égalité allant au pair, comme le donne `strtod` : les 800 premiers chiffres significatifs comptent exactement, et au-delà seulement le fait qu'ils soient tous nuls. Un nombre au-delà du plus grand flottant donne `OVERFLOW`, et un nombre sous la moitié du plus petit subnormal donne 0, avec son signe.
 
 ## UTF-8
 

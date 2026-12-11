@@ -1,0 +1,311 @@
+// `str::parse_float`: the float nearest to a decimal number, a tie to the even one, exactly as strtod. The digits are
+// a big integer D, the number D × 10^E: with E ≥ 0 it is an integer, else D × 2^s / 10^-E is divided bit by bit to
+// a quotient of 64 bits. The big integers have 128 limbs of 32 bits, enough for 10^1131 shifted by 64 bits.
+addin "std/str/parse"
+
+namespace std
+namespace str
+  private const DIGITS 800 end // The digits that count exactly; past them, only whether they are all zeros counts.
+
+  private fn big_wipe array uint32 big as
+    0 @uint during dup big.len < go let uint i in 0 @uint32 at big i end . i 1 + end end _
+  end
+
+  private fn big_copy array uint32 source array uint32 target as
+    0 @uint during dup source.len < go let uint i in at source i end , at target i end . i 1 + end end _
+  end
+
+  // big = big × factor + add, with `factor` below 2^32.
+  private fn big_grow array uint32 big uint64 factor uint64 add as
+    add 0 @uint during dup big.len < go
+      let uint64 carry uint i in
+        at big i end , @uint64 factor * carry + let uint64 t in
+          t @uint32 at big i end .
+          t 32 @uint64 >> i 1 +
+        end
+      end
+    end _ _
+  end
+
+  // big = big × 10^places.
+  private fn big_scale array uint32 big uint places as
+    places during dup 9 @uint >= go big 1000000000 @uint64 0 @uint64 big_grow 9 @uint - end
+    1 @uint64 <> during dup 0 @uint > go let uint64 p uint r in p 10 @uint64 * r 1 - end end _
+    let uint64 p in big p 0 @uint64 big_grow end
+  end
+
+  // The number of bits of `big`, 0 for zero.
+  private fn big_length array uint32 big -> uint as
+    big.len during dup let uint i in if i 0 @uint > go at big i 1 - end , 0 @uint32 = else false end end go 1 - end
+    let uint limbs in
+      if limbs 0 @uint = go 0 @uint ret end
+      at big limbs 1 - end , 32 @uint limbs 1 - *
+      during <+> 0 @uint32 != go let uint32 v uint b in v 1 @uint32 >> b 1 + end end
+      let uint32 v uint b in b end
+    end
+  end
+
+  private fn big_bit array uint32 big uint i -> uint64 as
+    at big i 32 @uint / end , i 32 @uint % @uint32 >> 1 @uint32 & @uint64
+  end
+
+  // big = big × 2^places.
+  private fn big_shift array uint32 big uint places as
+    places 32 @uint / places 32 @uint % let uint limbs uint bits in
+      big.len during dup 0 @uint > go
+        let uint i in
+          if i 1 - limbs >= go
+            at big i 1 - limbs - end , @uint64 bits @uint64 <<
+            if i 1 - limbs > bits 0 @uint > & go at big i 2 - limbs - end , @uint64 32 @uint bits - @uint64 >> | end
+            @uint32
+          else 0 @uint32 end
+          at big i 1 - end .
+          i 1 -
+        end
+      end _
+    end
+  end
+
+  // big = big / 2.
+  private fn big_halve array uint32 big as
+    0 @uint during dup big.len < go
+      let uint i in
+        at big i end , 1 @uint32 >>
+        if i 1 + big.len < go at big i 1 + end , 31 @uint32 << | end
+        at big i end .
+        i 1 +
+      end
+    end _
+  end
+
+  private fn big_order array uint32 a array uint32 b -> int as
+    a.len during dup 0 @uint > go
+      let uint i in
+        at a i 1 - end , at b i 1 - end , let uint32 x uint32 y in
+          if x y < go -1 ret end
+          if x y > go 1 ret end
+        end
+        i 1 -
+      end
+    end _
+    0
+  end
+
+  // a = a - b, with b at most a.
+  private fn big_subtract array uint32 a array uint32 b as
+    0 @uint64 0 @uint during dup a.len < go
+      let uint64 borrow uint i in
+        at a i end , @uint64 at b i end , @uint64 borrow + let uint64 x uint64 y in
+          if x y >= go x y - 0 @uint64 else x 1 @uint64 32 @uint64 << + y - 1 @uint64 end
+          let uint64 rest uint64 next in rest @uint32 at a i end . next end
+        end
+        i 1 +
+      end
+    end _ _
+  end
+
+  private fn big_zero array uint32 big -> bool as big big_length 0 @uint = end
+
+  // The top 64 bits of `big`, of `bits` bits, and whether a bit below them is set.
+  private fn big_top array uint32 big uint bits -> uint64 bool as
+    if bits 64 @uint <= go at big 0 end , @uint64 at big 1 end , @uint64 32 @uint64 << | false ret end
+    0 @uint64 bits during dup bits 64 @uint - > go
+      let uint64 q uint i in q 1 @uint64 << big i 1 - big_bit | i 1 - end
+    end
+    let uint64 q uint low in
+      q false low during dup 0 @uint > go
+        let bool sticky uint i in sticky big i 1 - big_bit 0 @uint64 != | i 1 - end
+      end _
+    end
+  end
+
+  private fn float_of uint64 bits -> float64 as
+    alloc uint64 cell 1 end
+    bits cell .
+    cell @ptr ,float64
+  end
+
+  // The float nearest to (q, and a bit more when `sticky`) × 2^z, a tie to the even one; OVERFLOW past the largest.
+  private fn rounded uint64 q bool sticky int z uint64 sign -> result::Result[float64,ParseError] as
+    0 q during dup 0 @uint64 != go let int n uint64 v in n 1 + v 1 @uint64 >> end end _
+    let int bits in
+      // The weight of the last bit of the float: 53 bits, or fewer for a subnormal.
+      bits 1 - z + 52 - -1074 [+] let int lsb in
+        lsb z - let int drop in
+          if drop 0 <= go
+            q 0 drop - @uint64 <<
+          else if drop 64 > go
+            0 @uint64
+          else if drop 64 = go
+            1 @uint64 63 @uint64 << let uint64 half in
+              if q half > q half = sticky & | go 1 @uint64 else 0 @uint64 end
+            end
+          else
+            q drop @uint64 >> q 1 @uint64 drop @uint64 << 1 @uint64 - & 1 @uint64 drop 1 - @uint64 <<
+            let uint64 m uint64 rest uint64 half in
+              if rest half > rest half = sticky m 1 @uint64 & 1 @uint64 = | & | go m 1 @uint64 + else m end
+            end
+          end end end
+          lsb
+        end
+      end
+    end
+    let uint64 m int lsb in
+      // A carry to 2^53 is 2^52 one place higher.
+      if m 1 @uint64 53 @uint64 << = go m 1 @uint64 >> lsb 1 + else m lsb end
+    end
+    let uint64 m int lsb in
+      if m 1 @uint64 52 @uint64 << < go sign m | float_of result::ok[float64,ParseError] ret end
+      lsb 52 + 1023 + let int biased in
+        if biased 2047 >= go ParseError::OVERFLOW result::err[float64,ParseError] ret end
+        sign biased @uint64 52 @uint64 << | m 1 @uint64 52 @uint64 << 1 @uint64 - & | float_of result::ok[float64,ParseError]
+      end
+    end
+  end
+
+  // The decimal number of `places` digits, as bytes `0` to `9`, times 10^exponent.
+  private fn convert array uint8 figures uint places int exponent uint64 sign -> result::Result[float64,ParseError] as
+    alloc uint32 a 128 end
+    alloc uint32 b 128 end
+    alloc uint32 t 128 end
+    a big_wipe
+    0 @uint during dup places < go
+      let uint i in a 10 @uint64 at figures i end , '0' @uint8 - @uint64 big_grow i 1 + end
+    end _
+    if exponent 0 >= go
+      a exponent @uint big_scale
+      a a big_length big_top a big_length 64 @uint - @int 0 [+] sign rounded ret
+    end
+    // b = 10^-exponent; a × 2^s / b has 63 or 64 bits.
+    b big_wipe 1 @uint32 at b 0 end . b 0 exponent - @uint big_scale
+    63 b big_length @int + a big_length @int - let int s in
+      if s 0 >= go a s @uint big_shift else b 0 s - @uint big_shift end
+      b t big_copy t 63 @uint big_shift
+      0 @uint64 64 during dup 0 > go
+        let uint64 q int i in
+          if a t big_order 0 >= go a t big_subtract q 1 @uint64 i 1 - @uint64 << | else q end
+          t big_halve
+          i 1 -
+        end
+      end _
+      a big_zero ! 0 s - sign rounded
+    end
+  end
+
+  // The decimal number being read: its digits, and the power of 10 that they get.
+  private struct Number uint places int exponent bool seen bool extra alloc uint8 figures 801 end end
+
+  private fn Number:take uint8 byte bool fraction ptr Number self as
+    true self .Number.seen
+    // The zeros before the first digit only move the point.
+    if self.places 0 @uint = byte '0' @uint8 = & go
+      if fraction go self.exponent 1 - self .Number.exponent end
+      ret
+    end
+    if self.places DIGITS @uint < go
+      self.figures let array uint8 figures in byte at figures self.places end . end
+      self.places 1 + self .Number.places
+      if fraction go self.exponent 1 - self .Number.exponent end
+    else
+      if byte '0' @uint8 != go true self .Number.extra end
+      if fraction ! go self.exponent 1 + self .Number.exponent end
+    end
+  end
+
+  private fn decimal_at str text uint i -> bool as text.data i + ,8 let uint8 b in b '0' @uint8 >= b '9' @uint8 <= & end end
+
+  // A digit, or a `_` between two digits.
+  private fn runs str text uint i -> bool as
+    if text i decimal_at go true ret end
+    if text.data i + ,8 '_' @uint8 != i 0 @uint = | i 1 + text.len >= | go false ret end
+    text i 1 - decimal_at text i 1 + decimal_at &
+  end
+
+  // Reads the digits of `text` from `i`: where they stop.
+  private fn Number:run str text uint i bool fraction ptr Number self -> uint as
+    i during dup let uint j in if j text.len < go text j runs else false end end go
+      let uint j in
+        text.data j + ,8 let uint8 b in if b '_' @uint8 != go b fraction self :take end end
+        j 1 +
+      end
+    end
+  end
+
+  // The exponent after the `e` at `i`: where it stops, its value at most 100000 either way, and whether it has digits.
+  private fn exponent_at str text uint i -> uint int bool as
+    i 1 + let uint j in
+      if j text.len < go
+        text.data j + ,8 let uint8 s in
+          if s '-' @uint8 = go j 1 + -1 else if s '+' @uint8 = go j 1 + 1 else j 1 end end
+        end
+      else j 1 end
+    end
+    let uint start int direction in
+      0 start during dup let uint k in if k text.len < go text k runs else false end end go
+        let int value uint k in
+          text.data k + ,8 let uint8 b in
+            if b '_' @uint8 = go value else value 10 * b '0' @uint8 - @int + 100000 [-] end
+          end
+          k 1 +
+        end
+      end
+      let int value uint stop in stop value direction * stop start > end
+    end
+  end
+
+  // The float of `text`: spaces around, a sign, digits with a point and an exponent (`1.5`, `.5`, `5.`, `-2e10`, `_`
+  // between two digits), or `inf`, `infinity` and `nan` in any case. A number past the largest float is OVERFLOW, one
+  // too small for the smallest is 0.
+  fn parse_float str text -> result::Result[float64,ParseError] as
+    alloc Number number 1 end
+    0 @uint number .Number.places
+    0 number .Number.exponent
+    false number .Number.seen
+    false number .Number.extra
+    text trim let str t in
+      if t.len 0 @uint = go ParseError::EMPTY result::err[float64,ParseError] ret end
+      t.data ,8 let uint8 first in
+        if first '-' @uint8 = go true t 1 @uint t.len slice
+        else if first '+' @uint8 = go false t 1 @uint t.len slice
+        else false t end end
+      end
+    end
+    let bool negative str rest in
+      if negative go 1 @uint64 63 @uint64 << else 0 @uint64 end let uint64 sign in
+        if rest "inf" compare_ascii 0 = rest "infinity" compare_ascii 0 = | go
+          sign 2047 @uint64 52 @uint64 << | float_of result::ok[float64,ParseError] ret
+        end
+        if rest "nan" compare_ascii 0 = go
+          sign 2047 @uint64 52 @uint64 << | 1 @uint64 51 @uint64 << | float_of result::ok[float64,ParseError] ret
+        end
+        rest 0 @uint false number :run let uint i in
+          if i rest.len < go
+            if rest.data i + ,8 '.' @uint8 = go rest i 1 + true number :run else i end
+          else i end
+        end
+        let uint i in
+          if number.seen ! go ParseError::INVALID_DIGIT result::err[float64,ParseError] ret end
+          if i rest.len < go
+            if rest.data i + ,8 lower 'e' @uint8 = go rest i exponent_at else i 0 true end
+          else i 0 true end
+        end
+        let uint stop int power bool digits in
+          if digits ! stop rest.len != | go ParseError::INVALID_DIGIT result::err[float64,ParseError] ret end
+          if number.places 0 @uint = go sign float_of result::ok[float64,ParseError] ret end
+          // The digits past the first 800 that are not all zeros: one more digit after them is as good.
+          if number.extra go
+            number.figures let array uint8 figures in '1' @uint8 at figures number.places end . end
+            number.places 1 + number .Number.places
+            number.exponent 1 - number .Number.exponent
+          end
+          number.exponent power + let int exponent in
+            if number.places @int exponent + 310 > go ParseError::OVERFLOW result::err[float64,ParseError] ret end
+            if number.places @int exponent + -324 <= go sign float_of result::ok[float64,ParseError] ret end
+            number.figures number.places exponent sign convert
+          end
+        end
+      end
+    end
+  end
+end
+end

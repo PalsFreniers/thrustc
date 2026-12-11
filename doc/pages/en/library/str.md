@@ -40,6 +40,7 @@ A `str::Split` changes as it gives its parts: a binding of one is given to `:nex
 | --- | --- | --- |
 | `str::parse_int` | `str text uint base -> Result[int64,str::ParseError]` | The signed integer of `text` in `base`, from 2 to 16. |
 | `str::parse_uint` | `str text uint base -> Result[uint64,str::ParseError]` | The unsigned integer, without `-`. |
+| `str::parse_float` | `str text -> Result[float64,str::ParseError]` | The float nearest to the decimal number of `text`. |
 
 The spaces around the number are ignored, a `+` or a `-` can come before it, then the prefix of the base, `0x`, `0o` or `0b`, and a `_` can come between two digits: ` -0x1_ff ` in base 16 is -511. A base out of 2 to 16 stops the program. `str::ParseError` says why a string is not a number:
 
@@ -48,6 +49,8 @@ The spaces around the number are ignored, a `+` or a `-` can come before it, the
 | `EMPTY` | Nothing but spaces. |
 | `INVALID_DIGIT` | A byte that is not a digit of the base, a sign or a `_` out of its place, or a `-` for `parse_uint`, even before 0. |
 | `OVERFLOW` | A number too large for the type. |
+
+`str::parse_float` reads the decimal numbers of `strtod`: spaces around, a sign, digits with a point that can start or end them (`.5`, `5.`), an exponent (`-2e10`, `1.5E+3`), and `_` between two digits, or `inf`, `infinity` and `nan` in any case. Hexadecimal floats are not read. The result is the float nearest to the number, a tie going to the even one, as `strtod` gives it: the first 800 significant digits count exactly, and past them only whether they are all zeros. A number past the largest float is `OVERFLOW`, and one below half of the smallest subnormal is 0, with its sign.
 
 ## UTF-8
 

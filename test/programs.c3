@@ -159,6 +159,11 @@ fn void strings_of_the_library_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("text", target, "-O2");
 }
 
+fn void floats_parse_to_the_nearest_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("text_float", target, "-O2");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");
