@@ -182,6 +182,18 @@ fn void strings_check_the_place_of_an_insert() @test
 	test::eq(outcome.run.err, "std::str::String:insert: the place is out of the string\n");
 }
 
+fn void lists_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("list", target, "-O2");
+}
+
+fn void lists_check_their_indexes() @test
+{
+	Outcome outcome = build_and_run("list_get");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::list::List:get: the index is out of the list\n");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

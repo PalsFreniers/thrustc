@@ -1,0 +1,55 @@
+// `std::list::List[T]` of integers, structs and strings, on the heap and in an arena; the sort keeps equal elements in
+// their order.
+addin "std/io"
+addin "std/str"
+addin "std/list"
+use std
+
+struct Pair int key int order end
+
+fn by_key Pair a Pair b -> bool as a.key b.key < end
+fn by_int64 int64 a int64 b -> bool as a b < end
+fn by_text str a str b -> bool as a b str::compare 0 < end
+fn show ptr list::List[int] l as
+  0 @uint during dup l :len < go let uint i in i l :get :print " " :print i 1 + end end _ "" :println
+end
+
+fn main -> int as
+  list::new[int] let list::List[int] l in
+    0 during dup 10 < go let int i in i addrof l :push i 1 + end end _
+    addrof l show
+    addrof l :pop let option::Option[int] p in p.value :println end
+    0 @uint 100 addrof l :insert  5 @uint addrof l :remove :println  99 3 @uint addrof l :set
+    addrof l show
+    2 @uint 4 @uint addrof l :remove_range addrof l :reverse 0 @uint 1 @uint addrof l :swap
+    addrof l show
+    alloc int more 3 end 7 at more 0 end . 8 at more 1 end . 9 at more 2 end .
+    more addrof l :extend 4 @uint addrof l :truncate
+    addrof l show
+    8 addrof l :contains :println 42 addrof l :contains :println
+    8 addrof l :find let option::Option[ptr(int)] f in -1 f.value .int end
+    addrof l show
+    50 @uint addrof l :try_get let option::Option[int] o in o.present :println end
+    addrof l :free addrof l :len :println addrof l :pop let option::Option[int] o in o.present :println end
+  end
+  list::new[Pair] let list::List[Pair] ps in
+    0 during dup 12 < go let int i in i 7 * 5 % i addrof ps :push i 1 + end end _
+    addrof by_key addrof ps :sort_by
+    addrof ps :view let array Pair all in 0 @uint during dup all.len < go let uint i in at all i end , let Pair p in p.key :print ":" :print p.order :print " " :print end i 1 + end end _ end "" :println
+  end
+  list::new[str] let list::List[str] words in
+    "pear" addrof words :push "apple" addrof words :push "fig" addrof words :push "banana" addrof words :push
+    addrof by_text addrof words :sort_by
+    0 @uint during dup 4 @uint < go let uint i in i addrof words :get :print " " :print i 1 + end end _ "" :println
+  end
+  mem::arena::create let ptr mem::Arena pool in
+    pool list::new_in[int64] let list::List[int64] big in
+      0 @int64 during dup 10000 @int64 < go let int64 i in 10000 @int64 i - addrof big :push i 1 @int64 + end end _
+      addrof big :view let array int64 all in all.len :println end
+      0 @uint 1 @uint addrof big :swap
+      addrof by_int64 addrof big :sort_by
+      0 @uint addrof big :get :print " " :print 9999 @uint addrof big :get :println
+    end
+  end
+  0
+end

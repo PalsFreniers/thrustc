@@ -16,6 +16,7 @@ The heap holds the values that are freed one by one. A freed block merges with t
 | `std::mem::resize` | `ptr address uint size -> ptr` | The memory of `address` with `size` bytes, moved when it grows, its bytes kept. When it gives `null`, `address` is still valid. `null` allocates. |
 | `std::mem::release` | `ptr address ->` | Frees the memory of `allocate` or `resize`; `null` is ignored. |
 | `std::mem::copy` | `ptr source ptr target uint bytes ->` | Copies bytes between memories that do not overlap. |
+| `std::mem::move` | `ptr source ptr target uint bytes ->` | Copies bytes between memories that can overlap. |
 | `std::mem::zero` | `ptr target uint bytes ->` | Fills bytes with zeros. |
 
 An arena, a `ptr std::mem::Arena`, hands out its memory one value after the other and frees it all at once: it suits values that live and die together, such as those of one request or one pass.
@@ -31,6 +32,6 @@ An arena, a `ptr std::mem::Arena`, hands out its memory one value after the othe
 
 A pointer is not checked: using memory after it is freed, or freeing it twice, breaks the heap.
 
-`std/mem` is split in `std/mem/bytes` (`copy`, `zero`), `std/mem/heap` and `std/mem/arena`.
+`std/mem` is split in `std/mem/bytes` (`copy`, `move`, `zero`), `std/mem/heap` and `std/mem/arena`.
 
 Without a C library, `std/mem/bytes` also gives the program `memset`, `memcpy`, `memmove` and `memcmp`, which LLVM calls for the loops that it recognises once it optimises.

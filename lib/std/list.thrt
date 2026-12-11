@@ -1,0 +1,202 @@
+// Lists: `std::list::List[T]`, elements one after the other that grow, on the heap or in an arena.
+addin "std/option/option"
+addin "std/mem/heap"
+addin "std/mem/arena"
+addin "std/mem/bytes"
+
+namespace std
+namespace list
+  // The elements `data` to `data + len`, in room for `capacity` elements: of the heap when `pool` is null, else of
+  // the arena `pool`.
+  struct List[T] ptr data uint len uint capacity ptr mem::Arena pool end
+
+  // An empty list on the heap; it takes memory when it grows.
+  fn new[T] -> List[T] as null 0 @uint 0 @uint null @ptr(mem::Arena) end
+
+  // An empty list in the arena `pool`: its memory goes with the arena.
+  fn new_in[T] ptr mem::Arena pool -> List[T] as null 0 @uint 0 @uint pool end
+
+  private fn refused as "std::list::List" "the system refused memory" option::fail end
+
+  private fn outside str method as method "the index is out of the list" option::fail end
+
+  // The address of element `i`.
+  private fn slot[T] uint i ptr List[T] self -> ptr as self.data i sizeof T * + end
+
+  // Room for `extra` more elements: the capacity doubles, 4 elements at least.
+  fn List[T]:reserve uint extra ptr List[T] self as
+    if extra 0 @uint 1 - self.len - > go refused end
+    self.len extra + let uint need in
+      if need self.capacity <= go ret end
+      self.capacity 2 * need [+] 4 @uint [+] let uint count in
+        if count 0 @uint 1 - sizeof T / > go refused end
+        count sizeof T * let uint bytes in
+          if self.pool null = go
+            self.data bytes mem::resize
+          else
+            self.pool bytes mem::arena::allocate let ptr moved in
+              if moved null != go self.data moved self.len sizeof T * mem::copy end
+              moved
+            end
+          end
+          let ptr moved in
+            if moved null = go refused end
+            moved self .List[T].data
+          end
+        end
+        count self .List[T].capacity
+      end
+    end
+  end
+
+  fn List[T]:len ptr List[T] self -> uint as self.len end
+
+  // The elements as a view, valid until the list grows or is freed.
+  fn List[T]:view ptr List[T] self -> array T as self.len self.data end
+
+  fn List[T]:push T value ptr List[T] self as
+    1 @uint self :reserve
+    value self.len self slot[T] .T
+    self.len 1 + self .List[T].len
+  end
+
+  // Removes the last element and gives it, `none` when the list is empty.
+  fn List[T]:pop ptr List[T] self -> option::Option[T] as
+    if self.len 0 @uint = go option::none[T] ret end
+    self.len 1 - self .List[T].len
+    self.len self slot[T] ,T option::some[T]
+  end
+
+  // Element `i`; `i` out of the list stops the program.
+  fn List[T]:get uint i ptr List[T] self -> T as
+    if i self.len >= go "std::list::List:get" outside end
+    i self slot[T] ,T
+  end
+
+  // Element `i`, `none` out of the list.
+  fn List[T]:try_get uint i ptr List[T] self -> option::Option[T] as
+    if i self.len >= go option::none[T] ret end
+    i self slot[T] ,T option::some[T]
+  end
+
+  // Replaces element `i`; `i` out of the list stops the program.
+  fn List[T]:set T value uint i ptr List[T] self as
+    if i self.len >= go "std::list::List:set" outside end
+    value i self slot[T] .T
+  end
+
+  // Puts `value` at `i`, before the elements there; `i` past the end stops the program.
+  fn List[T]:insert uint i T value ptr List[T] self as
+    if i self.len > go "std::list::List:insert" outside end
+    1 @uint self :reserve
+    i self slot[T] i 1 + self slot[T] self.len i - sizeof T * mem::move
+    value i self slot[T] .T
+    self.len 1 + self .List[T].len
+  end
+
+  // Removes element `i` and gives it; `i` out of the list stops the program.
+  fn List[T]:remove uint i ptr List[T] self -> T as
+    if i self.len >= go "std::list::List:remove" outside end
+    i self slot[T] ,T
+    i 1 + self slot[T] i self slot[T] self.len i - 1 - sizeof T * mem::move
+    self.len 1 - self .List[T].len
+  end
+
+  // Removes the elements from `first` to `last`, `last` excluded; bounds out of the list stop the program.
+  fn List[T]:remove_range uint first uint last ptr List[T] self as
+    if first last > last self.len > | go "std::list::List:remove_range" outside end
+    last self slot[T] first self slot[T] self.len last - sizeof T * mem::move
+    self.len last first - - self .List[T].len
+  end
+
+  // Empties the list and keeps its memory.
+  fn List[T]:clear ptr List[T] self as 0 @uint self .List[T].len end
+
+  // Keeps the first `size` elements; a longer `size` changes nothing.
+  fn List[T]:truncate uint size ptr List[T] self as self.len size [-] self .List[T].len end
+
+  // Adds the elements of `values` at the end.
+  fn List[T]:extend array T values ptr List[T] self as
+    values.len self :reserve
+    values.data self.len self slot[T] values.len sizeof T * mem::copy
+    self.len values.len + self .List[T].len
+  end
+
+  // Exchanges elements `i` and `j`; an index out of the list stops the program.
+  fn List[T]:swap uint i uint j ptr List[T] self as
+    if i self.len >= j self.len >= | go "std::list::List:swap" outside end
+    i self slot[T] ,T j self slot[T] ,T
+    i self slot[T] .T j self slot[T] .T
+  end
+
+  // The elements in the other order.
+  fn List[T]:reverse ptr List[T] self as
+    0 @uint during dup self.len 2 @uint / < go
+      let uint i in i self.len 1 - i - self :swap i 1 + end
+    end _
+  end
+
+  // The first element equal to `value`, `none` when there is none; `T` must compare with `=`.
+  fn List[T]:find T value ptr List[T] self -> option::Option[ptr(T)] as
+    0 @uint during dup self.len < go
+      let uint i in
+        if i self slot[T] ,T value = go i self slot[T] @ptr(T) option::some[ptr(T)] ret end
+        i 1 +
+      end
+    end _
+    option::none[ptr(T)]
+  end
+
+  fn List[T]:contains T value ptr List[T] self -> bool as value self :find let option::Option[ptr(T)] found in found.present end end
+
+  // Merges the sorted elements `lo` to `mid` and `mid` to `hi` of `source` into `target`: an element of the right
+  // goes first only when it comes strictly before, so that equal ones keep their order.
+  private fn merge[T] ptr source ptr target uint lo uint mid uint hi fn T T -> bool end before as
+    lo mid lo during dup hi < go
+      let uint i uint j uint k in
+        if i mid < go
+          if j hi >= go true else source j sizeof T * + ,T source i sizeof T * + ,T before funcall ! end
+        else false end
+        let bool left in
+          if left go source i sizeof T * + else source j sizeof T * + end target k sizeof T * + sizeof T mem::copy
+          if left go i 1 + j else i j 1 + end k 1 +
+        end
+      end
+    end _ _ _
+  end
+
+  // Sorts the list, stable: `before` is true when its first element comes before its second. It takes memory of the
+  // heap for as many elements as the list, given back at the end.
+  fn List[T]:sort_by fn T T -> bool end before ptr List[T] self as
+    if self.len 2 @uint < go ret end
+    self.len sizeof T * mem::allocate let ptr buffer in
+      if buffer null = go refused end
+      // Runs of `width` elements merged in pairs, from one memory to the other.
+      self.data buffer 1 @uint during dup self.len < go
+        let ptr source ptr target uint width in
+          0 @uint during dup self.len < go
+            let uint lo in
+              source target lo lo width + self.len [-] lo width 2 * + self.len [-] before merge[T]
+              lo width 2 * +
+            end
+          end _
+          target source width 2 *
+        end
+      end _
+      let ptr source ptr target in
+        if source self.data != go source self.data self.len sizeof T * mem::copy end
+      end
+      buffer mem::release
+    end
+  end
+
+  // Gives back the memory of a list of the heap, and empties it; the memory of an arena goes with the arena. The
+  // memory that the elements point to is not freed.
+  fn List[T]:free ptr List[T] self as
+    if self.pool null = go self.data mem::release end
+    null self .List[T].data
+    0 @uint self .List[T].len
+    0 @uint self .List[T].capacity
+  end
+end
+end

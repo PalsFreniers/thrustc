@@ -12,6 +12,14 @@ namespace mem
     end _
   end
 
+  // Copies `bytes` bytes from `source` to `target`, which can overlap.
+  fn move ptr source ptr target uint bytes as
+    if target source <= go source target bytes copy ret end
+    bytes during dup 0 @uint > go
+      let uint i in source i + 1 - ,8 target i + 1 - .8 i 1 - end
+    end _
+  end
+
   // Fills `bytes` bytes at `target` with zeros.
   fn zero ptr target uint bytes as
     0 @uint during dup bytes < go

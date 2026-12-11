@@ -16,6 +16,7 @@ Le tas garde les valeurs libérées une à une. Un bloc libéré fusionne avec l
 | `std::mem::resize` | `ptr address uint size -> ptr` | La mémoire de `address` avec `size` octets, déplacée quand elle grandit, ses octets gardés. Quand il donne `null`, `address` reste valide. `null` alloue. |
 | `std::mem::release` | `ptr address ->` | Libère la mémoire de `allocate` ou `resize` ; `null` est ignoré. |
 | `std::mem::copy` | `ptr source ptr target uint bytes ->` | Copie des octets entre deux mémoires qui ne se chevauchent pas. |
+| `std::mem::move` | `ptr source ptr target uint bytes ->` | Copie des octets entre deux mémoires qui peuvent se chevaucher. |
 | `std::mem::zero` | `ptr target uint bytes ->` | Remplit des octets de zéros. |
 
 Une arène, un `ptr std::mem::Arena`, distribue sa mémoire une valeur après l'autre et la libère d'un coup : elle convient aux valeurs qui vivent et meurent ensemble, comme celles d'une requête ou d'une passe.
@@ -31,6 +32,6 @@ Une arène, un `ptr std::mem::Arena`, distribue sa mémoire une valeur après l'
 
 Un pointeur n'est pas vérifié : utiliser une mémoire après l'avoir libérée, ou la libérer deux fois, casse le tas.
 
-`std/mem` se découpe en `std/mem/bytes` (`copy`, `zero`), `std/mem/heap` et `std/mem/arena`.
+`std/mem` se découpe en `std/mem/bytes` (`copy`, `move`, `zero`), `std/mem/heap` et `std/mem/arena`.
 
 Sans bibliothèque C, `std/mem/bytes` donne aussi au programme `memset`, `memcpy`, `memmove` et `memcmp`, que LLVM appelle pour les boucles qu'il reconnaît quand il optimise.

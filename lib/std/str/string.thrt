@@ -19,14 +19,6 @@ namespace str
 
   private fn refused as "std::str::String" "the system refused memory" option::fail end
 
-  // Copies `bytes` bytes from `source` to `target`, which can overlap.
-  private fn move ptr source ptr target uint bytes as
-    if target source <= go source target bytes mem::copy ret end
-    bytes during dup 0 @uint > go
-      let uint i in source i + 1 - ,8 target i + 1 - .8 i 1 - end
-    end _
-  end
-
   // Room for `extra` more bytes: the capacity doubles, 16 bytes at least.
   fn String:reserve uint extra ptr String self as
     if extra 0 @uint 1 - self.len - > go refused end
@@ -89,7 +81,7 @@ namespace str
   fn String:insert uint place str text ptr String self as
     if place self.len > go "std::str::String:insert" "the place is out of the string" option::fail end
     text.len self :reserve
-    self.data place + self.data place + text.len + self.len place - move
+    self.data place + self.data place + text.len + self.len place - mem::move
     text.data self.data place + text.len mem::copy
     self.len text.len + self .String.len
   end
@@ -97,7 +89,7 @@ namespace str
   // Removes the bytes from `first` to `last`, `last` excluded; bounds out of the string stop the program.
   fn String:remove uint first uint last ptr String self as
     if first last > last self.len > | go "std::str::String:remove" "the bounds are out of the string" option::fail end
-    self.data last + self.data first + self.len last - move
+    self.data last + self.data first + self.len last - mem::move
     self.len last first - - self .String.len
   end
 

@@ -246,3 +246,7 @@ Puis : --lsp.
     méthodes :append :view :free :push (octet) :push_char (UTF-8) :clear :reserve :insert :remove :truncate :pop (Option[uint8]).
   - UTF-8 : std::str::utf8 : decode (point de code + longueur ; invalide = U+FFFD et avance d UN octet), count, valid ; String:push_char.
   - io::read_line_to : ajoute toute la ligne (\n compris) à une String qui grandit ; Result[uint, sys::Error], 0 à la fin.
+- S4 list (décisions 2026-12-11) : std::list::List[T] (addin "std/list"), mémoire comme String (list::new[T] tas, list::new_in[T] pool arène,
+  capacité doublée, arrêt si refusée) ; :get arrête hors bornes + :try_get → Option[T] ; méthodes : push/pop, get/set, view (array T),
+  insert/remove (indice, rend T) + remove_range (intervalle), clear/reserve/truncate, extend (array T), reverse, swap, sort_by (STABLE, fusion,
+  fonction `fn T T -> bool end` vrai quand a vient avant b ; pas de :sort avec <), find → Option[ptr T] (égalité `=`), contains → bool.

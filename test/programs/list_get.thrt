@@ -1,0 +1,5 @@
+// An index out of the list stops the program.
+addin "std/list"
+use std
+
+fn main -> int as list::new[int] let list::List[int] l in 1 addrof l :push 1 @uint addrof l :get end end

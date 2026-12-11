@@ -1,0 +1,27 @@
+addin "std/io"
+addin "std/list"
+use std
+
+struct Score str name int points end
+
+fn higher Score a Score b -> bool as a.points b.points > end
+
+fn main -> int as
+  list::new[Score] let list::List[Score] scores in
+    "ada" 7 addrof scores :push
+    "bob" 9 addrof scores :push
+    "cy" 7 addrof scores :push
+    // Stable: ada stays before cy.
+    addrof higher addrof scores :sort_by
+    addrof scores :view let array Score all in
+      0 @uint during dup all.len < go
+        let uint i in
+          at all i end , let Score s in s.name :print " " :print s.points :println end
+          i 1 +
+        end
+      end _
+    end
+    addrof scores :free
+  end
+  0
+end

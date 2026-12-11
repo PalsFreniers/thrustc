@@ -10,6 +10,7 @@ Un module s'inclut en entier, comme `addin "std/mem"`, ou un fichier à la fois,
 | [io](library/io) | `:print` et ses variantes, le tampon de la sortie standard, les lignes de l'entrée standard. |
 | [fmt](library/fmt) | Les entiers, les flottants et les chaînes écrits avec une largeur, une base ou une précision. |
 | [str](library/str) | Chercher, couper et comparer des chaînes, les nombres qu'elles contiennent, leurs caractères UTF-8, des chaînes qui grandissent. |
+| [list](library/list) | `List[T]`, des éléments qui grandissent : ajoutés, retirés, cherchés, triés. |
 | [sys](library/sys) | Les appels du système, bruts ou avec leurs erreurs, et les erreurs du système. |
 | [mem](library/mem) | La mémoire dynamique : le tas et les arènes. |
 | [option](options) | `Option` et `Result`, pour `try` et `unwrap`. |
