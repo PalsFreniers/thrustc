@@ -726,7 +726,7 @@ fn Symbol* Parser.type_expr(&self, Token* first)
 	Token*? next = self.next();
 	if (catch next) return symbol;
 	if (next.kind == KEYWORD && next.keyword == FUNCTION) return self.symbol_of(pointer_to(self.type_expr(next).type));
-	Symbol*? pointee = next.kind == WORD ? self.lookup(next.text) : MISSING~;
+	Symbol*? pointee = next.kind == WORD ? self.lookup_type(next.text) : MISSING~;
 	// `ptr Pair[int,int]` points to an instance, which may not exist yet.
 	if (catch pointee) return next.kind == WORD && self.names_generic_type(next.text) ? self.symbol_of(pointer_to(self.type_expr(next).type)) : self.unread_type(next, symbol);
 	if (pointee.kind != TYPE) return self.unread_type(next, symbol);
@@ -767,7 +767,7 @@ fn DataType Parser.cast_type(&self, Token* token)
 	String name = token.text[1..];
 	bool pointer = name.starts_with("ptr(") && name.ends_with(")");
 	if (pointer) name = name[4..name.len - 2];
-	Symbol*? symbol = self.generic_type(token, pointer ? 5 : 1, name) ?? self.lookup(name);
+	Symbol*? symbol = self.generic_type(token, pointer ? 5 : 1, name) ?? self.lookup_type(name);
 	if (catch symbol) self.unknown_type(token, name, " in the cast");
 	self.refer(token, symbol, pointer ? 5 : 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);

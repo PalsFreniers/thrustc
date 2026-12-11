@@ -62,6 +62,12 @@ fn void type_arguments_name_their_namespaces() @test
 	accepts("namespace geo struct Point int x end end struct Box[T] T value end fn open Box[geo::Point] box -> int as box.value.x end fn main -> int as 0 end");
 }
 
+fn void types_come_first_where_a_type_is_written() @test
+{
+	// The function `n::str` hides no type: `str` is the type in the signatures and the casts of `n`.
+	accepts("namespace n fn str str text -> str as text end fn ptr ptr p -> ptr as p @ptr end fn f -> uint as \"ab\" str let str s in s.len end end end fn main -> int as 0 end");
+}
+
 fn void known_values_are_folded() @test
 {
 	String ir = ir_of("fn main -> int as 2 3 + 4 * end");

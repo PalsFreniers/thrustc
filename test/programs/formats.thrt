@@ -1,0 +1,59 @@
+// `std::fmt`: the options of `fmt::Spec` on integers, strings, booleans and addresses, then floats written exactly
+// as printf writes them.
+addin "std/io"
+addin "std/fmt"
+use std
+
+alloc uint8 text 400 end
+alloc uint8 small 4 end
+
+// The float of these bits: NaN made from 0/0 has another sign on each architecture.
+fn from_bits uint64 bits -> float64 as
+  alloc uint64 cell 1 end
+  bits cell .
+  cell @ptr ,float64
+end
+
+fn decimals float64 x uint places as x fmt::spec places fmt::precision text fmt::float :println end
+
+fn main -> int as
+  255 @int64 fmt::spec 16 fmt::base 8 fmt::width fmt::zeros fmt::prefix text fmt::int :println
+  -42 @int64 fmt::spec 6 fmt::width fmt::zeros text fmt::int :println
+  -42 @int64 fmt::spec 6 fmt::width '0' @uint8 fmt::fill text fmt::int :println
+  42 @int64 fmt::spec fmt::plus text fmt::int :println
+  42 @int64 fmt::spec 6 fmt::width fmt::left text fmt::int :print "|" :println
+  "ab" fmt::spec 6 fmt::width fmt::center '*' @uint8 fmt::fill text fmt::str :println
+  "abc" fmt::spec 6 fmt::width fmt::center '*' @uint8 fmt::fill text fmt::str :println
+  "abcdef" fmt::spec 3 fmt::precision text fmt::str :println
+  "abcdef" fmt::spec small fmt::str :println
+  5 @uint64 fmt::spec 2 fmt::base fmt::prefix text fmt::uint :println
+  8 @uint64 fmt::spec 8 fmt::base fmt::prefix text fmt::uint :println
+  35 @uint64 fmt::spec 12 fmt::base fmt::prefix text fmt::uint :println
+  255 @uint64 fmt::spec 16 fmt::base fmt::upper text fmt::uint :println
+  1 @int64 63 @int64 << fmt::spec text fmt::int :println
+  0 @uint64 1 @uint64 - fmt::spec 16 fmt::base text fmt::uint :println
+  true fmt::spec 6 fmt::width fmt::left text fmt::bool :print "|" :println
+  null fmt::spec text fmt::ptr :println
+  4096 @ptr fmt::spec 2 fmt::base text fmt::ptr :println
+  1.5 6 @uint decimals
+  0.1 20 @uint decimals
+  2.5 0 @uint decimals
+  3.5 0 @uint decimals
+  0.5 0 @uint decimals
+  -0.0 6 @uint decimals
+  9.995 2 @uint decimals
+  0.125 2 @uint decimals
+  0.375 2 @uint decimals
+  999.9999999 3 @uint decimals
+  123456789.0 2 @uint decimals
+  1e300 0 @uint decimals
+  5e-324 330 @uint decimals
+  1.7976931348623157e308 1 @uint decimals
+  2047 @uint64 52 @uint64 << 1 @uint64 51 @uint64 << | from_bits 6 @uint decimals
+  -1.0 0.0 / fmt::spec 8 fmt::width fmt::zeros text fmt::float :println
+  1.0 0.0 / fmt::spec fmt::upper fmt::plus text fmt::float :println
+  -3.25 fmt::spec 10 fmt::width fmt::zeros 1 @uint fmt::precision text fmt::float :println
+  2.0 fmt::spec 3 @uint fmt::precision small fmt::float :println
+  1.25 :println 0.1 @float32 :println
+  0
+end

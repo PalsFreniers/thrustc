@@ -10,7 +10,7 @@ nomme les déclarations qu'il contient `<nom>::<déclaration>` : dans l'espace `
 
 @example namespaces
 
-Dans un espace, ses noms et ceux des espaces qui l'entourent s'écrivent sans leur préfixe : `square` dans `geo` est `geo::square`. Un nom est cherché de l'espace le plus intérieur jusqu'aux noms globaux, donc une déclaration d'un espace cache une déclaration globale du même nom. Les autres noms s'écrivent en entier, comme `geo::norm` ; `geo::Point`, `geo::Mode::READ`, `geo::max[int]`, `,geo::Point.x` et `@geo::Point` marchent comme les noms sans espace.
+Dans un espace, ses noms et ceux des espaces qui l'entourent s'écrivent sans leur préfixe : `square` dans `geo` est `geo::square`. Un nom est cherché de l'espace le plus intérieur jusqu'aux noms globaux, donc une déclaration d'un espace cache une déclaration globale du même nom. Là où un type s'écrit, seuls les types comptent : une fonction `str` d'un espace ne cache pas le type `str`. Les autres noms s'écrivent en entier, comme `geo::norm` ; `geo::Point`, `geo::Mode::READ`, `geo::max[int]`, `,geo::Point.x` et `@geo::Point` marchent comme les noms sans espace.
 
 Une fonction est nommée avec son espace dans l'IR LLVM, `geo::norm`. Un `extern` garde le nom de sa fonction C : `extern puts` dans `libc` s'écrit `libc::puts`, et reste `puts` pour l'éditeur de liens.
 

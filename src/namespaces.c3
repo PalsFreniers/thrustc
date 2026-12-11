@@ -82,8 +82,10 @@ fn Symbol* Parser.declare(&self, String full, Symbol symbol)
 <*
  What `name` names here: from the innermost namespace open to the global names, then in the namespaces
  opened with `use`. `i::print` is `io::print` after `use io as i`.
+ With `types`, only the types count: where a type is written, `str` is the type even in a namespace that has a
+ function `str`.
 *>
-fn Symbol*? Parser.find(&self, String name)
+fn Symbol*? Parser.find(&self, String name, bool types = false)
 {
 	// A type parameter bound for an instance comes before the names of the namespaces.
 	if (try bound = self.symbols.get_ref(name)) if (bound.parameter) return bound;
@@ -99,15 +101,16 @@ fn Symbol*? Parser.find(&self, String name)
 	}
 	foreach_r (space : self.spaces)
 	{
-		if (try symbol = self.symbols.get_ref(string::tformat("%s::%s", space.name, name))) return self.visible(symbol);
+		if (try symbol = self.symbols.get_ref(string::tformat("%s::%s", space.name, name))) if (!types || symbol.is_type()) return self.visible(symbol);
 	}
-	if (try symbol = self.symbols.get_ref(name)) return self.visible(symbol);
+	if (try symbol = self.symbols.get_ref(name)) if (!types || symbol.is_type()) return self.visible(symbol);
 	Symbol* found;
 	foreach (use : self.uses)
 	{
 		if (use.short_name.len) continue;
 		Symbol*? symbol = self.symbols.get_ref(string::tformat("%s::%s", use.space, name));
 		if (catch symbol) continue;
+		if (types && !symbol.is_type()) continue;
 		if (symbol.is_private && !self.inside(symbol.space)) continue;
 		if (found && found != symbol) self.ambiguous(name, found, symbol);
 		found = symbol;
@@ -260,3 +263,5 @@ fn void Parser.private_declaration(&self, Token* keyword)
 	self.parse(next);
 	self.privacy = false;
 }
+
+fn bool Symbol.is_type(&self) => self.kind == TYPE || self.kind == GENERIC_TYPE;

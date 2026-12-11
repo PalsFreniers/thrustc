@@ -1,0 +1,19 @@
+addin "std/io"
+addin "std/fmt"
+use std
+
+alloc uint8 text 64 end
+
+fn main -> int as
+  // A `fmt::Spec` made once, then used for several values.
+  fmt::spec 16 fmt::base 8 fmt::width fmt::zeros fmt::prefix let fmt::Spec hex in
+    255 @int64 hex text fmt::int :println
+    4096 @int64 hex text fmt::int :println
+  end
+  -42 @int64 fmt::spec 6 fmt::width text fmt::int :println
+  "left" fmt::spec 8 fmt::width fmt::left '.' @uint8 fmt::fill text fmt::str :print "|" :println
+  0.1 fmt::spec 20 fmt::precision text fmt::float :println
+  2.5 fmt::spec 0 fmt::precision text fmt::float :println
+  3.14159 :println
+  0
+end

@@ -3,4 +3,5 @@
 addin "std/sys"
 addin "std/mem"
 addin "std/io"
+addin "std/fmt"
 addin "std/option"

@@ -1,0 +1,14 @@
+// 64-bit divisions with values known only at run time: on 32-bit targets they call the functions of `std/crt/divide`.
+addin "std/io"
+
+fn show int64 a int64 b as
+  a b / :print " " :print a b % :print " " :print
+  a @uint64 b @uint64 / :print " " :print a @uint64 b @uint64 % :println
+end
+
+fn main -> int as
+  #v.len @int64 1000000 @int64 * 1000000 @int64 * 7 @int64 show
+  -17 @int64 #v.len @int64 5 * show
+  17 @int64 -5 @int64 #v.len @int64 * show
+  0
+end

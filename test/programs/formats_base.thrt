@@ -1,0 +1,5 @@
+// A base out of 2 to 16 stops the program.
+addin "std/fmt"
+use std
+
+fn main -> int as fmt::spec 17 fmt::base let fmt::Spec options in end 0 end

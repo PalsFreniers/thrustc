@@ -10,7 +10,7 @@ names the declarations it holds `<name>::<declaration>`: in the namespace `geo`,
 
 @example namespaces
 
-Inside a namespace, its names and those of the namespaces around it are written without their prefix: `square` in `geo` is `geo::square`. A name is looked for from the innermost namespace to the global names, so a declaration of a namespace hides a global one of the same name. The other names are written in full, such as `geo::norm`; `geo::Point`, `geo::Mode::READ`, `geo::max[int]`, `,geo::Point.x` and `@geo::Point` work like the names without a namespace.
+Inside a namespace, its names and those of the namespaces around it are written without their prefix: `square` in `geo` is `geo::square`. A name is looked for from the innermost namespace to the global names, so a declaration of a namespace hides a global one of the same name. Where a type is written, only the types count: a function `str` of a namespace does not hide the type `str`. The other names are written in full, such as `geo::norm`; `geo::Point`, `geo::Mode::READ`, `geo::max[int]`, `,geo::Point.x` and `@geo::Point` work like the names without a namespace.
 
 A function is named with its namespace in the LLVM IR, `geo::norm`. An `extern` keeps the name of its C function: `extern puts` in `libc` is written `libc::puts`, and is `puts` for the linker.
 

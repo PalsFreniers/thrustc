@@ -200,7 +200,7 @@ fn Symbol*? Parser.generic_type(&self, Token* token, sz start, String text)
 	if (catch open) return NOT_FOUND~;
 	if (!open) return NOT_FOUND~;
 	String base = text[:open];
-	Symbol*? symbol = self.lookup(base);
+	Symbol*? symbol = self.lookup_type(base);
 	if (catch symbol) return NOT_FOUND~;
 	if (symbol.kind == GENERIC) not_a_type(token, base, symbol);
 	if (symbol.kind != GENERIC_TYPE) not_generic(token, base, symbol, text[open..]);
@@ -218,7 +218,7 @@ fn bool Parser.names_generic_type(&self, String text)
 {
 	sz? open = text.index_of_char('[');
 	if (catch open) return false;
-	Symbol*? symbol = self.lookup(text[:open]);
+	Symbol*? symbol = self.lookup_type(text[:open]);
 	return @ok(symbol) && symbol!!.kind == GENERIC_TYPE;
 }
 
@@ -294,7 +294,7 @@ fn Symbol* Parser.type_argument(&self, Token* token, sz start, String text)
 	}
 	if (try instance = self.generic_type(token, start, text)) return instance;
 	if (!is_type_path(text)) bad_type_arguments(token, string::tformat("`%s` is not a type", text));
-	Symbol*? symbol = self.lookup(text);
+	Symbol*? symbol = self.lookup_type(text);
 	if (catch symbol) self.unknown_type(token, text, " in the types");
 	self.refer(token, symbol, start, text.len);
 	if (symbol.kind != TYPE) not_a_type(token, text, symbol);
@@ -421,6 +421,15 @@ fn Symbol*? Parser.lookup(&self, String name)
 {
 	Symbol* symbol = self.find(name)!;
 	return symbol.parameter ? self.symbol_of(symbol.type) : symbol;
+}
+
+<*
+ A name where a type is written: the nearest type, else the nearest name, for the error that says what it is.
+*>
+fn Symbol*? Parser.lookup_type(&self, String name)
+{
+	if (try symbol = self.find(name, true)) return symbol.parameter ? self.symbol_of(symbol.type) : symbol;
+	return self.lookup(name);
 }
 
 <*

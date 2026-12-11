@@ -11,7 +11,7 @@
 
 The views of `#v` and `#e` point to the strings that the system gave to the program. In a library, `#v` and `#e` are those of the program that links it. A library linked by a C program fills them itself, before the functions of `#pragma atinit`, with the arguments that glibc, macOS and FreeBSD give to the functions of `.init_array`; with musl or on Windows, they stay empty.
 
-On Linux, `std/crt` defines `_start`, in assembly for each architecture, and the views live on the stack of the start. On a system with a C library, such as macOS or Windows, it defines `main`, called by the C library, and the views live in memory of `malloc`. It also gives `memset`, `memcpy`, `memmove`, `memcmp` and `strlen` to the programs without a C library: LLVM calls them for the loops that it recognises.
+On Linux, `std/crt` defines `_start`, in assembly for each architecture, and the views live on the stack of the start. On a system with a C library, such as macOS or Windows, it defines `main`, called by the C library, and the views live in memory of `malloc`. It also gives `memset`, `memcpy`, `memmove`, `memcmp` and `strlen` to the programs without a C library: LLVM calls them for the loops that it recognises. On 32-bit targets, it gives `__udivdi3`, `__umoddi3`, `__divdi3` and `__moddi3`, which divide the 64-bit integers.
 
 ## Freestanding
 

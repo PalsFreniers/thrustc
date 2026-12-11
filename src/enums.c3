@@ -178,7 +178,7 @@ fn Field* Parser.find_enumerator(&self, String text, Symbol** owner)
 	// The last `::`: the enum itself can be in a namespace, `io::Mode::READ`.
 	sz? separator = text.rindex_of("::");
 	if (catch separator) return null;
-	Symbol*? type = self.lookup(text[:separator]);
+	Symbol*? type = self.lookup_type(text[:separator]);
 	if (catch type) return null;
 	if (type.kind != TYPE || !type.type.is_enum()) return null;
 	*owner = type;

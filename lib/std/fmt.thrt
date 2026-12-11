@@ -1,0 +1,5 @@
+// Values written to a buffer as a `fmt::Spec` says: `fmt::int`, `fmt::uint`, `fmt::float`, `fmt::str`, `fmt::bool`
+// and `fmt::ptr` give the text written, cut at the end of the buffer.
+addin "std/fmt/spec"
+addin "std/fmt/write"
+addin "std/fmt/float"

@@ -1,0 +1,129 @@
+// Integers, strings, booleans and addresses, written to a buffer as a `fmt::Spec` says: the text written,
+// cut at the end of the buffer.
+addin "std/fmt/spec"
+
+namespace std
+namespace fmt
+  // The buffer being written, which takes no byte past its end.
+  private struct Out ptr uint8 data uint len uint used end
+
+  private fn Out:start array uint8 buffer ptr Out self as
+    buffer.data self .Out.data
+    buffer.len self .Out.len
+    0 @uint self .Out.used
+  end
+
+  private fn Out:byte uint8 value ptr Out self as
+    if self.used self.len < go
+      value self.data self.used + .8
+      self.used 1 + self .Out.used
+    end
+  end
+
+  private fn Out:bytes str text ptr Out self as
+    0 @uint during dup text.len < go
+      let uint i in text.data i + ,8 self :byte i 1 + end
+    end _
+  end
+
+  private fn Out:repeat uint8 value uint count ptr Out self as
+    0 @uint during dup count < go
+      let uint i in value self :byte i 1 + end
+    end _
+  end
+
+  private fn Out:text ptr Out self -> str as self.used self.data end
+
+  // Writes what comes before a body of `body` bytes: the fill, the sign and the prefix, or with `zeros` the sign,
+  // the prefix and the zeros. The fill left for after the body.
+  private fn Out:open Spec options str sign str lead uint body bool padded ptr Out self -> uint as
+    sign.len lead.len + body + let uint total in
+      if options.width total > go options.width total - else 0 @uint end let uint pad in
+        if padded go
+          sign self :bytes lead self :bytes '0' @uint8 pad self :repeat
+          0 @uint
+        else
+          if options.align RIGHT = go pad else if options.align LEFT = go 0 @uint else pad 2 @uint / end end
+          let uint before in
+            options.fill before self :repeat
+            sign self :bytes lead self :bytes
+            pad before -
+          end
+        end
+      end
+    end
+  end
+
+  private fn Out:close uint after Spec options ptr Out self as options.fill after self :repeat end
+
+  // `text` with the fill of `options`, as a whole.
+  private fn plain str text Spec options array uint8 buffer -> str as
+    alloc Out out 1 end
+    buffer out :start
+    options "" "" text.len false out :open let uint after in
+      text out :bytes
+      after options out :close
+    end
+    out :text
+  end
+
+  private fn sign_of bool negative Spec options -> str as
+    if negative go "-" else if options.plus go "+" else "" end end
+  end
+
+  // The digits of `magnitude` in the base of `options`, after the sign and the prefix.
+  private fn number uint64 magnitude bool negative Spec options array uint8 buffer -> str as
+    alloc uint8 digits 64 end
+    alloc Out out 1 end
+    buffer out :start
+    if options.upper go "0123456789ABCDEF" else "0123456789abcdef" end let str table in
+      magnitude 64 @uint
+      during
+        let uint64 v uint i in
+          table.data v options.base @uint64 % @uint + ,8 at digits i 1 - end .
+          v options.base @uint64 / i 1 -
+        end
+        <+> 0 @uint64 !=
+      go end
+      let uint64 v uint i in
+        if options.prefix ! go ""
+        else if options.base 16 @uint = go "0x"
+        else if options.base 8 @uint = go "0o"
+        else if options.base 2 @uint = go "0b"
+        else "" end end end end let str lead in
+          options negative options sign_of lead 64 i - options.zeros out :open let uint after in
+            64 i - digits.data i + out :bytes
+            after options out :close
+          end
+        end
+      end
+    end
+    out :text
+  end
+
+  fn int int64 value Spec options array uint8 buffer -> str as
+    // The opposite of the smallest value does not fit: its bits are read as unsigned.
+    if value 0 @int64 < go 0 @int64 value - @uint64 true else value @uint64 false end
+    options buffer number
+  end
+
+  fn uint uint64 value Spec options array uint8 buffer -> str as value false options buffer number end
+
+  // `true` or `false`.
+  fn bool bool value Spec options array uint8 buffer -> str as
+    if value go "true" else "false" end options buffer plain
+  end
+
+  // The bytes of `text`, at most `precision` with `fmt::precision`.
+  fn str str text Spec options array uint8 buffer -> str as
+    if options.precise go text.len options.precision [-] text.data else text end
+    options buffer plain
+  end
+
+  // In hexadecimal after `0x`, whatever the base; `null` is `(null)`.
+  fn ptr ptr value Spec options array uint8 buffer -> str as
+    if value null = go "(null)" options buffer plain ret end
+    value @uint @uint64 false 16 @uint addrof options .Spec.base true addrof options .Spec.prefix options buffer number
+  end
+end
+end

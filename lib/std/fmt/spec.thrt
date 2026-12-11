@@ -1,0 +1,51 @@
+// The options of `std::fmt`: a `fmt::Spec`, made by `fmt::spec` and changed by the words that take it first:
+// `fmt::spec 16 fmt::base 8 fmt::width fmt::zeros`.
+addin "std/option/option"
+
+namespace std
+namespace fmt
+  private const LEFT 0 end
+  private const RIGHT 1 end
+  private const CENTER 2 end
+
+  struct Spec
+    uint base       // From 2 to 16.
+    uint width      // The smallest number of bytes written, with the fill.
+    uint8 fill
+    int align       // LEFT, RIGHT or CENTER.
+    bool plus       // `+` before the numbers that are not negative.
+    bool prefix     // `0b`, `0o` or `0x` in the bases 2, 8 and 16.
+    bool zeros      // Zeros after the sign and the prefix, up to the width.
+    bool upper      // The digits and the names of the floats in uppercase.
+    uint precision  // The decimals of the floats, the most bytes of a `str` when `precise`.
+    bool precise
+  end
+
+  // Base 10, no width, filled with spaces, aligned right, 6 decimals.
+  fn spec -> Spec as 10 @uint 0 @uint ' ' @uint8 RIGHT false false false false 6 @uint false end
+
+  // The base of the integers, from 2 to 16; another one stops the program.
+  fn base Spec options uint value -> Spec as
+    if value 2 @uint < value 16 @uint > | go "std::fmt::base" "the base goes from 2 to 16" option::fail end
+    value addrof options .Spec.base options
+  end
+
+  fn width Spec options uint value -> Spec as value addrof options .Spec.width options end
+  fn fill Spec options uint8 value -> Spec as value addrof options .Spec.fill options end
+  fn left Spec options -> Spec as LEFT addrof options .Spec.align options end
+  fn right Spec options -> Spec as RIGHT addrof options .Spec.align options end
+  // An odd number of fill bytes puts the extra one after the text.
+  fn center Spec options -> Spec as CENTER addrof options .Spec.align options end
+  fn plus Spec options -> Spec as true addrof options .Spec.plus options end
+  fn prefix Spec options -> Spec as true addrof options .Spec.prefix options end
+  fn zeros Spec options -> Spec as true addrof options .Spec.zeros options end
+  fn upper Spec options -> Spec as true addrof options .Spec.upper options end
+
+  // The decimals of a float, or the most bytes that `fmt::str` writes.
+  fn precision Spec options uint value -> Spec as
+    value addrof options .Spec.precision
+    true addrof options .Spec.precise
+    options
+  end
+end
+end

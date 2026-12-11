@@ -1,7 +1,8 @@
 // `:print`, `:println`, `:eprint` and `:eprintln` on the built-in types: to the standard output, or to the
-// standard error with `e`, then a new line with `ln`. The integers are written in decimal, a `bool` as `true`
-// or `false`, a `ptr` in hexadecimal as `0x…`, and `null` as `(null)`.
+// standard error with `e`, then a new line with `ln`. The integers are written in decimal, the floats with 6
+// decimals as `fmt::float`, a `bool` as `true` or `false`, a `ptr` in hexadecimal as `0x…`, and `null` as `(null)`.
 addin "std/io/writer"
+addin "std/fmt/float"
 
 namespace std
 namespace io
@@ -43,6 +44,41 @@ namespace io
       <+> 0 @uint64 !=
     go end
     let uint64 v uint i in "0x" self :write 18 i - digits.data i + self :write end
+  end
+
+  // The 309 digits of the largest float, its sign and its decimals fit.
+  private fn Writer:float float64 value ptr Writer self as
+    alloc uint8 text 320 end
+    value fmt::spec text fmt::float self :write
+  end
+
+  // The float64 of a float32, from their bits: a processor without floats, such as riscv32 here, would call a
+  // function of the compiler runtime for the conversion.
+  private fn widen float32 value -> float64 as
+    alloc float32 small 1 end
+    alloc uint64 large 1 end
+    value small .
+    small @ptr ,uint32 @uint64 let uint64 bits in
+      bits 31 @uint64 >> 63 @uint64 <<
+      bits 23 @uint64 >> 255 @uint64 &
+      bits 8388607 @uint64 &
+    end
+    let uint64 sign uint64 exponent uint64 fraction in
+      if exponent 255 @uint64 = go
+        sign 2047 @uint64 52 @uint64 << | fraction 29 @uint64 << |
+      else if exponent 0 @uint64 != go
+        sign exponent 896 @uint64 + 52 @uint64 << | fraction 29 @uint64 << |
+      else if fraction 0 @uint64 = go
+        sign
+      else
+        // A subnormal: its highest bit becomes the hidden one.
+        22 @uint64 during dup let uint64 h in fraction h >> 1 @uint64 & 0 @uint64 = end go 1 @uint64 - end
+        let uint64 h in
+          sign h 874 @uint64 + 52 @uint64 << | fraction 52 @uint64 h - << 1 @uint64 52 @uint64 << 1 @uint64 - & |
+        end
+      end end end
+    end
+    large . large @ptr ,float64
   end
 
   private fn Writer:bool bool value ptr Writer self as if value go "true" else "false" end self :write end
@@ -100,6 +136,16 @@ namespace io
   fn uint64:println uint64 self as self stdout :unsigned "\n" stdout :write end
   fn uint64:eprint uint64 self as self stderr :unsigned end
   fn uint64:eprintln uint64 self as self stderr :unsigned "\n" stderr :write end
+
+  fn float32:print float32 self as self widen stdout :float end
+  fn float32:println float32 self as self widen stdout :float "\n" stdout :write end
+  fn float32:eprint float32 self as self widen stderr :float end
+  fn float32:eprintln float32 self as self widen stderr :float "\n" stderr :write end
+
+  fn float64:print float64 self as self stdout :float end
+  fn float64:println float64 self as self stdout :float "\n" stdout :write end
+  fn float64:eprint float64 self as self stderr :float end
+  fn float64:eprintln float64 self as self stderr :float "\n" stderr :write end
 
   fn bool:print bool self as self stdout :bool end
   fn bool:println bool self as self stdout :bool "\n" stdout :write end

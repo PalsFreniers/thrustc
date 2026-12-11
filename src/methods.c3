@@ -86,7 +86,7 @@ fn void Parser.method(&self, Token* keyword, Token* name, sz colon, Pending* pen
 *>
 fn Symbol* Parser.method_owner(&self, Token* token, String text, bool generic)
 {
-	Symbol*? owner = self.lookup(text);
+	Symbol*? owner = self.lookup_type(text);
 	if (catch owner) self.unknown_type(token, text, " of the method");
 	self.refer(token, owner, 0, text.len);
 	if (generic ? owner.kind == GENERIC_TYPE : owner.kind == TYPE) return owner;
@@ -140,7 +140,7 @@ fn Function*? Parser.method_use(&self, Token* token)
 	if (!colon) return NOT_FOUND~;
 	String owner_text = token.text[:colon];
 	String method = token.text[colon + 1..];
-	Symbol*? owner = self.generic_type(token, 0, owner_text) ?? self.lookup(owner_text);
+	Symbol*? owner = self.generic_type(token, 0, owner_text) ?? self.lookup_type(owner_text);
 	if (catch owner) return NOT_FOUND~;
 	if (owner.kind != TYPE) return NOT_FOUND~;
 	String key = string::tformat("%s:%s", owner.name, method);

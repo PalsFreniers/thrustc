@@ -1,0 +1,47 @@
+// The functions that a 32-bit processor calls to divide 64-bit integers, as libgcc and compiler-rt give them to a
+// C program: `__udivdi3`, `__umoddi3`, `__divdi3` and `__moddi3`. They divide by shifts and subtractions, so that
+// they call no division themselves.
+
+namespace std
+namespace crt
+  #if LIBRARY LIBC | ! BITS 32 = &
+  // The quotient and the remainder of `a` by `b`, one bit at a time.
+  private fn divide uint64 a uint64 b -> uint64 uint64 as
+    0 @uint64 0 @uint64 64 during dup 0 > go
+      let uint64 quotient uint64 rest int i in
+        rest 1 @uint64 << a i 1 - @uint64 >> 1 @uint64 & | let uint64 next in
+          if next b >= go
+            quotient 1 @uint64 i 1 - @uint64 << | next b -
+          else
+            quotient next
+          end
+          i 1 -
+        end
+      end
+    end _
+  end
+
+  private fn magnitude int64 value -> uint64 as if value 0 @int64 < go 0 @int64 value - else value end @uint64 end
+
+  #pragma export "__udivdi3"
+  private fn c_udivdi3 uint64 a uint64 b -> uint64 as a b divide _ end
+
+  #pragma export "__umoddi3"
+  private fn c_umoddi3 uint64 a uint64 b -> uint64 as a b divide let uint64 quotient uint64 rest in rest end end
+
+  // The quotient goes toward zero, negative when the signs differ.
+  #pragma export "__divdi3"
+  private fn c_divdi3 int64 a int64 b -> int64 as
+    a magnitude b magnitude divide _ @int64
+    if a 0 @int64 < b 0 @int64 < ^ go let int64 q in 0 @int64 q - end end
+  end
+
+  // The remainder has the sign of `a`.
+  #pragma export "__moddi3"
+  private fn c_moddi3 int64 a int64 b -> int64 as
+    a magnitude b magnitude divide let uint64 quotient uint64 rest in rest @int64 end
+    if a 0 @int64 < go let int64 r in 0 @int64 r - end end
+  end
+  #end
+end
+end

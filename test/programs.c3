@@ -144,6 +144,23 @@ fn void output_is_given_by_line_on_a_terminal() @test
 	test::eq(run.out, "first line\r\nrest\r\n");
 }
 
+fn void formats_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("formats", target, "-O2");
+}
+
+fn void divisions_of_64_bits_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("divide", target, "-O2");
+}
+
+fn void formats_refuse_an_unknown_base() @test
+{
+	Outcome outcome = build_and_run("formats_base");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::fmt::base: the base goes from 2 to 16\n");
+}
+
 fn void freestanding_programs_start_themselves() @test
 {
 	Options options = test_options(string::tformat("%s/freestanding", build_dir()));

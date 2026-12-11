@@ -1,0 +1,231 @@
+// Floats in decimal with a precision, exactly as printf: the digits of the exact value of the float, the last one
+// rounded to the nearest and a tie to the even one. The value is mantissa × 2^shift; its integer part and its
+// fraction are big integers of 36 limbs of 32 bits, enough for the 1024 bits of the largest integer part and the
+// 1074 bits of the smallest fraction.
+addin "std/fmt/write"
+
+namespace std
+namespace fmt
+  private const LIMBS 36 end
+
+  private fn clear array uint32 big as
+    0 @uint during dup big.len < go
+      let uint i in 0 @uint32 at big i end . i 1 + end
+    end _
+  end
+
+  // Puts `value` in the two first limbs of a cleared `big`.
+  private fn load uint64 value array uint32 big as
+    value @uint32 at big 0 end .
+    value 32 @uint64 >> @uint32 at big 1 end .
+  end
+
+  private fn empty array uint32 big -> bool as
+    0 @uint during dup big.len < go
+      let uint i in
+        if at big i end , 0 @uint32 != go false ret end
+        i 1 +
+      end
+    end _
+    true
+  end
+
+  // big = big × factor over its first `count` limbs, with `factor` below 2^32: the carry.
+  private fn multiply array uint32 big uint count uint64 factor -> uint64 as
+    0 @uint64 0 @uint during dup count < go
+      let uint64 carry uint i in
+        at big i end , @uint64 factor * carry + let uint64 t in
+          t @uint32 at big i end .
+          t 32 @uint64 >> i 1 +
+        end
+      end
+    end _
+  end
+
+  // big = big / 10^9: the remainder.
+  private fn divide array uint32 big -> uint64 as
+    0 @uint64 big.len during dup 0 @uint > go
+      let uint64 rest uint i in
+        rest 32 @uint64 << at big i 1 - end , @uint64 | let uint64 t in
+          t 1000000000 @uint64 / @uint32 at big i 1 - end .
+          t 1000000000 @uint64 % i 1 -
+        end
+      end
+    end _
+  end
+
+  // The decimal digits of `big` at the end of `whole`, `big` ending at zero: where they start.
+  private fn decimal array uint32 big array uint8 whole -> uint as
+    whole.len
+    during
+      big divide 9 @uint
+      during dup 0 @uint > go
+        let uint place uint64 chunk uint n in
+          chunk 10 @uint64 % '0' @uint64 + @uint8 at whole place 1 - end .
+          place 1 - chunk 10 @uint64 / n 1 -
+        end
+      end _ _
+      big empty !
+    go end
+    // The zeros before the first digit of the last chunk, but the last digit.
+    during dup let uint place in place whole.len 1 @uint - < at whole place end , '0' @uint8 = & end go 1 + end
+  end
+
+  // Adds one to the digits of `whole` from `start`: where they start, one more digit when all were nines.
+  private fn carry array uint8 whole uint start -> uint as
+    whole.len during dup start > go
+      let uint place in
+        if at whole place 1 - end , '9' @uint8 != go
+          at whole place 1 - end , 1 @uint8 + at whole place 1 - end .
+          start ret
+        end
+        '0' @uint8 at whole place 1 - end .
+        place 1 -
+      end
+    end _
+    '1' @uint8 at whole start 1 - end .
+    start 1 -
+  end
+
+  // The fraction of mantissa × 2^-scale, as a big integer over 2^(32 × top): top.
+  private fn fraction uint64 mantissa uint scale array uint32 big -> uint as
+    big clear
+    if scale 64 @uint < go mantissa mantissa scale @uint64 >> scale @uint64 << - else mantissa end big load
+    32 @uint scale 32 @uint % - 32 @uint % let uint pad in
+      big LIMBS @uint 1 @uint64 pad @uint64 << multiply _
+      scale pad + 32 @uint /
+    end
+  end
+
+  // The next decimal of the fraction.
+  private fn next array uint32 big uint top -> uint8 as
+    big top 1 + 10 @uint64 multiply _
+    at big top end , @uint8
+    0 @uint32 at big top end .
+  end
+
+  // Reads `places` decimals: the place of the last one that is not 9 (`places` when all are), and whether
+  // the rest rounds them up: above one half, or one half after an odd digit. `last` is the digit before them.
+  private fn scan array uint32 big uint top uint places uint8 last -> uint bool as
+    places last 0 @uint during dup places < go
+      let uint place uint8 previous uint i in
+        big top next let uint8 digit in
+          if digit 9 @uint8 != go i else place end digit i 1 +
+        end
+      end
+    end _
+    let uint place uint8 previous in
+      big top 1 + 2 @uint64 multiply _
+      at big top end , 1 @uint32 = let bool half in
+        0 @uint32 at big top end .
+        place
+        half big empty ! previous 1 @uint8 & 1 @uint8 = | &
+      end
+    end
+  end
+
+  private const AS_READ 0 end   // The decimals as they are.
+  private const RAISED 1 end    // One more on the decimal at `place`, zeros after it.
+  private const ZEROS 2 end     // Zeros: the integer part took the carry.
+
+  private fn Out:decimals array uint32 big uint top uint places uint place int mode ptr Out self as
+    0 @uint during dup places < go
+      let uint i in
+        big top next let uint8 digit in
+          if mode ZEROS = go 0 @uint8
+          else if mode RAISED = go
+            if i place < go digit else if i place = go digit 1 @uint8 + else 0 @uint8 end end
+          else digit end end
+          '0' @uint8 + self :byte
+        end
+        i 1 +
+      end
+    end _
+  end
+
+  // `inf` or `nan`, `INF` or `NAN` with `fmt::upper`, after the sign: the width counts, `fmt::zeros` does not.
+  private fn Out:special str name str sign Spec options ptr Out self as
+    options sign "" name.len false self :open let uint after in
+      name self :bytes
+      after options self :close
+    end
+  end
+
+  // `precision` decimals, 6 by default: `-0.000000` keeps its sign.
+  fn float float64 value Spec options array uint8 buffer -> str as
+    alloc float64 cell 1 end
+    alloc uint8 whole 320 end
+    alloc uint32 big 36 end
+    alloc Out out 1 end
+    buffer out :start
+    value cell .
+    cell @ptr ,uint64 let uint64 bits in
+      bits 63 @uint64 >> 1 @uint64 = options sign_of
+      bits 52 @uint64 >> 2047 @uint64 & @int
+      bits 1 @uint64 52 @uint64 << 1 @uint64 - &
+    end
+    let str sign int exponent uint64 bits in
+      if exponent 2047 = go
+        if bits 0 @uint64 = go
+          if options.upper go "INF" else "inf" end
+        else
+          if options.upper go "NAN" else "nan" end
+        end
+        sign options out :special
+        out :text ret
+      end
+      if exponent 0 = go bits -1074 else bits 1 @uint64 52 @uint64 << | exponent 1075 - end
+      let uint64 mantissa int shift in
+        // The integer part.
+        big clear
+        if shift 0 >= go
+          mantissa big load
+          shift during dup 31 >= go big LIMBS @uint 1 @uint64 31 @uint64 << multiply _ 31 - end
+          let int rest in big LIMBS @uint 1 @uint64 rest @uint64 << multiply _ end
+        else
+          if shift -64 > go mantissa 0 shift - @uint64 >> else 0 @uint64 end big load
+        end
+        big whole decimal
+        options.precision let uint start uint places in
+          // The decimals: none to round without a fraction.
+          if shift 0 < go
+            mantissa 0 shift - @uint big fraction let uint top in
+              big top places at whole whole.len 1 - end , scan
+              let uint place bool up in
+                if up place places = & go
+                  whole start carry ZEROS
+                else
+                  start if up go RAISED else AS_READ end
+                end
+                let uint start int mode in
+                  mantissa 0 shift - @uint big fraction _
+                  whole.len start - if places 0 @uint > go places 1 + else 0 @uint end +
+                  let uint body in
+                    options sign "" body options.zeros out :open let uint after in
+                      whole.len start - whole.data start + out :bytes
+                      if places 0 @uint > go
+                        '.' @uint8 out :byte
+                        big top places place mode out :decimals
+                      end
+                      after options out :close
+                    end
+                  end
+                end
+              end
+            end
+          else
+            whole.len start - if places 0 @uint > go places 1 + else 0 @uint end + let uint body in
+              options sign "" body options.zeros out :open let uint after in
+                whole.len start - whole.data start + out :bytes
+                if places 0 @uint > go '.' @uint8 out :byte '0' @uint8 places out :repeat end
+                after options out :close
+              end
+            end
+          end
+        end
+      end
+    end
+    out :text
+  end
+end
+end

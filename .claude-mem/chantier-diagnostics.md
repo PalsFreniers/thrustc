@@ -226,3 +226,12 @@ Puis : --lsp.
   - lecture : io::read (array uint8 -> Result[uint,Error]) et io::read_line dans un tampon donné ; le \n est GARDÉ (0 = fin), ligne trop longue :
     rend ce qui tient, la suite à l appel suivant (comme fgets). Version String en S3.
   - méthodes sur types natifs déclarées dans std::io : trouvées sans `use` (vérifié).
+- S2 std::fmt (décisions 2026-12-11) :
+  - texte dans un tampon donné (array uint8) → rend la str écrite ; trop petit = TRONQUÉ (comme snprintf), sans erreur.
+  - options : base 2..16 (minuscules, fmt::upper), largeur + remplissage (octet) + alignement gauche/droite/centre (impair : le surplus à DROITE),
+    signe + (fmt::plus), préfixe 0b/0o/0x seulement pour 2/8/16 (fmt::prefix), fmt::zeros = zéros après signe et préfixe (fill '0' seul remplit devant tout).
+  - forme : struct fmt::Spec rempli par des fonctions qui le prennent en premier : `fmt::spec 16 fmt::base 8 fmt::width`, puis `255 spec text fmt::int`.
+  - noms : fmt::int (int64), fmt::uint (uint64), fmt::float (float64), fmt::str, fmt::bool, fmt::ptr.
+  - flottants dès S2 : :print avec 6 décimales (%f) ; fmt avec précision ; EXACT comme printf (grands entiers) ; -0.000000 garde le signe,
+    inf/-inf/nan (majuscules avec upper), largeur oui, zeros non.
+  - fmt::str : la précision limite le nombre d OCTETS (%.3s).

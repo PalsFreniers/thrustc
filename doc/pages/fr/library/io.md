@@ -7,6 +7,7 @@
 | Type | Écrit |
 | --- | --- |
 | `int`, `int8` … `int64`, `uint`, `uint8` … `uint64` | En décimal, `-` devant une valeur négative ; un `uint8` est un nombre. |
+| `float32`, `float64` | Avec 6 décimales, comme [`fmt::float`](library/fmt). |
 | `bool` | `true` ou `false`. |
 | `str` | Ses octets. |
 | `ptr` | En hexadécimal, `0xff` ; `null` donne `(null)`. |
