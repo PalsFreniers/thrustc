@@ -1,0 +1,4 @@
+static_library b as
+  main "b.thrt"
+  link_arg "-l:libssl.so.3"
+end

@@ -3,4 +3,5 @@ dependency math as path "../math" end
 static_library shapes as
   main "src/shapes.thrt"
   addin "vendor"
+  link_arg "--as-needed"
 end

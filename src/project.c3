@@ -19,7 +19,7 @@ struct Build
 	bool         unsafe_arrays;
 	List{Token*} macros;   // `define <name> … end`, given to the program, words and all.
 	List{String} includes;
-	List{String} links;
+	List{Token*} links;    // `link_arg`, with their places for the errors.
 }
 
 <*
@@ -50,6 +50,7 @@ struct Package
 	String           root;          // The root file of the library of a dependency.
 	String[]         search_paths;  // Its `addin` directories, the directory of its root file, the standard library.
 	List{Dependency} dependencies;  // Its own only: those of a dependency are not seen by the project.
+	List{Token*}     links;         // The `link_arg` of the library of a dependency.
 }
 
 struct Project
@@ -254,7 +255,7 @@ fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, boo
 			case "main":     build.main = project_value(parser, word, STR, "a string, the path of the root file").str;
 			case "entry":    build.entry = project_value(parser, word, WORD, "a name, the entry function").text;
 			case "addin":    build.includes.push(project_value(parser, word, STR, "a string, a directory where the `addin` of the program look").str);
-			case "link_arg": build.links.push(project_value(parser, word, STR, "a string, an argument of the linker").str);
+			case "link_arg": build.links.push(project_value(parser, word, STR, "a string, an argument of the linker"));
 			case "output":   build.output = project_value(parser, word, STR, "a string, the name of the output").str;
 			case "unsafe_arrays": build.unsafe_arrays = true;
 			case "define":
@@ -341,12 +342,20 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 		if (part.unsafe_arrays) options.unsafe_arrays = true;
 		foreach (include : part.includes) options.include_paths.push(self.path(include));
 		options.prelude.push_all(part.macros.array_view());
-		options.link_args.push_all(part.links.array_view());
 	}
 	// The directory of the root file, then the standard library.
 	options.include_paths.push(self.main(build).path_tdirname()!!);
 	options.include_paths.push_all(library);
 	options.package = self.package(global, library, offline: offline);
+	// The arguments of the linker of the target, then those of the libraries of the dependencies, once each.
+	List{Token*} links;
+	links.tinit();
+	foreach (part : (Build*[2]){ &self.common, build }) links.push_all(part.links.array_view());
+	List{Package*} seen;
+	seen.tinit();
+	options.package.add_links(&links, &seen);
+	check_links(links.array_view());
+	foreach (link : links) if (!options.link_args.contains(link.str)) options.link_args.push(link.str);
 	String profile = release ? "release" : "debug";
 	String directory = string::tformat("%s/build/%s", self.root, profile);
 	String output = build.output.len ? build.output : self.common.output.len ? self.common.output : build.name.text;
@@ -841,10 +850,74 @@ fn Package* load_dependency(DependencyBlock* block, String directory, Resolver* 
 	paths.tinit();
 	foreach (part : (Build*[2]){ &project.common, build }) foreach (include : part.includes) paths.push(project.path(include));
 	paths.push(package.root.path_tdirname()!!);
+	foreach (part : (Build*[2]){ &project.common, build }) package.links.push_all(part.links.array_view());
 	paths.push_all(resolver.library);
 	package.search_paths = paths.array_view();
 	resolver.loading.push(directory);
 	project.add_dependencies(package, resolver);
 	(void)resolver.loading.pop();
 	return package;
+}
+
+<*
+ The `link_arg` of the dependencies of `self` and of theirs, each package once.
+*>
+fn void Package.add_links(&self, List{Token*}* links, List{Package*}* seen)
+{
+	foreach (dependency : self.dependencies)
+	{
+		if (seen.contains(dependency.package)) continue;
+		seen.push(dependency.package);
+		links.push_all(dependency.package.links.array_view());
+		dependency.package.add_links(links, seen);
+	}
+}
+
+<*
+ The library that a `link_arg` names and its version, empty when it names none: `-l:libssl.so.3`, a path to
+ `libssl.so.3`, or `-lssl` whose version is the `-L` of its project.
+*>
+fn String link_library(Token* link, Token*[] links, String* version)
+{
+	String arg = link.str;
+	*version = "";
+	if (arg.starts_with("-l") && !arg.starts_with("-l:"))
+	{
+		DString directories;
+		directories.tinit();
+		foreach (other : links) if (other.loc.file == link.loc.file && other.str.starts_with("-L")) directories.appendf("%s ", other.str);
+		*version = directories.str_view();
+		return string::tformat("lib%s", arg[2..]);
+	}
+	String name = arg.starts_with("-l:") ? arg[3..] : (arg.file_tbasename() ?? arg);
+	if (!name.starts_with("lib")) return "";
+	sz? shared = name.index_of(".so");
+	if (catch shared) return name.ends_with(".a") ? name[:name.len - 2] : "";
+	if (name.len > shared + 4) *version = name[shared + 4..];
+	return name[:shared];
+}
+
+<*
+ Two arguments that link two versions of one library: other numbers after `.so`, or `-l` with other `-L`.
+*>
+fn void check_links(Token*[] links)
+{
+	foreach (i, link : links)
+	{
+		String version;
+		String library = link_library(link, links, &version);
+		if (!library.len || !version.len) continue;
+		foreach (other : links[i + 1..])
+		{
+			String other_version;
+			if (link_library(other, links, &other_version) != library || !other_version.len || other_version == version) continue;
+			// `-l` names its version by its directories.
+			String first = version.starts_with("-L") ? string::tformat("%s` from `%s", link.str, version.trim()) : link.str;
+			String second = other_version.starts_with("-L") ? string::tformat("%s` from `%s", other.str, other_version.trim()) : other.str;
+			report(other, PROJECT_DEPENDENCY, "the library `%s` is linked in two versions: `%s` and `%s`", library, first, second);
+			note(link.loc, "the other one is asked here");
+			help("make the projects and their dependencies agree on one version of `%s`", library);
+			abort_compilation();
+		}
+	}
 }

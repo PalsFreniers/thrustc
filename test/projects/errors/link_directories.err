@@ -1,0 +1,7 @@
+[ERROR E1104] $ROOT/b/project.phrt:4:12 => the library `libfoo` is linked in two versions: `-lfoo` from `-L/opt/a` and `-lfoo` from `-L/opt/b`
+    4 |   link_arg "-lfoo"
+      |            ^~~~~~~
+[NOTE] $ROOT/a/project.phrt:4:12 => the other one is asked here
+[HELP] make the projects and their dependencies agree on one version of `libfoo`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

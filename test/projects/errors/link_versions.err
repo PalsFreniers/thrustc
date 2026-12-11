@@ -1,0 +1,7 @@
+[ERROR E1104] $ROOT/b/project.phrt:3:12 => the library `libssl` is linked in two versions: `-l:libssl.so.1.1` and `-l:libssl.so.3`
+    3 |   link_arg "-l:libssl.so.3"
+      |            ^~~~~~~~~~~~~~~~
+[NOTE] $ROOT/a/project.phrt:3:12 => the other one is asked here
+[HELP] make the projects and their dependencies agree on one version of `libssl`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1104`.

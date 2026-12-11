@@ -1,0 +1,5 @@
+static_library b as
+  main "b.thrt"
+  link_arg "-L/opt/b"
+  link_arg "-lfoo"
+end

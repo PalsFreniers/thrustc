@@ -1,1 +1,1 @@
-static_library math as main "src/math.thrt" end
+static_library math as main "src/math.thrt" link_arg "-L/usr/lib" end

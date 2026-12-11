@@ -152,6 +152,10 @@ fn void projects_use_the_libraries_of_their_dependencies() @test
 	Run run = thrust({ "run", "-s" }, string::tformat("%s/uses", PROJECTS));
 	test::eq(run.err, "");
 	test::eq(run.out, "24\n36\n");
+	// The `link_arg` of the libraries of the dependencies, and of theirs, are given once each.
+	String built = thrust({ "build" }, string::tformat("%s/uses", PROJECTS)).out;
+	test::eq(built.tsplit("-z --as-needed").len, 2);
+	test::@check(built.contains("-z -L/usr/lib"), "%s", built);
 	test::eq(thrust({ "clean", "-s" }, string::tformat("%s/uses", PROJECTS)).code, 0);
 }
 

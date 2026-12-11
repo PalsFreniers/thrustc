@@ -62,7 +62,7 @@ A target takes the settings of the `project` block, then its own: the lists (`de
 dependency shapes as path "../shapes" end
 ```
 
-makes the library of another project reachable: the project in `../shapes` has one `static_library` or `shared_library`, and `addin "shapes/circle"` reads `circle.thrt` in the directory of its root file. `addin "shapes"` alone reads its root file. The files of `shapes` are compiled with the program, with the `addin` directories of its library; the other settings are those of the project that builds.
+makes the library of another project reachable: the project in `../shapes` has one `static_library` or `shared_library`, and `addin "shapes/circle"` reads `circle.thrt` in the directory of its root file. `addin "shapes"` alone reads its root file. The files of `shapes` are compiled with the program, with the `addin` directories of its library, and the `link_arg` of its library are given to the linker, once each; the other settings are those of the project that builds. Two versions of one library cannot be linked: `-l:libssl.so.1.1` and `-l:libssl.so.3`, or `-lfoo` with other `-L`.
 
 Each project sees its own dependencies only: when `shapes` depends on `math`, the files of `shapes` reach `math`, but the project must declare `math` too to use it.
 

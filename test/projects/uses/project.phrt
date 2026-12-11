@@ -1,5 +1,5 @@
 // A project that uses the library of another one, which has its own dependency.
-project "uses" as addin "../../programs/lib" end
+project "uses" as addin "../../programs/lib" link_arg "--as-needed" end
 
 dependency shapes as path "../shapes" end
 

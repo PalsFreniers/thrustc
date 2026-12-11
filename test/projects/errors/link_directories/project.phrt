@@ -1,0 +1,3 @@
+dependency a as path "a" end
+dependency b as path "b" end
+executable app as main "m.thrt" end

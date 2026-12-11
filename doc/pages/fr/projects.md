@@ -62,7 +62,7 @@ Une cible prend les réglages du bloc `project`, puis les siens : les listes (`d
 dependency shapes as path "../shapes" end
 ```
 
-rend accessible la bibliothèque d'un autre projet : le projet de `../shapes` a une `static_library` ou une `shared_library`, et `addin "shapes/circle"` lit `circle.thrt` dans le dossier de son fichier racine. `addin "shapes"` seul lit son fichier racine. Les fichiers de `shapes` sont compilés avec le programme, avec les dossiers `addin` de sa bibliothèque ; les autres réglages sont ceux du projet qui construit.
+rend accessible la bibliothèque d'un autre projet : le projet de `../shapes` a une `static_library` ou une `shared_library`, et `addin "shapes/circle"` lit `circle.thrt` dans le dossier de son fichier racine. `addin "shapes"` seul lit son fichier racine. Les fichiers de `shapes` sont compilés avec le programme, avec les dossiers `addin` de sa bibliothèque, et les `link_arg` de sa bibliothèque vont à l'éditeur de liens, une fois chacun ; les autres réglages sont ceux du projet qui construit. Deux versions d'une même bibliothèque ne peuvent pas être liées : `-l:libssl.so.1.1` et `-l:libssl.so.3`, ou `-lfoo` avec d'autres `-L`.
 
 Chaque projet ne voit que ses propres dépendances : quand `shapes` dépend de `math`, les fichiers de `shapes` atteignent `math`, mais le projet doit aussi déclarer `math` pour l'utiliser.
 

@@ -46,7 +46,7 @@ executable demo as main "main.thrt" end
 
 ## E1104: wrong dependency
 
-A dependency names the directory of another project with `path`, or its git repository with `git` and at most one `tag`, `branch` or `commit`, once, and that project has one library, `static_library` or `shared_library`: `addin "<dependency>/<file>"` looks in the directory of its root file. Two projects cannot depend on each other, and two git dependencies with one name come from one url, at one revision. The repository must be cloned, and have the revision.
+A dependency names the directory of another project with `path`, or its git repository with `git` and at most one `tag`, `branch` or `commit`, once, and that project has one library, `static_library` or `shared_library`: `addin "<dependency>/<file>"` looks in the directory of its root file. Two projects cannot depend on each other, and two git dependencies with one name come from one url, at one revision. The repository must be cloned, and have the revision. The projects cannot link two versions of one library.
 
 ```thrust
 dependency shapes as end
