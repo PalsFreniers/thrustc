@@ -11,11 +11,14 @@ The data comes first and the file descriptor last, on top of the stack:
 
 | Word | Stack | Effect |
 | --- | --- | --- |
+| `std::sys::read` | `array uint8 buffer int fd -> Result[uint,Error]` | Reads at most `buffer.len` bytes of `fd`: the number read, 0 at the end. |
 | `std::sys::write` | `str data int fd -> Result[uint,Error]` | Writes the bytes of `data` to `fd`: the number written. |
 | `std::sys::exit` | `int code ->` | Stops the program with the status `code`, without the functions of `#pragma atexit`. |
 | `std::sys::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> Result[ptr,Error]` | Maps memory, as `mmap` in C. |
 | `std::sys::munmap` | `ptr address uint size -> Result[bool,Error]` | Unmaps memory. |
+| `std::sys::linux::read` | `ptr data uint len int fd -> int` | The raw call. |
 | `std::sys::linux::write` | `ptr data uint len int fd -> int` | The raw call. |
+| `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | The raw call. |
 | `std::sys::linux::exit` | `int code ->` | The raw call, `exit_group`. |
 | `std::sys::linux::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> int` | The raw call. |
 | `std::sys::linux::munmap` | `ptr address uint size -> int` | The raw call. |

@@ -1,0 +1,11 @@
+// On a terminal, the standard output is given to the system at each line: `line` comes before `rest`,
+// written without a buffer to the standard error.
+addin "std/io"
+use std
+
+fn main -> int as
+  "first " :print "line\n" :print
+  "rest" io::stderr :write
+  "\n" :print
+  0
+end

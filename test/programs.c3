@@ -121,6 +121,29 @@ fn void custom_entry_function() @test
 	test::eq(execute({ string::tformat("%s/custom", BUILD) }).out, "7\n");
 }
 
+fn void input_and_output_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("io", target, "-O2", input: "ab\n\nlonger line\nlast");
+		if (!outcome.ran) continue;
+		test::eq(outcome.run.out, read_text(string::tformat("%s/io.out", PROGRAMS)));
+		test::eq(outcome.run.err, "to the error\n3\n");
+		test::eq(outcome.run.code, 0);
+	}
+}
+
+fn void output_is_given_by_line_on_a_terminal() @test
+{
+	// `script` runs the program on a terminal of its own.
+	String? script = find_in_path("script");
+	if (catch script) return;
+	Options options = test_options(string::tformat("%s/io_terminal", build_dir()));
+	compile(&options, source_of("io_terminal"), {});
+	Run run = execute({ script, "-qec", string::tformat("%s/io_terminal", BUILD), "/dev/null" });
+	test::eq(run.out, "first line\r\nrest\r\n");
+}
+
 fn void freestanding_programs_start_themselves() @test
 {
 	Options options = test_options(string::tformat("%s/freestanding", build_dir()));

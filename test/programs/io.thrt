@@ -1,0 +1,34 @@
+// `std::io` with the input `ab\n\nlonger line\nlast` given on the standard input: prints, lines, errors.
+addin "std/io"
+use std
+
+alloc uint8 line 5 end
+alloc uint8 bytes 2 end
+alloc io::Writer closed end
+
+fn main -> int as
+  42 :println -7 :println 0 :println
+  -128 @int8 :println 255 @uint8 :println 65535 @uint16 :println -2147483648 @int32 :println
+  // Computed: a literal has the bits of `int`, 32 on some targets.
+  1 @int64 63 @int64 << ~ :println
+  1 @int64 63 @int64 << :println
+  0 @uint64 1 @uint64 - :println
+  true :println false :print "\n" :print
+  null :println 255 @ptr :println
+  "to the error" :eprintln 3 :eprint "\n" :eprint
+  // Two bytes with `io::read`, then the lines: a short line gives what is left of it.
+  0 @uint bytes io::read :or let uint n in n bytes.data let str text in text :print "|" :println end end
+  true during go
+    0 @uint line io::read_line :or let uint n in
+      "[" :print n line.data let str text in text :print end "]" :println
+      n 0 @uint >
+    end
+  end
+  // A write to a closed file descriptor keeps its error for `:flush`, once.
+  99 closed :init
+  "lost" closed :write
+  closed :flush :error :name :println
+  closed :flush :is_ok :println
+  io::flush :is_ok :println
+  0
+end

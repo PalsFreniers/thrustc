@@ -1,0 +1,119 @@
+// `:print`, `:println`, `:eprint` and `:eprintln` on the built-in types: to the standard output, or to the
+// standard error with `e`, then a new line with `ln`. The integers are written in decimal, a `bool` as `true`
+// or `false`, a `ptr` in hexadecimal as `0x…`, and `null` as `(null)`.
+addin "std/io/writer"
+
+namespace std
+namespace io
+  // The decimal digits of `value`.
+  private fn Writer:unsigned uint64 value ptr Writer self as
+    alloc uint8 digits 20 end
+    value 20 @uint
+    during
+      let uint64 v uint i in
+        v 10 @uint64 % '0' @uint64 + @uint8 at digits i 1 - end .
+        v 10 @uint64 / i 1 -
+      end
+      <+> 0 @uint64 !=
+    go end
+    let uint64 v uint i in 20 i - digits.data i + self :write end
+  end
+
+  private fn Writer:signed int64 value ptr Writer self as
+    if value 0 @int64 < go
+      "-" self :write
+      // The opposite of the smallest value does not fit: its bits are read as unsigned.
+      0 @int64 value - @uint64 self :unsigned
+    else
+      value @uint64 self :unsigned
+    end
+  end
+
+  // `0x` then the hexadecimal digits of `value`, in lowercase.
+  private fn Writer:hex uint64 value ptr Writer self as
+    alloc uint8 digits 18 end
+    value 18 @uint
+    during
+      let uint64 v uint i in
+        v 15 @uint64 & @uint8 let uint8 digit in
+          if digit 10 @uint8 < go digit '0' @uint8 + else digit 87 @uint8 + end
+        end at digits i 1 - end .
+        v 4 @uint64 >> i 1 -
+      end
+      <+> 0 @uint64 !=
+    go end
+    let uint64 v uint i in "0x" self :write 18 i - digits.data i + self :write end
+  end
+
+  private fn Writer:bool bool value ptr Writer self as if value go "true" else "false" end self :write end
+
+  private fn Writer:ptr ptr value ptr Writer self as
+    if value null = go "(null)" self :write else value @uint @uint64 self :hex end
+  end
+
+  fn int:print int self as self @int64 stdout :signed end
+  fn int:println int self as self @int64 stdout :signed "\n" stdout :write end
+  fn int:eprint int self as self @int64 stderr :signed end
+  fn int:eprintln int self as self @int64 stderr :signed "\n" stderr :write end
+
+  fn int8:print int8 self as self @int64 stdout :signed end
+  fn int8:println int8 self as self @int64 stdout :signed "\n" stdout :write end
+  fn int8:eprint int8 self as self @int64 stderr :signed end
+  fn int8:eprintln int8 self as self @int64 stderr :signed "\n" stderr :write end
+
+  fn int16:print int16 self as self @int64 stdout :signed end
+  fn int16:println int16 self as self @int64 stdout :signed "\n" stdout :write end
+  fn int16:eprint int16 self as self @int64 stderr :signed end
+  fn int16:eprintln int16 self as self @int64 stderr :signed "\n" stderr :write end
+
+  fn int32:print int32 self as self @int64 stdout :signed end
+  fn int32:println int32 self as self @int64 stdout :signed "\n" stdout :write end
+  fn int32:eprint int32 self as self @int64 stderr :signed end
+  fn int32:eprintln int32 self as self @int64 stderr :signed "\n" stderr :write end
+
+  fn int64:print int64 self as self stdout :signed end
+  fn int64:println int64 self as self stdout :signed "\n" stdout :write end
+  fn int64:eprint int64 self as self stderr :signed end
+  fn int64:eprintln int64 self as self stderr :signed "\n" stderr :write end
+
+  fn uint:print uint self as self @uint64 stdout :unsigned end
+  fn uint:println uint self as self @uint64 stdout :unsigned "\n" stdout :write end
+  fn uint:eprint uint self as self @uint64 stderr :unsigned end
+  fn uint:eprintln uint self as self @uint64 stderr :unsigned "\n" stderr :write end
+
+  fn uint8:print uint8 self as self @uint64 stdout :unsigned end
+  fn uint8:println uint8 self as self @uint64 stdout :unsigned "\n" stdout :write end
+  fn uint8:eprint uint8 self as self @uint64 stderr :unsigned end
+  fn uint8:eprintln uint8 self as self @uint64 stderr :unsigned "\n" stderr :write end
+
+  fn uint16:print uint16 self as self @uint64 stdout :unsigned end
+  fn uint16:println uint16 self as self @uint64 stdout :unsigned "\n" stdout :write end
+  fn uint16:eprint uint16 self as self @uint64 stderr :unsigned end
+  fn uint16:eprintln uint16 self as self @uint64 stderr :unsigned "\n" stderr :write end
+
+  fn uint32:print uint32 self as self @uint64 stdout :unsigned end
+  fn uint32:println uint32 self as self @uint64 stdout :unsigned "\n" stdout :write end
+  fn uint32:eprint uint32 self as self @uint64 stderr :unsigned end
+  fn uint32:eprintln uint32 self as self @uint64 stderr :unsigned "\n" stderr :write end
+
+  fn uint64:print uint64 self as self stdout :unsigned end
+  fn uint64:println uint64 self as self stdout :unsigned "\n" stdout :write end
+  fn uint64:eprint uint64 self as self stderr :unsigned end
+  fn uint64:eprintln uint64 self as self stderr :unsigned "\n" stderr :write end
+
+  fn bool:print bool self as self stdout :bool end
+  fn bool:println bool self as self stdout :bool "\n" stdout :write end
+  fn bool:eprint bool self as self stderr :bool end
+  fn bool:eprintln bool self as self stderr :bool "\n" stderr :write end
+
+  fn str:print str self as self stdout :write end
+  fn str:println str self as self stdout :write "\n" stdout :write end
+  fn str:eprint str self as self stderr :write end
+  fn str:eprintln str self as self stderr :write "\n" stderr :write end
+
+  fn ptr:print ptr self as self stdout :ptr end
+  fn ptr:println ptr self as self stdout :ptr "\n" stdout :write end
+  fn ptr:eprint ptr self as self stderr :ptr end
+  fn ptr:eprintln ptr self as self stderr :ptr "\n" stderr :write end
+end
+end

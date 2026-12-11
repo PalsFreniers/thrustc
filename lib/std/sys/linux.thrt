@@ -8,24 +8,36 @@ namespace std
 namespace sys
 namespace linux
   #if ARCH "x64" =
+  private const SYS_READ 0 end
   private const SYS_WRITE 1 end
+  private const SYS_IOCTL 16 end
   private const SYS_MMAP 9 end
   private const SYS_MUNMAP 11 end
   private const SYS_EXIT_GROUP 231 end
   #elif ARCH "x86" =
+  private const SYS_READ 3 end
   private const SYS_WRITE 4 end
+  private const SYS_IOCTL 54 end
   private const SYS_MMAP 192 end // mmap2, whose offset counts pages of 4096 bytes
   private const SYS_MUNMAP 91 end
   private const SYS_EXIT_GROUP 252 end
   #else
+  private const SYS_READ 63 end
   private const SYS_WRITE 64 end
+  private const SYS_IOCTL 29 end
   private const SYS_MMAP 222 end
   private const SYS_MUNMAP 215 end
   private const SYS_EXIT_GROUP 94 end
   #end
 
+  // Reads at most `len` bytes from the file descriptor `fd` to `data`: the number of bytes read, 0 at the end.
+  fn read ptr data uint len int fd -> int as len data fd SYS_READ call3 end
+
   // Writes `len` bytes of `data` to the file descriptor `fd`: the number of bytes written.
   fn write ptr data uint len int fd -> int as len data fd SYS_WRITE call3 end
+
+  // Controls the device of the file descriptor `fd`, as `ioctl` in C.
+  fn ioctl int fd uint request ptr argument -> int as argument request fd SYS_IOCTL call3 end
 
   // Stops the program, all of its threads, with the status `code`.
   fn exit int code as code SYS_EXIT_GROUP call1 _ end

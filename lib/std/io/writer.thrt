@@ -1,0 +1,128 @@
+// Output through a buffer: `std::io::Writer`, and the writers of the standard output and the standard error.
+addin "std/sys"
+addin "std/mem/bytes"
+
+namespace std
+namespace io
+  private const BUFFER 4096 end
+  private const TCGETS 21505 end // 0x5401: an `ioctl` that only a terminal answers.
+
+  // How a writer gives its bytes to the system.
+  private const UNDECIDED 0 end // Decided at the first write: LINE on a terminal, else FULL.
+  private const LINE 1 end      // When a line ends, or the buffer is full.
+  private const FULL 2 end      // When the buffer is full.
+  private const DIRECT 3 end    // At once, without the buffer.
+
+  // A file descriptor with a buffer of 4 KiB: `:write` keeps the bytes, `:flush` gives them to the system.
+  // A failed write keeps its error for `:flush`, and its bytes are lost.
+  struct Writer
+    int fd
+    uint used
+    int mode
+    bool failed
+    sys::Error error
+    alloc uint8 buffer 4096 end
+  end
+
+  // Gives the writer the file descriptor `fd`, an empty buffer and no error.
+  fn Writer:init int fd ptr Writer self as
+    fd self .Writer.fd
+    0 @uint self .Writer.used
+    UNDECIDED self .Writer.mode
+    false self .Writer.failed
+  end
+
+  // Keeps the first error.
+  private fn Writer:fail sys::Error error ptr Writer self as
+    if self.failed ! go
+      error self .Writer.error
+      true self .Writer.failed
+    end
+  end
+
+  // Gives `len` bytes at `data` to the system, as long as it takes them.
+  // shortcut: EINTR is an error, not a retry, when signal handlers come to the library.
+  private fn Writer:send ptr data uint len ptr Writer self as
+    data len during dup 0 > go
+      let ptr place uint left in
+        place left self.fd sys::linux::write let int written in
+          if written 0 < go
+            0 written - @int32 @sys::Error self :fail
+            place 0 @uint
+          else
+            place written + left written @uint -
+          end
+        end
+      end
+    end _ _
+  end
+
+  // Gives the buffer to the system.
+  private fn Writer:drain ptr Writer self as
+    self.buffer let array uint8 bytes in bytes.data self.used self :send end
+    0 @uint self .Writer.used
+  end
+
+  private fn Writer:decide ptr Writer self -> int as
+    if self.mode UNDECIDED = go
+      alloc uint8 settings 64 end // A `struct termios`, which the answer fills.
+      if self.fd TCGETS settings.data sys::linux::ioctl 0 = go LINE else FULL end self .Writer.mode
+    end
+    self.mode
+  end
+
+  private fn has_line str text -> bool as
+    0 @uint during dup text.len < go
+      let uint i in
+        if text.data i + ,8 '\n' = go true ret end
+        i 1 +
+      end
+    end _ false
+  end
+
+  // Writes the bytes of `text`.
+  fn Writer:write str text ptr Writer self as
+    self :decide let int mode in
+      if mode DIRECT = go text.data text.len self :send ret end
+      if self.used text.len + BUFFER > go self :drain end
+      if text.len BUFFER >= go
+        text.data text.len self :send
+      else
+        self.buffer let array uint8 bytes in text.data bytes.data self.used + text.len mem::copy end
+        self.used text.len + self .Writer.used
+        if mode LINE = text has_line & go self :drain end
+      end
+    end
+  end
+
+  // Gives the buffer to the system: the first error since the last `:flush`, if a write failed.
+  fn Writer:flush ptr Writer self -> result::Result[bool,std::sys::Error] as
+    self :drain
+    if self.failed go
+      false self .Writer.failed
+      self.error result::err[bool,std::sys::Error] ret
+    end
+    true result::ok[bool,std::sys::Error]
+  end
+
+  // The standard output, with a buffer as in C: by line on a terminal, else when it is full.
+  // shortcut: a library has a buffer of its own, flushed at its own exit; to share the one of the program when libraries get shared state.
+  alloc Writer stdout end
+
+  // The standard error, without a buffer.
+  alloc Writer stderr end
+
+  private fn setup as
+    1 stdout :init
+    2 stderr :init
+    DIRECT stderr .Writer.mode
+  end
+  #pragma atinit setup
+
+  private fn finish as stdout :flush :is_ok _ end
+  #pragma atexit finish
+
+  // Gives the buffer of the standard output to the system: the first error since the last flush.
+  fn flush -> result::Result[bool,std::sys::Error] as stdout :flush end
+end
+end

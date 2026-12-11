@@ -11,11 +11,14 @@ La donnée vient d'abord et le descripteur de fichier en dernier, au sommet de l
 
 | Mot | Pile | Effet |
 | --- | --- | --- |
+| `std::sys::read` | `array uint8 buffer int fd -> Result[uint,Error]` | Lit au plus `buffer.len` octets de `fd` : le nombre lu, 0 à la fin. |
 | `std::sys::write` | `str data int fd -> Result[uint,Error]` | Écrit les octets de `data` sur `fd` : le nombre écrit. |
 | `std::sys::exit` | `int code ->` | Arrête le programme avec le statut `code`, sans les fonctions de `#pragma atexit`. |
 | `std::sys::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> Result[ptr,Error]` | Projette de la mémoire, comme `mmap` en C. |
 | `std::sys::munmap` | `ptr address uint size -> Result[bool,Error]` | Retire une projection. |
+| `std::sys::linux::read` | `ptr data uint len int fd -> int` | L'appel brut. |
 | `std::sys::linux::write` | `ptr data uint len int fd -> int` | L'appel brut. |
+| `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | L'appel brut. |
 | `std::sys::linux::exit` | `int code ->` | L'appel brut, `exit_group`. |
 | `std::sys::linux::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> int` | L'appel brut. |
 | `std::sys::linux::munmap` | `ptr address uint size -> int` | L'appel brut. |

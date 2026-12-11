@@ -57,6 +57,11 @@ fn void externs_and_init_are_accepted() @test
 	accepts("extern now -> int end fn init as end fn main -> int as now end");
 }
 
+fn void type_arguments_name_their_namespaces() @test
+{
+	accepts("namespace geo struct Point int x end end struct Box[T] T value end fn open Box[geo::Point] box -> int as box.value.x end fn main -> int as 0 end");
+}
+
 fn void known_values_are_folded() @test
 {
 	String ir = ir_of("fn main -> int as 2 3 + 4 * end");

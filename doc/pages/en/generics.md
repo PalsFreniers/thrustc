@@ -12,7 +12,7 @@ A generic function takes type parameters between brackets, written without space
 
 `<name>[<type>,…]` gives the types, in the order of the parameters: `3 7 max[int]` calls `max` with `T` as `int`, and `addrof max[int]` gives its address. The types are always written, they are not guessed from the stack.
 
-A type is written as in the casts: a name (a built-in type, a struct, an enum, a `type` or an `alias`), `ptr(T)` for a pointer and `array(T)` for a view, for example `max[ptr(Point)]`. Other composite types, such as function types, get a name with `alias`.
+A type is written as in the casts: a name (a built-in type, a struct, an enum, a `type` or an `alias`, with its namespaces: `Box[geo::Point]`), `ptr(T)` for a pointer and `array(T)` for a view, for example `max[ptr(Point)]`. Other composite types, such as function types, get a name with `alias`.
 
 @example generics
 

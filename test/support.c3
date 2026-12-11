@@ -80,7 +80,7 @@ struct Run
 	String err;
 }
 
-fn Run execute(String[] command, String[] environment = {})
+fn Run execute(String[] command, String[] environment = {}, String input = "")
 {
 	SpawnOptions options = environment.len ? (SpawnOptions)0 : SpawnOptions.INHERIT_ENV;
 	Process process = process::spawn(command, options, environment, out: process::CAPTURE, err: process::CAPTURE)!!;
@@ -88,6 +88,8 @@ fn Run execute(String[] command, String[] environment = {})
 	Run run;
 	char[] out = mem::talloc_array(char, 1 << 16);
 	char[] err = mem::talloc_array(char, 1 << 16);
+	// `join` closes the standard input: the program sees the end of `input`.
+	if (input.len) process.write_stdin(input)!!;
 	run.code = process.join()!!;
 	run.out = (String)out[:process.read_stdout(out.ptr, out.len) ?? 0];
 	run.err = (String)err[:process.read_stderr(err.ptr, err.len) ?? 0];
@@ -131,7 +133,7 @@ struct Outcome
 	Run  run;
 }
 
-fn Outcome build_and_run(String name, String target = "linux-x64", String optimize = "-O0", String[] args = {}, String suffix = "", String[] defines = {})
+fn Outcome build_and_run(String name, String target = "linux-x64", String optimize = "-O0", String[] args = {}, String suffix = "", String[] defines = {}, String input = "")
 {
 	String output = string::tformat("%s/%s%s_%s", build_dir(), name, suffix, target);
 	Options options = test_options(output, target, optimize);
@@ -143,7 +145,7 @@ fn Outcome build_and_run(String name, String target = "linux-x64", String optimi
 	if (runner.len) command.push(runner);
 	command.push(output);
 	command.push_all(args);
-	return { true, execute(command.array_view()) };
+	return { true, execute(command.array_view(), input: input) };
 }
 
 <*

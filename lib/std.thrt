@@ -1,4 +1,6 @@
-// The whole standard library but `std/testing`, which `thrust test` adds to the files of `tests/`.
+// The whole standard library but `std/testing`, which `thrust test` adds to the files of `tests/`, and `std/crt`,
+// which the compiler adds to every executable.
 addin "std/sys"
 addin "std/mem"
+addin "std/io"
 addin "std/option"

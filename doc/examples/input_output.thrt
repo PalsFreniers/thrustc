@@ -1,0 +1,11 @@
+addin "std/io"
+use std
+
+fn main -> int as
+  "answer: " :print 42 :println
+  -7 :println true :println null :println 255 @ptr :println
+  "to the standard error, at once" :eprintln
+  // The standard output also goes to the system when the program ends.
+  io::flush :is_ok _
+  0
+end

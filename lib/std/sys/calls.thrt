@@ -10,6 +10,14 @@ namespace sys
 
   private fn error_of int value -> Error as 0 value - @int32 @Error end
 
+  // Reads at most `buffer.len` bytes from the file descriptor `fd`: the number of bytes read, 0 at the end.
+  fn read array uint8 buffer int fd -> result::Result[uint,Error] as
+    buffer.data buffer.len fd linux::read let int count in
+      if count failed go count error_of result::err[uint,Error] ret end
+      count @uint result::ok[uint,Error]
+    end
+  end
+
   // Writes the bytes of `data` to the file descriptor `fd`: the number of bytes written.
   fn write str data int fd -> result::Result[uint,Error] as
     data.data data.len fd linux::write let int written in

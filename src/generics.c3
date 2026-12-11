@@ -148,6 +148,15 @@ fn bool is_identifier(String text)
 	return true;
 }
 
+<*
+ A type name, with its namespaces: `Point`, `geo::Point`.
+*>
+fn bool is_type_path(String text)
+{
+	foreach (part : text.tsplit("::")) if (!is_identifier(part)) return false;
+	return true;
+}
+
 fn void bad_type_parameters(Token* token, String message) @noreturn
 {
 	report(token, TYPE_PARAMETERS_SYNTAX, "%s", message);
@@ -284,7 +293,7 @@ fn Symbol* Parser.type_argument(&self, Token* token, sz start, String text)
 		return constructor == "ptr" ? self.symbol_of(pointer_to(inner.type)) : self.slice_symbol(inner);
 	}
 	if (try instance = self.generic_type(token, start, text)) return instance;
-	if (!is_identifier(text)) bad_type_arguments(token, string::tformat("`%s` is not a type", text));
+	if (!is_type_path(text)) bad_type_arguments(token, string::tformat("`%s` is not a type", text));
 	Symbol*? symbol = self.lookup(text);
 	if (catch symbol) self.unknown_type(token, text, " in the types");
 	self.refer(token, symbol, start, text.len);

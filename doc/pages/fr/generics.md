@@ -12,7 +12,7 @@ Une fonction générique prend des paramètres de type entre crochets, écrits s
 
 `<nom>[<type>,…]` donne les types, dans l'ordre des paramètres : `3 7 max[int]` appelle `max` avec `T` valant `int`, et `addrof max[int]` donne son adresse. Les types sont toujours écrits, ils ne sont pas devinés d'après la pile.
 
-Un type s'écrit comme dans les casts : un nom (un type intégré, une struct, un enum, un `type` ou un `alias`), `ptr(T)` pour un pointeur et `array(T)` pour une vue, par exemple `max[ptr(Point)]`. Les autres types composés, comme les types de fonctions, reçoivent un nom avec `alias`.
+Un type s'écrit comme dans les casts : un nom (un type intégré, une struct, un enum, un `type` ou un `alias`, avec ses espaces de noms : `Box[geo::Point]`), `ptr(T)` pour un pointeur et `array(T)` pour une vue, par exemple `max[ptr(Point)]`. Les autres types composés, comme les types de fonctions, reçoivent un nom avec `alias`.
 
 @example generics
 

@@ -1,0 +1,50 @@
+// Input from the standard input, through a buffer of 4 KiB that `io::read` and `io::read_line` share.
+addin "std/sys"
+addin "std/mem/bytes"
+
+namespace std
+namespace io
+  private struct Input uint first uint last alloc uint8 bytes 4096 end end
+
+  // The bytes read from the standard input and not given yet, from `first` to `last`.
+  private alloc Input input end
+
+  // Reads the standard input into the buffer when it is empty: false at the end of the input.
+  private fn fill -> result::Result[bool,std::sys::Error] as
+    if input.first input.last < go true result::ok[bool,std::sys::Error] ret end
+    input.bytes 0 sys::read try let uint count in
+      0 @uint input .Input.first
+      count input .Input.last
+      count 0 @uint > result::ok[bool,std::sys::Error]
+    end
+  end
+
+  // Reads at most `buffer.len` bytes of the standard input: the number of bytes read, 0 at the end of the input.
+  fn read array uint8 buffer -> result::Result[uint,std::sys::Error] as
+    if buffer.len 0 @uint = go 0 @uint result::ok[uint,std::sys::Error] ret end
+    if fill try ! go 0 @uint result::ok[uint,std::sys::Error] ret end
+    input.last input.first - buffer.len [-] let uint count in
+      input.bytes let array uint8 bytes in bytes.data input.first + buffer.data count mem::copy end
+      input.first count + input .Input.first
+      count result::ok[uint,std::sys::Error]
+    end
+  end
+
+  // Reads a line of the standard input, with its `\n`: the number of bytes read, 0 at the end of the input.
+  // A line longer than `buffer` gives what fits, without `\n`, and the next call gives the rest.
+  fn read_line array uint8 buffer -> result::Result[uint,std::sys::Error] as
+    0 @uint during dup buffer.len < go
+      let uint count in
+        if fill try ! go count result::ok[uint,std::sys::Error] ret end
+        input.bytes let array uint8 bytes in bytes.data input.first + ,8 end let uint8 byte in
+          byte buffer.data count + .8
+          input.first 1 + input .Input.first
+          if byte '\n' @uint8 = go count 1 + result::ok[uint,std::sys::Error] ret end
+        end
+        count 1 +
+      end
+    end
+    result::ok[uint,std::sys::Error]
+  end
+end
+end
