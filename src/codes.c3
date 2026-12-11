@@ -66,6 +66,7 @@ enum Code : ushort (String id)
 	QUALIFIED_NAME         { "E0314" },
 	METHOD_TYPE            { "E0315" },
 	METHOD_RECEIVER        { "E0316" },
+	REMOVED_WORD           { "E0317" },
 	// Stack and types: doc/pages/*/errors/stack.md
 	NOT_ENOUGH_VALUES      { "E0401" },
 	OPERAND_TYPES          { "E0402" },

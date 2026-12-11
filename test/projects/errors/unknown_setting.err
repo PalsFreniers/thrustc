@@ -2,6 +2,6 @@
     1 | executable demo as main "m.thrt" optimise 2 end
       |                                  ^~~~~~~~
 [HELP] did you mean `optimize`?
-[HELP] the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `addin`, `link_arg`, `platform` and `output`
+[HELP] the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `freestanding`, `define`, `addin`, `link_arg`, `platform` and `output`
 aborting due to 1 previous error
 For more information about this error, try `thrust --explain E1102`.

@@ -270,3 +270,17 @@ struct Point int x int y end
 fn Point:norm int k Point self -> int as self.x k * end
 fn main -> int as 0 end
 ```
+
+## E0317: word removed from the language
+
+`#c`, the number of arguments, was removed: `#v` is the `array str` of the arguments, the name of the program first.
+
+```thrust
+fn main -> int as #c end
+```
+
+Take the length of `#v`:
+
+```thrust
+fn main -> int as #v.len @int end
+```

@@ -39,8 +39,6 @@ enum Intrinsic : char (String word, int pops)
 	LOAD_T   { ",",    1 },
 	STORE_T  { ".",    2 },
 	CAST     { "@",    1 },
-	ARGC     { "#c",   0 },
-	ARGV     { "#v",   0 },
 	HERE     { "!?!",  0 },
 	SYSCALL0 { "call0", 1 },
 	SYSCALL1 { "call1", 2 },

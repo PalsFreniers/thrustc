@@ -18,7 +18,7 @@ executable demo as main "main.thrt" end
 
 ## E1102: mauvais réglage
 
-Chaque bloc prend les réglages `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `addin`, `link_arg`, `platform` et `output`, et le bloc `project` aussi `version`. Chaque réglage prend une valeur de sa sorte : une chaîne pour un chemin, un nom pour `entry`, un nom et des mots jusqu'à `end` pour `define`.
+Chaque bloc prend les réglages `main`, `entry`, `optimize`, `unsafe_arrays`, `freestanding`, `define`, `addin`, `link_arg`, `platform` et `output`, et le bloc `project` aussi `version`. Chaque réglage prend une valeur de sa sorte : une chaîne pour un chemin, un nom pour `entry`, un nom et des mots jusqu'à `end` pour `define`.
 
 ```thrust
 executable demo as main main.thrt end

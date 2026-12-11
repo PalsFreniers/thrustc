@@ -63,15 +63,15 @@ fn void directives_may_be_indented() @test
 
 fn void directives_need_the_start_of_a_line() @test
 {
-	Program program = parse_text("fn f as 1 #c _ _ end");
-	test::eq(program.ops[program.ops.len() - 4].intrinsic, Intrinsic.ARGC);
+	Program program = parse_text("fn f as 1 #v.len _ _ end");
+	test::eq(program.ops[program.ops.len() - 4].operand, 0);
 }
 
 fn void argument_words_stay_words_at_the_start_of_a_line() @test
 {
-	Program program = parse_text("fn f as\n#c\n#v\n_ _ end");
-	test::eq(program.ops[2].intrinsic, Intrinsic.ARGC);
-	test::eq(program.ops[3].intrinsic, Intrinsic.ARGV);
+	Program program = parse_text("fn f as\n#e\n#v\n_ _ end");
+	test::eq(program.ops[2].text, "thrust.envp");
+	test::eq(program.ops[4].text, "thrust.argv");
 }
 
 fn void hashes_in_strings_are_not_directives() @test
@@ -355,6 +355,6 @@ fn void conditions_can_come_from_other_files() @test
 
 fn void io_names_are_not_directives() @test
 {
-	foreach (String word : { "#c", "#v", "#", "#iffy", "#ifdefx", "# if", "#End", "#pragmas" }) test::@check(!is_directive(word), "%s", word);
+	foreach (String word : { "#c", "#v", "#e", "#v.len", "#", "#iffy", "#ifdefx", "# if", "#End", "#pragmas" }) test::@check(!is_directive(word), "%s", word);
 	foreach (String word : DIRECTIVES) test::@check(is_directive(word), "%s", word);
 }

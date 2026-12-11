@@ -201,14 +201,16 @@ fn void pointer_arithmetic_and_casts() @test
 	foreach (String text : { "ptrtoint", "sub i64", "getelementptr", "add i64" }) test::@check(ir.contains(text), "%s", text);
 }
 
-fn void linux_executables_are_freestanding() @test
+fn void linux_executables_start_in_the_standard_library() @test
 {
-	String ir = ir_of("fn main -> int as 0 end");
-	foreach (String text : { "module asm \".globl _start", "define void @thrust.start(ptr %sp)", "call void @thrust.init()", "call i64 @thrust.main()", "call void @thrust.fini()", "@thrust.argc = global i64 0", "syscall" })
+	String ir = ir_of("fn main -> int as 0 end", crt: true);
+	foreach (String text : { ".globl _start", "define void @thrust_crt_start(", "call void @thrust.init()", "call i64 @thrust.main()", "call void @thrust.fini()", "@thrust.argv = global [2 x i64] zeroinitializer", "syscall" })
 	{
 		test::@check(ir.contains(text), "%s", text);
 	}
 	test::@check(!ir.contains("define i64 @main"), "the entry function is renamed");
+	test::@check(!ir_of("fn main -> int as 0 end").contains(".globl _start"), "--freestanding leaves the start out");
+	test::@check(!ir_of("fn main -> int as 0 end", find_target("elf-x64"), crt: true).contains(".globl _start"), "no system, no start");
 }
 
 fn void entry_stubs_per_architecture() @test
@@ -216,7 +218,7 @@ fn void entry_stubs_per_architecture() @test
 	String[] expected = { "linux-x86", "int $$0x80", "linux-aarch64", "svc #0", "linux-riscv64", "ecall", "linux-riscv32", "ecall" };
 	for (sz i = 0; i < expected.len; i += 2)
 	{
-		String ir = ir_of("fn main -> int as 0 end", find_target(expected[i]));
+		String ir = ir_of("fn main -> int as 0 end", find_target(expected[i]), crt: true);
 		test::@check(ir.contains(expected[i + 1]), "%s", expected[i]);
 	}
 }
@@ -233,19 +235,18 @@ fn void syscalls_use_the_architecture_registers() @test
 
 fn void hosted_targets_get_a_c_main() @test
 {
-	String ir = ir_of("fn main -> int as 3 end", find_target("macos-aarch64"));
-	test::@check(ir.contains("define i32 @main(i32 %argc, ptr %argv)"), "C entry point");
-	test::@check(ir.contains("%code = call i64 @thrust.main()"), "calls the entry function");
-	test::@check(ir.contains("trunc i64 %code to i32"), "exit code");
+	String ir = ir_of("fn main -> int as 3 end", find_target("macos-aarch64"), crt: true);
+	test::@check(ir.contains("define i32 @main(i32 "), "C entry point");
+	test::@check(ir.contains("call i64 @thrust.main()"), "calls the entry function");
+	test::@check(ir.contains("call ptr @malloc("), "the views in the heap");
 	test::@check(!ir.contains("_start"), "the system provides the start");
-	String small = ir_of("fn main -> int as 3 end", find_target("wasm32"));
-	test::@check(small.contains("store i32 %argc, ptr @thrust.argc"), "32-bit arguments");
+	test::@check(!ir_of("fn main -> int as 3 end", find_target("wasm32"), crt: true).contains("@main("), "no system, no start");
 }
 
 fn void libraries_have_no_entry_point() @test
 {
 	String ir = ir_of("extern far -> end fn near as far end", find_target("linux-x64"), true);
-	foreach (String text : { "declare void @far()", "define void @near()", "@thrust.argc = external global i64", "@thrust.argv = external global ptr" })
+	foreach (String text : { "declare void @far()", "define void @near()", "@thrust.argv = external global [2 x i64]", "@thrust.envp = external global [2 x i64]" })
 	{
 		test::@check(ir.contains(text), "%s", text);
 	}
@@ -255,9 +256,9 @@ fn void libraries_have_no_entry_point() @test
 
 fn void arguments_come_from_globals() @test
 {
-	String ir = ir_of("fn main -> int as #c #v @int + end");
-	test::@check(ir.contains("load i64, ptr @thrust.argc"), "argc");
-	test::@check(ir.contains("load ptr, ptr @thrust.argv"), "argv");
+	String ir = ir_of("fn main -> int as #v.len #e.len + @int end");
+	test::@check(ir.contains("load i64, ptr @thrust.argv"), "argv");
+	test::@check(ir.contains("load i64, ptr @thrust.envp"), "envp");
 }
 
 fn void debug_information_describes_the_program() @test

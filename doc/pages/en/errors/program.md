@@ -18,7 +18,7 @@ fn main -> int as 0 end
 
 ## E0902: invalid entry function
 
-The entry function takes no arguments and returns an `int`, the exit status of the program. The command line is read with `#c` and `#v`.
+The entry function takes no arguments and returns an `int`, the exit status of the program. The command line is read with `#v`, and the environment with `#e`.
 
 ```thrust
 fn main as end

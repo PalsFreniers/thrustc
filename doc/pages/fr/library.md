@@ -6,6 +6,7 @@ Un module s'inclut en entier, comme `addin "std/mem"`, ou un fichier à la fois,
 
 | Module | Contenu |
 | --- | --- |
+| [crt](library/crt) | Le démarrage du programme, `#v` et `#e` ; chaque exécutable l'a. |
 | [sys](library/sys) | Les appels du système, bruts ou avec leurs erreurs, et les erreurs du système. |
 | [mem](library/mem) | La mémoire dynamique : le tas et les arènes. |
 | [option](options) | `Option` et `Result`, pour `try` et `unwrap`. |

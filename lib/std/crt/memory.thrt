@@ -1,0 +1,69 @@
+// The functions that LLVM calls without a libc, for the loops that it recognises and the copies of
+// large values: `memset`, `memcpy`, `memmove`, `memcmp` and `strlen`, as the libc gives them to a C program.
+
+namespace std
+namespace crt
+  // LLVM recognises no loop in a function named as these, so they do not call themselves.
+  #if LIBRARY LIBC | !
+  #pragma export "memset"
+  private fn c_memset ptr target int32 value uint bytes -> ptr as
+    0 @uint during dup bytes < go
+      let uint i in
+        value @uint8 target i + .8
+        i 1 +
+      end
+    end _
+    target
+  end
+
+  #pragma export "memcpy"
+  private fn c_memcpy ptr target ptr source uint bytes -> ptr as
+    0 @uint during dup bytes < go
+      let uint i in
+        source i + ,8 target i + .8
+        i 1 +
+      end
+    end _
+    target
+  end
+
+  #pragma export "memmove"
+  private fn c_memmove ptr target ptr source uint bytes -> ptr as
+    if target source < go
+      0 @uint during dup bytes < go
+        let uint i in
+          source i + ,8 target i + .8
+          i 1 +
+        end
+      end _
+    else
+      bytes during dup 0 > go
+        let uint i in
+          source i + 1 - ,8 target i + 1 - .8
+          i 1 -
+        end
+      end _
+    end
+    target
+  end
+
+  #pragma export "memcmp"
+  private fn c_memcmp ptr left ptr right uint bytes -> int32 as
+    0 @uint during dup bytes < go
+      let uint i in
+        left i + ,8 right i + ,8 let uint8 a uint8 b in
+          if a b != go a @int32 b @int32 - ret end
+        end
+        i 1 +
+      end
+    end _
+    0 @int32
+  end
+
+  #pragma export "strlen"
+  private fn c_strlen ptr text -> uint as
+    0 @uint during dup text + ,8 0 != go 1 + end
+  end
+  #end
+end
+end

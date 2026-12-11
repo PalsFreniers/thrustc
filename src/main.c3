@@ -12,6 +12,7 @@ struct Options
 	bool         library;
 	bool         shared;
 	bool         unsafe_arrays;
+	bool         freestanding; // No `std/crt`: the program has its own start.
 	bool         lsp;
 	int          expansion_limit;
 	int          error_limit;
@@ -58,7 +59,7 @@ fn void usage()
 		"    --explain <code>      Explain an error or a warning, for example E0101, and exit.\n"
 		"    --target-list         Print the available targets and exit.\n"
 		"    --lsp [OPTIONS]       Run a language server on stdin and stdout. It takes the options\n"
-		"                          above, and -e, --target and --unsafe-arrays of -c.\n"
+		"                          above, and -e, --target, --unsafe-arrays and --freestanding of -c.\n"
 		"  COMMANDS:\n"
 		"    compile [OPTIONS] <file> [ARGS]  Compile the program; `-c` is the same\n"
 		"    run [OPTIONS] <file> [ARGS]      Compile the program and run it with ARGS\n"
@@ -73,6 +74,7 @@ fn void usage()
 		"        -z <arg>            Pass an extra argument to the linker\n"
 		"        --target <target>   Compile for another target (see --target-list)\n"
 		"        --unsafe-arrays     Do not check the bounds of arrays when the program runs\n"
+		"        --freestanding      Leave out std/crt: the program defines its own start (_start)\n"
 		"        -O0 .. -O5          Optimization level (Default -O0)\n"
 		"        -Osize, -Oz         Optimize for size, -Oz for tiny code\n"
 		"        -Ofast              Highest optimization, same as -O5\n"
@@ -249,6 +251,10 @@ fn int command_line(String[] args)
 		{
 			options.unsafe_arrays = true;
 		}
+		else if (options.lsp && flag == "--freestanding")
+		{
+			options.freestanding = true;
+		}
 		else if (flag == "--target-list")
 		{
 			print_targets();
@@ -327,6 +333,7 @@ fn int command_line(String[] args)
 						options.entry_set = true;
 					case "--target": options.target = cli.value(flag, "target");
 					case "--unsafe-arrays": options.unsafe_arrays = true;
+					case "--freestanding": options.freestanding = true;
 					default:
 						String level = optimization_flag(flag);
 						if (level.len)

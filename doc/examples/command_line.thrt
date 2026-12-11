@@ -1,0 +1,12 @@
+addin "io"
+
+// Each argument on its line, the name of the program first: `#v` is an `array str`.
+fn main -> int as
+  #v.len @int print
+  #v let array str args in
+    1 @uint during dup args.len < go
+      let uint i in at args i end , puts "\n" puts i 1 + end
+    end _
+  end
+  0
+end

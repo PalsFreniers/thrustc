@@ -18,7 +18,7 @@ fn main -> int as 0 end
 
 ## E0902: fonction d'entrée invalide
 
-La fonction d'entrée ne prend pas d'arguments et renvoie un `int`, le code de sortie du programme. La ligne de commande se lit avec `#c` et `#v`.
+La fonction d'entrée ne prend pas d'arguments et renvoie un `int`, le code de sortie du programme. La ligne de commande se lit avec `#v`, et l'environnement avec `#e`.
 
 ```thrust
 fn main as end

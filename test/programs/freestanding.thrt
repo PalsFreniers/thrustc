@@ -1,0 +1,29 @@
+// Compiled with `--freestanding`: the program has its own start, without `std/crt`.
+addin "std/sys/linux"
+use std
+
+asm
+  ".globl _start"
+  "_start:"
+  "  and rsp, -16"
+  "  call begin"
+  "  ud2"
+end
+
+fn say as "own start\n" let str text in text.data text.len 1 sys::linux::write _ end end
+
+#pragma export "begin"
+fn begin as
+  thrust::init
+  say
+  thrust::main let int status in
+    thrust::fini
+    status sys::linux::exit
+  end
+end
+
+fn later as "at exit\n" let str text in text.data text.len 1 sys::linux::write _ end end
+#pragma atexit later
+
+// Nothing fills `#v` without `std/crt`.
+fn main -> int as #v.len @int 7 + end

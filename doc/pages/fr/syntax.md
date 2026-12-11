@@ -40,8 +40,8 @@ Les chaînes et les caractères connaissent les échappements `\n`, `\t`, `\r`, 
 
 | Mot | Empile |
 | --- | --- |
-| `#c` | Le nombre d'arguments du programme, en `int`. |
-| `#v` | L'adresse des arguments, en `ptr`. |
+| `#v` | Les arguments du programme, son nom en premier, en `array str`, voir [crt](library/crt). |
+| `#e` | L'environnement du programme, en `array str`. |
 | `!?!` | L'emplacement dans la source, `fichier:ligne:colonne`, en `str`. |
 
 ## Blocs

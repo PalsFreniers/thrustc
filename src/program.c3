@@ -155,7 +155,8 @@ struct Program
 	List{Function*} tests;
 	List{Hook}      inits;
 	List{Hook}      exits;
-	Function*       fini;   // `thrust::fini`, which the compiler defines.
+	Function*       init;   // `thrust::init` and `thrust::fini`, which the compiler defines.
+	Function*       fini;
 	List{String}    module_asm; // The lines of the `asm` blocks outside of the functions.
 }
 

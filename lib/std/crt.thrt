@@ -1,0 +1,4 @@
+// The start of an executable, as crt1.o and the libc give it to a C program: the compiler adds it to every
+// executable but with `--freestanding`.
+addin "std/crt/memory"
+addin "std/crt/start"

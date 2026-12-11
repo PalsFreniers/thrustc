@@ -47,6 +47,7 @@ end
 | `entry <nom>` | La fonction d'entrée, comme `-e`. |
 | `optimize <niveau>` | Le niveau du profil release : `0` à `5`, `size`, `tiny` ou `fast`. |
 | `unsafe_arrays` | Comme `--unsafe-arrays`. |
+| `freestanding` | Comme `--freestanding`. |
 | `define <nom> <mots> end` | Une macro, comme `define` dans le langage : les fichiers de la cible l'ont, comme si elle venait avant le fichier racine. Sans mots, seul `#ifdef` la voit. |
 | `addin "<chemin>"` | Un dossier où cherchent les `addin` des fichiers, comme `-I`. |
 | `link_arg "<arg>"` | Un argument de l'éditeur de liens, comme `-z` et `#pragma link_arg`. |

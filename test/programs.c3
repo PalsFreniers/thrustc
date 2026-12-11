@@ -53,7 +53,7 @@ fn void indices_are_checked_when_the_program_runs() @test
 
 fn void unsafe_arrays_skip_the_checks() @test
 {
-	String source = "alloc int values 4 end fn main -> int as #c let int i in at values i end , end end";
+	String source = "alloc int values 4 end fn main -> int as #v.len @int let int i in at values i end , end end";
 	Options options = default_options();
 	options.unsafe_arrays = true;
 	Program unchecked = parse_source("t.thrt", source, &options, find_target("linux-x64"));
@@ -110,7 +110,7 @@ fn void exit_code_comes_from_main() @test
 fn void arguments_are_forwarded() @test
 {
 	Outcome outcome = build_and_run("arguments", "linux-x64", "-O0", { "xy", "z" });
-	test::eq(outcome.run.out, "3\n120\n");
+	test::eq(outcome.run.out, "3\n120\n1\n");
 }
 
 fn void custom_entry_function() @test
@@ -119,6 +119,16 @@ fn void custom_entry_function() @test
 	options.entry = "run";
 	compile(&options, source_of("custom_entry"), {});
 	test::eq(execute({ string::tformat("%s/custom", BUILD) }).out, "7\n");
+}
+
+fn void freestanding_programs_start_themselves() @test
+{
+	Options options = test_options(string::tformat("%s/freestanding", build_dir()));
+	options.freestanding = true;
+	compile(&options, source_of("freestanding"), {});
+	Run run = execute({ string::tformat("%s/freestanding", BUILD), "a" });
+	test::eq(run.out, "own start\nat exit\n");
+	test::eq(run.code, 7);
 }
 
 fn void cross_architecture_exit_codes() @test

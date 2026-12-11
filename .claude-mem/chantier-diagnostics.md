@@ -208,3 +208,8 @@ Puis : --lsp.
     `thrust::init` et `thrust::fini` (parcours des tables). La lib les appelle/remplit.
   - `#c` SUPPRIMÉ ; `#v` = arguments et `#e` = environnement, de type `array str` (longueurs calculées au démarrage).
   - memset/memcpy/memmove/memcmp passent de std/mem/bytes à std/crt.
+  - Réponses finales : `#c` → erreur dédiée E0317 (« `#c` was removed », aide `#v.len`) ; `#v`/`#e` dans une bibliothèque = ceux du programme
+    (globales externes thrust.argv/thrust.envp) ; `#v` contient argv[0] comme en C.
+  - Fait : `_start` asm → `thrust_crt_size` (taille des vues) → réserve sur la pile → `thrust_crt_start` (remplit, init, main, fini, exit).
+    Libc : `main` C via malloc. `strlen` ajouté dans std/crt/memory (LLVM -O2 change la boucle de longueur en strlen).
+    Tests : parse_text et ir_of compilent sans crt (freestanding), `ir_of(..., crt: true)` pour les tests du démarrage.

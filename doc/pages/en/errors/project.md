@@ -18,7 +18,7 @@ executable demo as main "main.thrt" end
 
 ## E1102: wrong setting
 
-Each block takes the settings `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `addin`, `link_arg`, `platform` and `output`, and the `project` block also `version`. Each setting takes a value of its kind: a string for a path, a name for `entry`, a name and words up to `end` for `define`.
+Each block takes the settings `main`, `entry`, `optimize`, `unsafe_arrays`, `freestanding`, `define`, `addin`, `link_arg`, `platform` and `output`, and the `project` block also `version`. Each setting takes a value of its kind: a string for a path, a name for `entry`, a name and words up to `end` for `define`.
 
 ```thrust
 executable demo as main main.thrt end

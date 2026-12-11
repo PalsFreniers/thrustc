@@ -17,6 +17,7 @@ struct Build
 	String       platform;
 	String       output;
 	bool         unsafe_arrays;
+	bool         freestanding;
 	List{Token*} macros;   // `define <name> … end`, given to the program, words and all.
 	List{String} includes;
 	List{Token*} links;    // `link_arg`, with their places for the errors.
@@ -67,7 +68,7 @@ struct Project
 }
 
 const String[] PROJECT_BLOCKS = { "project", "executable", "static_library", "shared_library", "dependency" };
-const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "define", "addin", "link_arg", "platform", "output" };
+const String[] PROJECT_SETTINGS = { "version", "main", "entry", "optimize", "unsafe_arrays", "freestanding", "define", "addin", "link_arg", "platform", "output" };
 
 <*
  The `project.phrt` of `directory`, the current one by default, or of the closest directory above it.
@@ -266,6 +267,7 @@ fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, boo
 			case "link_arg": build.links.push(project_value(parser, word, STR, "a string, an argument of the linker"));
 			case "output":   build.output = project_value(parser, word, STR, "a string, the name of the output").str;
 			case "unsafe_arrays": build.unsafe_arrays = true;
+			case "freestanding": build.freestanding = true;
 			case "define":
 				// A macro of the program: its words are read now and given to the parser of each file.
 				build.macros.push(word);
@@ -302,7 +304,7 @@ fn void Project.settings(&self, Parser* parser, Token* opener, Build* build, boo
 			default:
 				report(word, PROJECT_SETTING, "`%s` is not a setting of %s", word.text, common ? "the project" : "a target");
 				suggest(word.text, PROJECT_SETTINGS);
-				help("the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `define`, `addin`, `link_arg`, `platform` and `output`%s", common ? ", and `version` for the project" : "");
+				help("the settings are `main`, `entry`, `optimize`, `unsafe_arrays`, `freestanding`, `define`, `addin`, `link_arg`, `platform` and `output`%s", common ? ", and `version` for the project" : "");
 				abort_compilation();
 		}
 	}
@@ -348,6 +350,7 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 		if (release && part.optimize.len) options.optimize = part.optimize;
 		if (part.platform.len) options.target = part.platform;
 		if (part.unsafe_arrays) options.unsafe_arrays = true;
+		if (part.freestanding) options.freestanding = true;
 		foreach (include : part.includes) options.include_paths.push(self.path(include));
 		options.prelude.push_all(part.macros.array_view());
 	}

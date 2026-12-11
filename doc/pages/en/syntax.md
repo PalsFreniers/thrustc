@@ -40,8 +40,8 @@ Strings and characters know the escapes `\n`, `\t`, `\r`, `\a`, `\b`, `\f`, `\v`
 
 | Word | Pushes |
 | --- | --- |
-| `#c` | The number of arguments of the program, as an `int`. |
-| `#v` | The address of the arguments, as a `ptr`. |
+| `#v` | The arguments of the program, its name first, as an `array str`, see [crt](library/crt). |
+| `#e` | The environment of the program, as an `array str`. |
 | `!?!` | The place in the source, `file:line:column`, as a `str`. |
 
 ## Blocks

@@ -14,12 +14,13 @@ namespace testing
 
   // The number in the first argument of the program.
   fn index -> int as
-    0 #v sizeof ptr + ,ptr
-    during dup ,8 0 != go
-      let int n ptr place in
-        n 10 * place ,8 @int + '0' @int - place 1 +
-      end
-    end _
+    #v let array str args in at args 1 end , end let str digits in
+      0 0 @uint during dup digits.len < go
+        let int n uint i in
+          n 10 * digits.data i + ,8 @int + '0' @int - i 1 +
+        end
+      end _
+    end
   end
 end
 end

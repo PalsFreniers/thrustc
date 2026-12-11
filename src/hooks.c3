@@ -106,15 +106,32 @@ fn Function* Parser.hook_function(&self, PendingHook* hook)
 }
 
 <*
- `thrust::fini`, which runs the functions of `#pragma atexit`; `std::os::exit` calls it.
+ The names that the compiler gives to `std/crt`, or to the start of a freestanding program: `thrust::main`
+ calls the entry function, `thrust::init` and `thrust::fini` run the functions of `#pragma atinit` and
+ `#pragma atexit`, and `thrust::argv` and `thrust::envp` hold the views of `#v` and `#e`.
 *>
-fn void Parser.declare_fini(&self)
+fn void Parser.declare_predefined(&self)
 {
-	Token* token = mem::tnew(Token, { .kind = WORD, .text = "thrust::fini", .loc = { "<predefined>", 0, 0, 0 } });
-	Function* fini = mem::tnew(Function, { .token = token, .name = "thrust::fini", .export_name = "thrust.fini" });
-	self.program.fini = fini;
+	Token* token = mem::tnew(Token, { .kind = WORD, .text = "thrust", .loc = { "<predefined>", 0, 0, 0 } });
 	self.symbols.set("thrust", { .kind = NAMESPACE, .name = "thrust", .token = token, .text = "namespace thrust" });
-	self.symbols.set("thrust::fini", { .kind = FUNCTION, .name = "thrust::fini", .token = token, .function = fini, .space = "thrust", .text = "fn thrust::fini as" });
+	self.program.init = self.predefine_function("init", "fn thrust::init as");
+	self.program.fini = self.predefine_function("fini", "fn thrust::fini as");
+	self.predefine_function("main", "fn thrust::main -> int").signature.outs.push(INT);
+	Symbol* view = self.symbol_of(pointer_to(self.slice_symbol(self.lookup("str")!!).type));
+	foreach (String name : { "argv", "envp" })
+	{
+		String full = string::tformat("thrust::%s", name);
+		self.symbols.set(full, { .kind = MEMORY, .name = full, .token = token, .size = 1, .declared = view, .space = "thrust", .global = string::tformat("thrust.%s", name), .text = string::tformat("alloc array str %s", full) });
+	}
+}
+
+fn Function* Parser.predefine_function(&self, String name, String header)
+{
+	String full = string::tformat("thrust::%s", name);
+	Token* token = mem::tnew(Token, { .kind = WORD, .text = full, .loc = { "<predefined>", 0, 0, 0 } });
+	Function* function = mem::tnew(Function, { .token = token, .name = full, .export_name = string::tformat("thrust.%s", name) });
+	self.symbols.set(full, { .kind = FUNCTION, .name = full, .token = token, .function = function, .space = "thrust", .text = header });
+	return function;
 }
 
 <*
@@ -137,6 +154,7 @@ fn void Unit.append_hooks(&self, DString* out)
 	}
 	self.append_table(out, "llvm.global_ctors", program.inits, false);
 	self.append_table(out, "llvm.global_dtors", program.exits, true);
+	self.append_init(out);
 	if (!self.options.library && self.target.elf())
 	{
 		// As the exit of the libc: the destructors of the C objects linked in run too, once.
@@ -155,6 +173,24 @@ fn void Unit.append_hooks(&self, DString* out)
 	out.append("  ret void\n}\n\n");
 }
 
+<*
+ `thrust.init`: as the start of the libc, it walks `.init_array`, with the constructors of the C objects linked in.
+*>
+fn void Unit.append_init(&self, DString* out)
+{
+	if (!self.options.library && self.target.elf())
+	{
+		out.append("@__init_array_start = extern_weak hidden global ptr\n@__init_array_end = extern_weak hidden global ptr\n");
+		out.append("define internal void @thrust.init() {\nentry:\n  br label %loop\n");
+		out.append("loop:\n  %at = phi ptr [ @__init_array_start, %entry ], [ %next, %body ]\n  %more = icmp ne ptr %at, @__init_array_end\n  br i1 %more, label %body, label %out\n");
+		out.append("body:\n  %function = load ptr, ptr %at\n  call void %function()\n  %next = getelementptr ptr, ptr %at, i32 1\n  br label %loop\nout:\n  ret void\n}\n\n");
+		return;
+	}
+	out.append("define internal void @thrust.init() {\nentry:\n");
+	foreach (i : init_order(self.program.inits.array_view())) out.appendf("  call void @%s()\n", self.symbol(self.program.inits[i].function));
+	out.append("  ret void\n}\n\n");
+}
+
 fn void Unit.append_table(&self, DString* out, String table, List{Hook} hooks, bool exit)
 {
 	if (!hooks.len()) return;
@@ -165,6 +201,24 @@ fn void Unit.append_table(&self, DString* out, String table, List{Hook} hooks, b
 		out.appendf("%s{ i32, ptr, ptr } { i32 %d, ptr %s, ptr null }", i ? ", " : "", hook.priority, function);
 	}
 	out.append("]\n\n");
+}
+
+<*
+ The order in which `.init_array` runs its functions: the lowest priority first, and for the same priority
+ the first declared first.
+*>
+fn sz[] init_order(Hook[] hooks)
+{
+	sz[] order = mem::talloc_array(sz, hooks.len);
+	foreach (i, &slot : order) *slot = i;
+	for (sz i = 1; i < order.len; i++)
+	{
+		sz index = order[i];
+		sz j = i;
+		for (; j > 0 && hooks[order[j - 1]].priority > hooks[index].priority; j--) order[j] = order[j - 1];
+		order[j] = index;
+	}
+	return order;
 }
 
 <*
@@ -184,4 +238,46 @@ fn sz[] exit_order(Hook[] hooks)
 		order[j] = index;
 	}
 	return order;
+}
+
+<*
+ `#v` and `#e` read `thrust::argv` and `thrust::envp`, with their members: `#v.len`.
+*>
+fn bool Parser.arguments_word(&self, Token* token)
+{
+	String text = token.text;
+	if (text == "#c")
+	{
+		report(token, REMOVED_WORD, "`#c` was removed: the arguments are the `array str` of `#v`");
+		help("`#v.len` is their number, the name of the program included");
+		abort_compilation();
+	}
+	if (text.len < 2 || text[0] != '#' || (text[1] != 'v' && text[1] != 'e') || (text.len > 2 && text[2] != '.')) return false;
+	String name = string::tformat("thrust::%s%s", text[1] == 'v' ? "argv" : "envp", text[2..]);
+	Token* word = mem::tnew(Token, *token);
+	word.text = name;
+	if (text.len > 2)
+	{
+		self.word(word);
+		return true;
+	}
+	Token* read = mem::tnew(Token, *token);
+	read.text = ",";
+	self.word(word);
+	self.word(read);
+	return true;
+}
+
+<*
+ The targets with a system to start the program: the others are freestanding.
+*>
+fn bool Target.hosted(&self) => self.os != "none";
+
+fn Token*[] crt_words()
+{
+	Loc place = { "<crt>", 0, 0, 0 };
+	Token*[] words = mem::talloc_array(Token*, 2);
+	words[0] = mem::tnew(Token, { .kind = KEYWORD, .keyword = INCLUDE, .text = "addin", .loc = place });
+	words[1] = mem::tnew(Token, { .kind = STR, .text = "\"std/crt\"", .str = "std/crt", .loc = place });
+	return words;
 }

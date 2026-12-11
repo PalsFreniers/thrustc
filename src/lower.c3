@@ -176,7 +176,8 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case PUSH_CSTR:
 			stack.push({ pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(with_nul(op.text))), 0 });
 		case PUSH_MEM:
-			String address = op.operand == 0 ? "@mem" : string::tformat("getelementptr (i8, ptr @mem, i64 %d)", op.operand);
+			String base = op.text.len ? string::tformat("@%s", op.text) : "@mem";
+			String address = op.operand == 0 ? base : string::tformat("getelementptr (i8, ptr %s, i64 %d)", base, op.operand);
 			stack.push({ op.type, 0, false, op.token, address, 0 });
 		case PUSH_LOCAL:
 			stack.push({ op.type, 0, false, op.token, self.address("%frame", op.operand), 0 });

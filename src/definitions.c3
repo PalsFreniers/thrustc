@@ -404,9 +404,9 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 	return access;
 }
 
-fn void Parser.emit_memory(&self, OpKind kind, Token* token, long offset, DataType type)
+fn void Parser.emit_memory(&self, OpKind kind, Token* token, long offset, DataType type, String global = "")
 {
-	self.program.ops.push({ .kind = kind, .token = token, .operand = offset, .type = type });
+	self.program.ops.push({ .kind = kind, .token = token, .operand = offset, .type = type, .text = global });
 }
 
 fn void Parser.push_memory(&self, Token* token, Symbol* memory, OpKind kind)
@@ -418,7 +418,7 @@ fn void Parser.push_memory(&self, Token* token, Symbol* memory, OpKind kind)
 		self.emit_memory(kind, token, memory.value, declared.fields[1].type);
 		return;
 	}
-	self.emit_memory(kind, token, memory.value, declared ? declared.type : PTR);
+	self.emit_memory(kind, token, memory.value, declared ? declared.type : PTR, memory.global);
 }
 
 <*

@@ -50,6 +50,7 @@ fn void copy_library(String from, String to)
 fn Program parse_text(String source, String target = "linux-x64", Options* extra = null)
 {
 	Options options = extra ? *extra : default_options(target);
+	options.freestanding = true; // Only the ops of the source, without those of `std/crt`.
 	return parse_source("t.thrt", source, &options, find_target(target));
 }
 
@@ -62,10 +63,11 @@ fn Options test_options(String output = "", String target = "linux-x64", String 
 	return options;
 }
 
-fn String ir_of(String source, Target* target = find_target("linux-x64"), bool library = false)
+fn String ir_of(String source, Target* target = find_target("linux-x64"), bool library = false, bool crt = false)
 {
 	Options options = default_options(target.name);
 	options.library = library;
+	options.freestanding = !crt;
 	Program program = parse_source("t.thrt", source, &options, target);
 	if (!library) check_entry(&program, program.entry);
 	return generate(&program, &options, target);

@@ -1,7 +1,9 @@
 addin "std"
 
+// The number of arguments, the name of the program included, then the first letter of the first one.
 fn main -> int as
-  #c dump
-  #v sizeof ptr + ,int @ptr ,8 dump
+  #v.len @int dump
+  #v let array str args in at args 1 end , end let str first in first.data ,8 @int dump end
+  #e.len 0 > if go 1 dump end
   0
 end

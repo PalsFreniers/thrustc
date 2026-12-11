@@ -98,6 +98,7 @@ struct Symbol
 	bool           is_private; // Seen only in `space`.
 	Generic*       origin;     // The generic struct or union of an instance, with its types.
 	Symbol*[]      arguments;
+	String         global;     // An `alloc` of the compiler in a global of its own, such as `thrust.argv`.
 }
 
 struct Shadow
@@ -193,7 +194,7 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	}
 	foreach (name : options.defines) parser.defines.set(name, true);
 	parser.predefine_all();
-	parser.declare_fini();
+	parser.declare_predefined();
 	return parser;
 }
 
@@ -206,6 +207,8 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 	parser.push_file(path, source);
 	// Read before the file.
 	if (options.prelude.len()) parser.push_buffer(options.prelude.array_view());
+	// Read first: as crt1.o in C, the start of an executable comes from the standard library.
+	if (!options.library && !options.freestanding && target.hosted()) parser.push_buffer(crt_words());
 	JmpBuf point;
 	compilation.recovery = &point;
 	bool instancing;
@@ -460,6 +463,7 @@ fn void Parser.word(&self, Token* token)
 		self.program.ops.push({ .kind = CAST, .token = token, .type = self.cast_type(token) });
 		return;
 	}
+	if (self.arguments_word(token)) return;
 	if (try intrinsic = find_intrinsic(token.text))
 	{
 		if (intrinsic == HERE)

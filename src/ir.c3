@@ -3,12 +3,10 @@ import std::collections;
 
 struct SyscallAbi
 {
-	String    start;
 	String    instruction;
 	String[7] registers;
 	String    result;
 	String    clobbers;
-	long      exit_number;
 }
 
 fn SyscallAbi syscall_abi(Arch arch)
@@ -17,23 +15,19 @@ fn SyscallAbi syscall_abi(Arch arch)
 	{
 		case X64:
 			return {
-				"xor %ebp, %ebp\\0A  mov %rsp, %rdi\\0A  and $-16, %rsp\\0A  call thrust.start",
-				"syscall", { "rax", "rdi", "rsi", "rdx", "r10", "r8", "r9" }, "rax", "~{rcx},~{r11},~{memory}", 60,
+				"syscall", { "rax", "rdi", "rsi", "rdx", "r10", "r8", "r9" }, "rax", "~{rcx},~{r11},~{memory}",
 			};
 		case X86:
 			return {
-				"xor %ebp, %ebp\\0A  mov %esp, %eax\\0A  and $-16, %esp\\0A  sub $12, %esp\\0A  push %eax\\0A  call thrust.start",
-				"int $$0x80", { "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp" }, "eax", "~{memory}", 1,
+				"int $$0x80", { "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp" }, "eax", "~{memory}",
 			};
 		case AARCH64:
 			return {
-				"mov x29, xzr\\0A  mov x0, sp\\0A  and sp, x0, #-16\\0A  bl thrust.start",
-				"svc #0", { "x8", "x0", "x1", "x2", "x3", "x4", "x5" }, "x0", "~{memory}", 93,
+				"svc #0", { "x8", "x0", "x1", "x2", "x3", "x4", "x5" }, "x0", "~{memory}",
 			};
 		default:
 			return {
-				"mv a0, sp\\0A  andi sp, sp, -16\\0A  call thrust.start",
-				"ecall", { "x17", "x10", "x11", "x12", "x13", "x14", "x15" }, "x10", "~{memory}", 93,
+				"ecall", { "x17", "x10", "x11", "x12", "x13", "x14", "x15" }, "x10", "~{memory}",
 			};
 	}
 }
@@ -412,10 +406,6 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 				values[i] = cast_cell(self, values[i], member.type, self.bits);
 			}
 			self.write(values, c[0], token);
-		case ARGC:
-			stack.push({ INT, 0, false, token, self.def("load %s, ptr @thrust.argc", t), 0 });
-		case ARGV:
-			stack.push({ PTR, 0, false, token, self.def("load ptr, ptr @thrust.argv"), 0 });
 		default:
 			self.syscall(op, c, stack, token);
 	}

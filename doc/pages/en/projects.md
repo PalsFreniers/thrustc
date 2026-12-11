@@ -47,6 +47,7 @@ end
 | `entry <name>` | The entry function, as `-e`. |
 | `optimize <level>` | The level of the release profile: `0` to `5`, `size`, `tiny` or `fast`. |
 | `unsafe_arrays` | As `--unsafe-arrays`. |
+| `freestanding` | As `--freestanding`. |
 | `define <name> <words> end` | A macro, as `define` in the language: the files of the target have it, as if it came before the root file. Without words, it is only seen by `#ifdef`. |
 | `addin "<path>"` | A directory where the `addin` of the files look, as `-I`. |
 | `link_arg "<arg>"` | An argument of the linker, as `-z` and `#pragma link_arg`. |

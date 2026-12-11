@@ -13,7 +13,7 @@ thrust new [lib|exe] [--no-git] [-s] <name>
 thrust init [lib|exe] [--no-git] [-s]
 thrust --target-list
 thrust --explain <code>
-thrust [OPTIONS] --lsp [-e <entry>] [--target <target>] [--unsafe-arrays]
+thrust [OPTIONS] --lsp [-e <entry>] [--target <target>] [--unsafe-arrays] [--freestanding]
 thrust help
 ```
 
@@ -48,6 +48,7 @@ thrust help
 | `-z <arg>` | Gives an extra argument to the linker. |
 | `-cf` | Writes the control flow graph in the dot format, and converts it to SVG with Graphviz `dot`. |
 | `--unsafe-arrays` | Removes the bounds checks of arrays at run time, see [Structs, unions and arrays](aggregates). |
+| `--freestanding` | Leaves out `std/crt`, the start of the program: the program defines its own, see [crt](library/crt). |
 
 ## Errors and warnings
 
@@ -85,7 +86,7 @@ The codes are explained in [Errors](errors), and by `thrust --explain <code>`.
 
 In a project, a file is checked with the settings of the target whose root file is in the closest directory above it, a file of `tests/` as `thrust test` builds it, and the others with the directories of every target; the dependencies of the project are found too, see [Projects](projects). The server does not use the network: a git dependency that is not cloned yet is shown on `project.phrt`, and `thrust fetch` clones it. In `project.phrt`, the server shows its errors and completes its blocks and settings; while it has an error, the files are checked as if there were no project.
 
-The global options, and `-e`, `--target` and `--unsafe-arrays` of `compile`, written after `--lsp`, apply to the compilations of the server: `thrust --lsp -I lib --target linux-x64`.
+The global options, and `-e`, `--target`, `--unsafe-arrays` and `--freestanding` of `compile`, written after `--lsp`, apply to the compilations of the server: `thrust --lsp -I lib --target linux-x64`.
 
 The directory `editors` of the repository holds what the editors need.
 

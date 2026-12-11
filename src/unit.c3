@@ -178,48 +178,28 @@ fn void check_signatures(Program* program, String entry)
 	if (main.signature.ins.len() != 0 || main.signature.outs.len() != 1 || main.signature.outs[0] != INT)
 	{
 		report(main.token, ENTRY_SIGNATURE, "function `%s` should have the signature `fn %s -> int as`", entry, entry);
-		help("the program starts there without arguments, and its result is the exit status: use `#c` and `#v` for the command line");
+		help("the program starts there without arguments, and its result is the exit status: use `#v` and `#e` for the command line and the environment");
 		abort_compilation();
 	}
 }
 
-fn void Unit.append_entry(&self, DString* out)
+<*
+ The globals of `#v` and `#e`, that `std/crt` fills; a library reads those of the program.
+*>
+fn void Unit.append_arguments(&self, DString* out)
 {
-	String t = self.word_type;
-	out.appendf("@thrust.argc = global %s 0\n@thrust.argv = global ptr null\n\n", t);
-	if (self.target.linux)
+	foreach (String name : { "thrust.argv", "thrust.envp" })
 	{
-		SyscallAbi abi = syscall_abi(self.target.arch);
-		out.appendf("define void @thrust.start(ptr %%sp) {\nentry:\n  %%argc = load %s, ptr %%sp\n", t);
-		out.appendf("  store %s %%argc, ptr @thrust.argc\n  %%argv = getelementptr i8, ptr %%sp, %s %d\n", t, t, self.program.word);
-		out.append("  store ptr %argv, ptr @thrust.argv\n  call void @thrust.init()\n");
-		out.appendf("  %%code = call %s @thrust.main()\n  call void @thrust.fini()\n", t);
-		out.appendf("  call %s asm sideeffect \"%s\", \"={%s},{%s},{%s},%s\"(%s %d, %s %%code)\n  unreachable\n}\n", t, abi.instruction, abi.result, abi.registers[0], abi.registers[1], abi.clobbers, t, abi.exit_number, t);
-		// As the start of the libc: the constructors of the C objects linked in run too.
-		out.append("\n@__init_array_start = extern_weak hidden global ptr\n@__init_array_end = extern_weak hidden global ptr\n");
-		out.append("define internal void @thrust.init() {\nentry:\n  br label %loop\n");
-		out.append("loop:\n  %at = phi ptr [ @__init_array_start, %entry ], [ %next, %body ]\n  %more = icmp ne ptr %at, @__init_array_end\n  br i1 %more, label %body, label %out\n");
-		out.append("body:\n  %function = load ptr, ptr %at\n  call void %function()\n  %next = getelementptr ptr, ptr %at, i32 1\n  br label %loop\nout:\n  ret void\n}\n");
-		return;
+		if (self.options.library)
+		{
+			out.appendf("@%s = external global [2 x %s]\n", name, self.word_type);
+		}
+		else
+		{
+			out.appendf("@%s = global [2 x %s] zeroinitializer, align %d\n", name, self.word_type, self.program.word);
+		}
 	}
-	int bits = self.target.bits;
-	out.append("define i32 @main(i32 %argc, ptr %argv) {\nentry:\n");
-	String argc = "%argc";
-	if (bits != 32)
-	{
-		out.appendf("  %%wide = %s i32 %%argc to %s\n", bits > 32 ? "sext" : "trunc", t);
-		argc = "%wide";
-	}
-	out.appendf("  store %s %s, ptr @thrust.argc\n  store ptr %%argv, ptr @thrust.argv\n", t, argc);
-	out.appendf("  %%code = call %s @thrust.main()\n", t);
-	String result = "%code";
-	if (bits != 32)
-	{
-		out.appendf("  %%narrow = %s %s %%code to i32\n", bits > 32 ? "trunc" : "sext", t);
-		result = "%narrow";
-	}
-	out.appendf("  ret i32 %s\n}\n", result);
-	
+	out.append("\n");
 }
 
 fn void Unit.append_declaration(&self, DString* out, Function* function)
@@ -308,24 +288,13 @@ fn String generate(Program* program, Options* options, Target* target)
 	out.init(tmem);
 	out.appendf("; thrust\n");
 	unit.append_module_asm(&out);
-	if (!options.library)
-	{
-		if (target.linux)
-		{
-			out.appendf("module asm \".globl _start\\0A_start:\\0A  %s\"\n\n", syscall_abi(target.arch).start);
-		}
-	}
-	else
-	{
-		out.appendf("@thrust.argc = external global %s\n@thrust.argv = external global ptr\n\n", unit.word_type);
-	}
+	unit.append_arguments(&out);
 	foreach (i, bytes : unit.strings)
 	{
 		out.appendf("@str.%d = private unnamed_addr constant [%d x i8] c\"%s\", align 1\n", i, bytes.len, escape(bytes));
 	}
 	out.append(global_memory.str_view());
 	out.append(functions.str_view());
-	if (!options.library) unit.append_entry(&out);
 	foreach (line : unit.declarations) out.appendf("\n%s", line);
 	out.append("\ndeclare void @llvm.dbg.declare(metadata, metadata, metadata)\ndeclare void @llvm.dbg.value(metadata, metadata, metadata)\n");
 	unit.append_debug(&out);

@@ -1,0 +1,149 @@
+// The start of the program: it fills the views of `#v` and `#e`, runs the functions of `#pragma atinit`,
+// the entry function through `thrust::main`, then those of `#pragma atexit`, and stops with its status.
+
+addin "std/crt/memory"
+
+namespace std
+namespace crt
+  #if LIBC
+  extern strlen ptr text -> uint end
+  #else
+  // The one of `std/crt/memory`.
+  private fn strlen ptr text -> uint as text c_strlen end
+  #end
+
+  // The number of pointers before the null one at `strings`.
+  private fn count ptr strings -> uint as
+    0 @uint during dup sizeof ptr * strings + ,ptr null != go 1 + end
+  end
+
+  // Writes a `str` at `space` for each of the `total` C strings of `strings`: the view of them.
+  private fn views ptr strings ptr space uint total -> array str as
+    0 @uint during dup total < go
+      let uint i in
+        strings i sizeof ptr * + ,ptr let ptr text in
+          text strlen text @ptr(uint8) space i sizeof str * + @ptr(str) .
+        end
+        i 1 +
+      end
+    end _
+    total space @ptr(str)
+  end
+
+  #if LIBC
+  extern malloc uint size -> ptr end
+
+  // The libc starts the program, runs the tables of `.init_array` and `.fini_array`, and calls `main`.
+  #pragma export "main"
+  private fn c_main int32 argc ptr argv ptr envp -> int32 as
+    argc @uint envp count let uint arguments uint variables in
+      arguments variables + sizeof str * malloc let ptr space in
+        argv space arguments views thrust::argv .
+        envp space arguments sizeof str * + variables views thrust::envp .
+      end
+    end
+    thrust::main @int32
+  end
+  #else
+  addin "std/sys/linux"
+
+  // The kernel starts the program at `_start`, with the stack holding argc, the arguments, a null pointer,
+  // the environment and a null pointer: `_start` keeps that place, reserves the views on its stack and
+  // gives both to `thrust_crt_start`.
+  #if ARCH "x64" =
+  asm
+    ".globl _start"
+    "_start:"
+    "  xor ebp, ebp"
+    "  mov rbx, rsp"
+    "  and rsp, -16"
+    "  mov rdi, rbx"
+    "  call thrust_crt_size"
+    "  sub rsp, rax"
+    "  and rsp, -16"
+    "  mov rdi, rbx"
+    "  mov rsi, rsp"
+    "  call thrust_crt_start"
+    "  ud2"
+  end
+  #elif ARCH "x86" =
+  asm
+    ".globl _start"
+    "_start:"
+    "  xor ebp, ebp"
+    "  mov ebx, esp"
+    "  and esp, -16"
+    "  sub esp, 12"
+    "  push ebx"
+    "  call thrust_crt_size"
+    "  add esp, 16"
+    "  sub esp, eax"
+    "  and esp, -16"
+    "  mov ecx, esp"
+    "  sub esp, 8"
+    "  push ecx"
+    "  push ebx"
+    "  call thrust_crt_start"
+    "  ud2"
+  end
+  #elif ARCH "aarch64" =
+  asm
+    ".globl _start"
+    "_start:"
+    "  mov x29, xzr"
+    "  mov x30, xzr"
+    "  mov x19, sp"
+    "  mov x0, x19"
+    "  bl thrust_crt_size"
+    "  mov x1, sp"
+    "  sub x1, x1, x0"
+    "  and x1, x1, #-16"
+    "  mov sp, x1"
+    "  mov x0, x19"
+    "  bl thrust_crt_start"
+    "  brk #0"
+  end
+  #else
+  asm
+    ".globl _start"
+    "_start:"
+    "  mv s1, sp"
+    "  andi sp, sp, -16"
+    "  mv a0, s1"
+    "  call thrust_crt_size"
+    "  sub sp, sp, a0"
+    "  andi sp, sp, -16"
+    "  mv a0, s1"
+    "  mv a1, sp"
+    "  call thrust_crt_start"
+    "  unimp"
+  end
+  #end
+
+  // The bytes of the views of `#v` and `#e`.
+  #pragma export "thrust_crt_size"
+  private fn size ptr stack -> uint as
+    stack ,ptr @uint let uint arguments in
+      stack arguments 2 + sizeof ptr * + count arguments + sizeof str *
+    end
+  end
+
+  #pragma export "thrust_crt_start"
+  private fn start ptr stack ptr space as
+    stack ,ptr @uint let uint arguments in
+      stack sizeof ptr + let ptr argv in
+        argv arguments 1 + sizeof ptr * + let ptr envp in
+          argv space arguments views thrust::argv .
+          envp space arguments sizeof str * + envp count views thrust::envp .
+        end
+      end
+    end
+    thrust::init
+    thrust::main let int status in
+      thrust::fini
+      status sys::linux::exit
+    end
+  end
+  #end
+end
+end

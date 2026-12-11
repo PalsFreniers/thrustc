@@ -4,7 +4,7 @@ alloc int values 4 end
 
 fn main -> int as
   1 dump
-  #c 2 + let int index in 7 at values index end . end
+  #v.len @int 2 + let int index in 7 at values index end . end
   2 dump
   0
 end
