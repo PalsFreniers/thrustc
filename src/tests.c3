@@ -55,7 +55,7 @@ fn void Parser.test_runner(&self)
 	self.tested = true;
 	DString text;
 	text.tinit();
-	text.append("addin \"testing\"\nfn __tests -> int as\n  testing::index\n");
+	text.append("addin \"std/testing\"\nfn __tests -> int as\n  std::testing::index\n");
 	foreach (i, test : self.program.tests)
 	{
 		text.appendf("  dup %d = if go _ %s 0 ret end\n", i, test.name);
@@ -83,8 +83,8 @@ fn void Lowerer.assertion(&self, Op* op)
 		abort_compilation();
 	}
 	Cell top = self.stack.pop()!!;
-	Function* stop = self.unit.program.find("testing::fail");
-	if (!stop) fail(op.token, ASSERT_RESULT, "`assert` needs the function `testing::fail` of `addin \"testing\"`");
+	Function* stop = self.unit.program.find("std::testing::fail");
+	if (!stop) fail(op.token, ASSERT_RESULT, "`assert` needs the function `std::testing::fail` of `addin \"std/testing\"`");
 	long check = self.checks++;
 	self.ins("br i1 %s, label %%C%d, label %%X%d", top.ir, check, check);
 	self.body.appendf("X%d:\n", check);

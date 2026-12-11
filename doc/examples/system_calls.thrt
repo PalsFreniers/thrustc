@@ -1,0 +1,15 @@
+addin "std/sys"
+use std
+
+fn main -> int as
+  "hello\n" 1 sys::write :is_ok _
+  // 99 is no open file: the call gives an error.
+  "lost\n" 99 sys::write :error
+  if dup sys::Error::BAD_DESCRIPTOR = go
+    :message 1 sys::write :is_ok _
+    "\n" 1 sys::write :is_ok _
+  else
+    _
+  end
+  0
+end

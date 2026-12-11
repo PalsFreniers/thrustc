@@ -7,7 +7,7 @@ les autres fichiers de `.claude-mem/`, qu'il ne faut pas recopier ici.
 - **thrust** : compilateur écrit en C3 (c3c 0.8.6, `~/.local/bin`) pour un langage à pile typé et compilé
   (famille Forth/Porth), fichiers `.thrt`. Il produit de l'IR LLVM puis appelle `c3c compile`.
 - Un seul module C3 `thrust` : `src/` (~10 800 lignes), tests dans `test/`, doc bilingue dans `doc/pages/{en,fr}`.
-- Lib standard en thrust dans `lib/` (`mem`, `option`, `testing`), copiée vers `build/lib`.
+- Lib standard en thrust dans `lib/std/` (namespace `std` : `sys`, `mem`, `option`, `testing`), copiée vers `build/lib`.
 - Système de projet (`project.phrt`, `lock.phrt`), sous-commandes, serveur LSP (`--lsp`), plugins `editors/vim` et `editors/vscode`.
 - Dépôt git, branche de travail `matser`, branche principale `main`.
 

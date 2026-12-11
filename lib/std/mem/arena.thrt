@@ -1,0 +1,95 @@
+// Arenas: memory handed out one value after the other, and freed all at once.
+addin "std/mem/heap"
+
+namespace std
+namespace mem
+  // The header of the pages of an arena.
+  private struct Region ptr Region previous uint size uint used end
+
+  // An arena hands out the memory of its regions one after the other, and frees it all at once.
+  struct Arena ptr Region last end
+
+
+  private const REGION 32 end           // The bytes of a region before its memory.
+  private const REGION_SIZE 65536 end   // The smallest region.
+
+  namespace arena
+    // A new arena, without memory yet; null when the system refuses memory.
+    fn create -> ptr Arena as mem::new[Arena] end
+
+    // `size` bytes of `pool`, not initialised; null when the system refuses memory.
+    fn allocate ptr Arena pool uint size -> ptr as
+      size 16 round let uint need in
+        pool.last let ptr Region region in
+          if region null != go
+            if region.used need + region.size <= go
+              region @ptr REGION + region.used +
+              region.used need + region .Region.used
+              ret
+            end
+          end
+        end
+        need REGION + REGION_SIZE [+] PAGE round let uint total in
+          total map let ptr base in
+            if base null = go null ret end
+            base @ptr(Region) let ptr Region region in
+              pool.last region .Region.previous
+              total REGION - region .Region.size
+              need region .Region.used
+              region pool .Arena.last
+              region @ptr REGION +
+            end
+          end
+        end
+      end
+    end
+
+    // A `T` of `pool`, filled with zeros; null when the system refuses memory.
+    fn new[T] ptr Arena pool -> ptr T as
+      pool sizeof T allocate let ptr address in
+        if address null != go address sizeof T zero end
+        address
+      end
+    end
+
+    // `count` elements of `pool`, filled with zeros; an empty view when the system refuses memory.
+    fn array[T] ptr Arena pool uint count -> array T as
+      if count -1 @uint sizeof T / > go 0 @uint null ret end
+      count sizeof T * let uint bytes in
+        pool bytes allocate let ptr address in
+          if address null = go 0 @uint null ret end
+          address bytes zero
+          count address
+        end
+      end
+    end
+
+    // Frees the memory of `pool` but its first region, which it uses again.
+    fn clear ptr Arena pool as
+      pool.last during dup null != go
+        let ptr Region region in
+          if region.previous null = go
+            0 @uint region .Region.used
+            region pool .Arena.last
+            null @ptr(Region)
+          else
+            region.previous
+            region @ptr region.size REGION + unmap
+          end
+        end
+      end _
+    end
+
+    // Frees the memory of `pool` and `pool` itself.
+    fn release ptr Arena pool as
+      pool.last during dup null != go
+        let ptr Region region in
+          region.previous
+          region @ptr region.size REGION + unmap
+        end
+      end _
+      pool mem::free[Arena]
+    end
+  end
+end
+end

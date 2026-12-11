@@ -1,0 +1,80 @@
+// Bytes of memory: copied, filled with zeros. Without a libc, the program also gets `memset`, `memcpy`,
+// `memmove` and `memcmp` from here: LLVM calls them for the loops that it recognises, such as those below.
+
+namespace std
+namespace mem
+  // Copies `bytes` bytes from `source` to `target`, which do not overlap.
+  fn copy ptr source ptr target uint bytes as
+    0 @uint during dup bytes < go
+      let uint i in
+        source i + ,8 target i + .8
+        i 1 +
+      end
+    end _
+  end
+
+  // Fills `bytes` bytes at `target` with zeros.
+  fn zero ptr target uint bytes as
+    0 @uint during dup bytes < go
+      let uint i in
+        0 @uint8 target i + .8
+        i 1 +
+      end
+    end _
+  end
+
+  // shortcut: here until the start of the program moves to the standard library, which will give them to every program.
+  // LLVM recognises no loop in a function named `memset` or `memcpy`, so these do not call themselves.
+  #if LIBRARY LIBC | !
+  #pragma export "memset"
+  private fn c_memset ptr target int32 value uint bytes -> ptr as
+    0 @uint during dup bytes < go
+      let uint i in
+        value @uint8 target i + .8
+        i 1 +
+      end
+    end _
+    target
+  end
+
+  #pragma export "memcpy"
+  private fn c_memcpy ptr target ptr source uint bytes -> ptr as
+    source target bytes copy
+    target
+  end
+
+  #pragma export "memmove"
+  private fn c_memmove ptr target ptr source uint bytes -> ptr as
+    if target source < go
+      0 @uint during dup bytes < go
+        let uint i in
+          source i + ,8 target i + .8
+          i 1 +
+        end
+      end _
+    else
+      bytes during dup 0 > go
+        let uint i in
+          source i + 1 - ,8 target i + 1 - .8
+          i 1 -
+        end
+      end _
+    end
+    target
+  end
+
+  #pragma export "memcmp"
+  private fn c_memcmp ptr left ptr right uint bytes -> int32 as
+    0 @uint during dup bytes < go
+      let uint i in
+        left i + ,8 right i + ,8 let uint8 a uint8 b in
+          if a b != go a @int32 b @int32 - ret end
+        end
+        i 1 +
+      end
+    end _
+    0 @int32
+  end
+  #end
+end
+end

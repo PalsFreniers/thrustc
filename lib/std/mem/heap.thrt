@@ -1,22 +1,10 @@
-// Dynamic memory: a heap of blocks and arenas, on pages asked to the system with mmap.
+// The heap: blocks of pages asked to the system with mmap, freed one by one.
 // Every allocation is aligned on 16 bytes and gives null when the system refuses memory.
+addin "std/sys/calls"
+addin "std/mem/bytes"
 
-#if OS "linux" !=
-#error "the library `mem` needs Linux: it asks the system for pages with mmap"
-#end
-
+namespace std
 namespace mem
-  #if ARCH "x64" =
-  private const SYS_MMAP 9 end
-  private const SYS_MUNMAP 11 end
-  #elif ARCH "x86" =
-  private const SYS_MMAP 192 end // mmap2, the offset is always 0
-  private const SYS_MUNMAP 91 end
-  #else
-  private const SYS_MMAP 222 end
-  private const SYS_MUNMAP 215 end
-  #end
-
   private const PAGE 4096 end
   private const CHUNK 1048576 end // The heap grows by chunks of 1 MiB.
   private const LARGE 262144 end  // A larger block has a mapping of its own.
@@ -31,35 +19,12 @@ namespace mem
 
   // `size` bytes of new pages, null when the system refuses them.
   private fn map uint size -> ptr as
-    0 -1 34 3 size 0 SYS_MMAP call6 // private and anonymous pages, read and write
-    let int result in
-      if result -4096 > result 0 < & go null else result @ptr end
-    end
+    null null size 3 34 -1 0 sys::mmap :or // private and anonymous pages, read and write
   end
 
-  private fn unmap ptr address uint size as size address SYS_MUNMAP call2 _ end
+  private fn unmap ptr address uint size as address size sys::munmap :is_ok _ end
 
   private fn round uint size uint unit -> uint as size unit 1 - + unit 1 - ~ & end
-
-  // Copies `bytes` bytes from `source` to `target`, which do not overlap.
-  fn copy ptr source ptr target uint bytes as
-    0 @uint during dup bytes < go
-      let uint i in
-        source i + ,8 target i + .8
-        i 1 +
-      end
-    end _
-  end
-
-  // Fills `bytes` bytes at `target` with zeros.
-  fn zero ptr target uint bytes as
-    0 @uint during dup bytes < go
-      let uint i in
-        0 @uint8 target i + .8
-        i 1 +
-      end
-    end _
-  end
 
   private fn too_small ptr Block block uint need -> bool as
     if block null = go false else block.size need < end
@@ -190,93 +155,5 @@ namespace mem
   fn free[T] ptr T value as value release end
 
   fn free_array[T] array T values as values.data release end
-
-  // The header of the pages of an arena.
-  private struct Region ptr Region previous uint size uint used end
-
-  // An arena hands out the memory of its regions one after the other, and frees it all at once.
-  struct Arena ptr Region last end
-
-
-  private const REGION 32 end           // The bytes of a region before its memory.
-  private const REGION_SIZE 65536 end   // The smallest region.
-
-  namespace arena
-    // A new arena, without memory yet; null when the system refuses memory.
-    fn create -> ptr Arena as mem::new[Arena] end
-
-    // `size` bytes of `pool`, not initialised; null when the system refuses memory.
-    fn allocate ptr Arena pool uint size -> ptr as
-      size 16 round let uint need in
-        pool.last let ptr Region region in
-          if region null != go
-            if region.used need + region.size <= go
-              region @ptr REGION + region.used +
-              region.used need + region .Region.used
-              ret
-            end
-          end
-        end
-        need REGION + REGION_SIZE [+] PAGE round let uint total in
-          total map let ptr base in
-            if base null = go null ret end
-            base @ptr(Region) let ptr Region region in
-              pool.last region .Region.previous
-              total REGION - region .Region.size
-              need region .Region.used
-              region pool .Arena.last
-              region @ptr REGION +
-            end
-          end
-        end
-      end
-    end
-
-    // A `T` of `pool`, filled with zeros; null when the system refuses memory.
-    fn new[T] ptr Arena pool -> ptr T as
-      pool sizeof T allocate let ptr address in
-        if address null != go address sizeof T zero end
-        address
-      end
-    end
-
-    // `count` elements of `pool`, filled with zeros; an empty view when the system refuses memory.
-    fn array[T] ptr Arena pool uint count -> array T as
-      if count -1 @uint sizeof T / > go 0 @uint null ret end
-      count sizeof T * let uint bytes in
-        pool bytes allocate let ptr address in
-          if address null = go 0 @uint null ret end
-          address bytes zero
-          count address
-        end
-      end
-    end
-
-    // Frees the memory of `pool` but its first region, which it uses again.
-    fn clear ptr Arena pool as
-      pool.last during dup null != go
-        let ptr Region region in
-          if region.previous null = go
-            0 @uint region .Region.used
-            region pool .Arena.last
-            null @ptr(Region)
-          else
-            region.previous
-            region @ptr region.size REGION + unmap
-          end
-        end
-      end _
-    end
-
-    // Frees the memory of `pool` and `pool` itself.
-    fn release ptr Arena pool as
-      pool.last during dup null != go
-        let ptr Region region in
-          region.previous
-          region @ptr region.size REGION + unmap
-        end
-      end _
-      pool mem::free[Arena]
-    end
-  end
+end
 end

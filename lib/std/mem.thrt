@@ -1,0 +1,4 @@
+// Dynamic memory: a heap of blocks and arenas.
+addin "std/mem/bytes"
+addin "std/mem/heap"
+addin "std/mem/arena"

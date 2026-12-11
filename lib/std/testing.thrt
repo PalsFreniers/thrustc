@@ -1,0 +1,25 @@
+// What `thrust test` adds to the files of `tests/`: `assert` calls `std::testing::fail`, and the runner
+// takes the number of the test to run from `std::testing::index`.
+addin "std/sys/linux"
+
+namespace std
+namespace testing
+  private fn error str text as text.data text.len 2 sys::linux::write _ end
+
+  // Writes `<place>: assertion failed: <message>` on the standard error and stops the program with the code 102.
+  fn fail str place str message as
+    place error ": assertion failed: " error message error "\n" error
+    102 sys::linux::exit
+  end
+
+  // The number in the first argument of the program.
+  fn index -> int as
+    0 #v sizeof ptr + ,ptr
+    during dup ,8 0 != go
+      let int n ptr place in
+        n 10 * place ,8 @int + '0' @int - place 1 +
+      end
+    end _
+  end
+end
+end

@@ -195,26 +195,29 @@ fn main -> int as p , :norm end
 
 ## E0413: not an Option or a Result
 
-`try` and `unwrap` take an `option::Option` or a `result::Result` of `addin "option"` on top of the stack.
+`try` and `unwrap` take an `std::option::Option` or a `std::result::Result` of `addin "std/option"` on top of the stack.
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn main -> int as 5 unwrap end
 ```
 
-Make one with `option::some[T]`, `option::none[T]`, `result::ok[T,E]` or `result::err[T,E]`:
+Make one with `std::option::some[T]`, `std::option::none[T]`, `std::result::ok[T,E]` or `std::result::err[T,E]`:
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn main -> int as 5 option::some[int] unwrap end
 ```
 
 ## E0414: `try` in a function that cannot return the failure
 
-`try` returns the failure: the function must return only an `option::Option` for an `Option`, or only a `result::Result` with the same error type for a `Result`.
+`try` returns the failure: the function must return only an `std::option::Option` for an `Option`, or only a `std::result::Result` with the same error type for a `Result`.
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn first -> int as 5 option::some[int] try end
 fn main -> int as first end
 ```
@@ -222,7 +225,8 @@ fn main -> int as first end
 Return an `Option`, or stop on a failure with `unwrap`:
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn first -> int as 5 option::some[int] unwrap end
 fn main -> int as first end
 ```

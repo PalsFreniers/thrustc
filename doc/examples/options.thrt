@@ -1,5 +1,6 @@
 addin "io"
-addin "option"
+addin "std/option"
+use std
 
 // A digit, or `none` for another character.
 fn digit uint8 c -> option::Option[int] as

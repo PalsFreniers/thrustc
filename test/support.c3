@@ -22,17 +22,29 @@ fn String standard_library()
 {
 	if (library_copied) return "build/lib";
 	library_copied = true;
-	(void)path::mkdir("build/lib", true);
-	if (try entries = path::ls(tmem, path::tnew("lib")!!))
+	// Emptied first: a file moved away from `lib` must not stay found.
+	if (try old = path::tnew("build/lib")) (void)path::rmtree(old);
+	copy_library("lib", "build/lib");
+	return "build/lib";
+}
+
+fn void copy_library(String from, String to)
+{
+	(void)path::mkdir(to, true);
+	foreach (entry : path::ls(tmem, path::tnew(from)!!)!!)
 	{
-		foreach (entry : entries)
+		String name = entry.basename();
+		String source = string::tformat("%s/%s", from, name);
+		String target = string::tformat("%s/%s", to, name);
+		if (path::is_dir(path::tnew(source)!!))
 		{
-			String name = entry.basename();
-			if (!name.ends_with(FILE_EXT)) continue;
-			file::save(string::tformat("build/lib/%s", name), file::load_temp(string::tformat("lib/%s", name))!!)!!;
+			copy_library(source, target);
+		}
+		else if (name.ends_with(FILE_EXT))
+		{
+			file::save(target, file::load_temp(source)!!)!!;
 		}
 	}
-	return "build/lib";
 }
 
 fn Program parse_text(String source, String target = "linux-x64", Options* extra = null)

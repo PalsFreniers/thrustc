@@ -1,3 +1,4 @@
-addin "option"
+addin "std/option"
+use std
 
 fn main -> int as 5 unwrap end

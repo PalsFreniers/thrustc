@@ -9,16 +9,28 @@ const String DOC = "doc";
 fn List{String} doc_examples(String lang)
 {
 	List{String} names;
-	String folder = string::tformat("%s/pages/%s", DOC, lang);
-	foreach (page : path::ls(tmem, path::tnew(folder)!!, true, mask: "*.md")!!)
+	add_examples(&names, string::tformat("%s/pages/%s", DOC, lang));
+	sort::quicksort(&names);
+	return names;
+}
+
+// Those of the pages of `folder` and of its sub folders, such as `errors/` and `library/`.
+fn void add_examples(List{String}* names, String folder)
+{
+	foreach (entry : path::ls(tmem, path::tnew(folder)!!)!!)
 	{
-		foreach (line : read_text(string::tformat("%s/%s", folder, (String)page)).tsplit("\n"))
+		String name = string::tformat("%s/%s", folder, (String)entry);
+		if (path::is_dir(path::tnew(name)!!))
+		{
+			add_examples(names, name);
+			continue;
+		}
+		if (!name.ends_with(".md")) continue;
+		foreach (line : read_text(name).tsplit("\n"))
 		{
 			if (line.starts_with("@example ")) names.push(line[9..].trim());
 		}
 	}
-	sort::quicksort(&names);
-	return names;
 }
 
 fn void doc_examples_behave_as_shown() @test

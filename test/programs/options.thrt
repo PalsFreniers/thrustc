@@ -1,5 +1,6 @@
 addin "std"
-addin "option"
+addin "std/option"
+use std
 
 struct Pt int x int y end
 union Num int i float64 f end

@@ -1,12 +1,12 @@
 module thrust;
 
 <*
- `try` and `unwrap` take the `option::Option[T]` or the `result::Result[T,E]` of `lib/option.thrt` on top of
+ `try` and `unwrap` take the `std::option::Option[T]` or the `std::result::Result[T,E]` of `lib/std/option` on top of
  the stack: a struct of a `bool`, the value and, for a `Result`, the error.
 *>
-fn bool is_wrapper(Symbol* type) => type.origin && (type.origin.full == "option::Option" || type.origin.full == "result::Result");
+fn bool is_wrapper(Symbol* type) => type.origin && (type.origin.full == "std::option::Option" || type.origin.full == "std::result::Result");
 
-fn bool is_result(Symbol* type) => type.origin.full == "result::Result";
+fn bool is_result(Symbol* type) => type.origin.full == "std::result::Result";
 
 // The cells of the member `name` of `type`, which are in a row.
 fn long member_cells(Symbol* type, String name)
@@ -22,9 +22,9 @@ fn Symbol* Lowerer.wrapped(&self, Op* op)
 	Cell top = self.stack[self.stack.len() - 1];
 	DataType type = top.group ? (DataType)(top.group - 1) : top.type;
 	if (top.group && is_wrapper(type.info().symbol)) return type.info().symbol;
-	report(op.token, NOT_AN_OPTION, "`%s` takes an `option::Option` or a `result::Result` but the top of the stack is %s `%s`", op.token.text, article(type.label()), type.label());
+	report(op.token, NOT_AN_OPTION, "`%s` takes a `std::option::Option` or a `std::result::Result` but the top of the stack is %s `%s`", op.token.text, article(type.label()), type.label());
 	note(top.token.loc, "it comes from here");
-	help("make one with `option::some[T]`, `option::none[T]`, `result::ok[T,E]` or `result::err[T,E]`, from `addin \"option\"`");
+	help("make one with `std::option::some[T]`, `std::option::none[T]`, `std::result::ok[T,E]` or `std::result::err[T,E]`, from `addin \"std/option\"`");
 	abort_compilation();
 }
 
@@ -43,7 +43,7 @@ fn void Lowerer.try_check(&self, Op* op)
 	if (fits && is_result(type)) fits = output.arguments[1].type == type.arguments[1].type;
 	if (!fits)
 	{
-		String kind = is_result(type) ? string::tformat("a `result::Result[…,%s]`", type.arguments[1].name) : "an `option::Option[…]`";
+		String kind = is_result(type) ? string::tformat("a `std::result::Result[…,%s]`", type.arguments[1].name) : "a `std::option::Option[…]`";
 		String returned = output ? string::tformat("`%s`", output.name) : code_or_nothing(describe_types(&signature.outs));
 		report(op.token, TRY_RESULT, "`try` on %s `%s` returns its failure, but function `%s` returns %s", article(type.name), type.name, self.function.name, returned);
 		note(self.function.token.loc, "the function is declared here");
@@ -107,8 +107,8 @@ fn void Lowerer.unwrap(&self, Op* op)
 	if (!present.known || !present.value)
 	{
 		Function* stop = null;
-		foreach (function : self.unit.program.functions) if (function.name == "option::fail") stop = function;
-		if (!stop) fail(op.token, NOT_AN_OPTION, "`unwrap` needs the function `option::fail` of `addin \"option\"`");
+		foreach (function : self.unit.program.functions) if (function.name == "std::option::fail") stop = function;
+		if (!stop) fail(op.token, NOT_AN_OPTION, "`unwrap` needs the function `std::option::fail` of `addin \"std/option\"`");
 		long check = self.checks++;
 		self.ins("br i1 %s, label %%C%d, label %%X%d", present.ir, check, check);
 		self.body.appendf("X%d:\n", check);

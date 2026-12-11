@@ -1,5 +1,6 @@
 addin "io"
-addin "mem"
+addin "std/mem"
+use std
 
 struct Point int x int y end
 

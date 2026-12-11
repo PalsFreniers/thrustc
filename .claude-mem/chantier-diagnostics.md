@@ -184,6 +184,7 @@ Puis : --lsp.
 - AJOUT (demandé 2026-12-11) : le démarrage (`_start`, comme crt0/crt1 de la libc) passe dans la lib standard, pour TOUTES
   les cibles, afin qu un programme freestanding puisse définir son propre `_start` comme en C. Étape après S0 (besoin de sys) ;
   ses questions (choix du démarrage, option freestanding, cibles sans OS) au début de l étape. C1 garde le _start du compilateur en attendant.
+  memset/memcpy/memmove/memcmp (aujourd hui dans std/mem/bytes, shortcut) iront dans cette étape (décision 2026-12-11).
 - C1 décisions : `#pragma atexit|atinit <nom> [prio]` n importe où, nom résolu comme un appel à cet endroit (private ok, instance
   explicite `f[int]` ok), prio constante 0..65535 (absente = 65535), ordre gcc (fini à l envers : sans prio d abord, plus petite en dernier,
   égalité = inverse de déclaration). Signature `fn f as` stricte, deux fois = erreur. La fonction `init` par son nom disparaît.

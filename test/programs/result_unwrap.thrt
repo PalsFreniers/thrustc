@@ -1,4 +1,5 @@
-addin "option"
+addin "std/option"
+use std
 
 fn main -> int as
   3 result::err[int,int] unwrap

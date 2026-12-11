@@ -1,0 +1,30 @@
+// Results that may be errors, `std::result::Result[T,E]`. The words `try` and `unwrap` of the language
+// take them; `unwrap` stops the program on an `err`.
+addin "std/option/option"
+
+namespace std
+namespace result
+  // `value` is meaningful only when `ok`, `error` only when it is not.
+  struct Result[T,E] bool ok T value E error end
+
+  fn ok[T,E] T value -> Result[T,E] as true value option::zero[E] end
+  fn err[T,E] E error -> Result[T,E] as false option::zero[T] error end
+
+  fn Result[T,E]:is_ok Result[T,E] self -> bool as self.ok end
+  fn Result[T,E]:is_err Result[T,E] self -> bool as self.ok ! end
+
+  // The value, or `default` for an `err`.
+  fn Result[T,E]:or T default Result[T,E] self -> T as
+    if self.ok go self.value else default end
+  end
+
+  // The error; stops the program for an `ok`.
+  fn Result[T,E]:error Result[T,E] self -> E as
+    if self.ok go "std::result::Result:error" "called on an ok" option::fail end
+    self.error
+  end
+
+  // The value as an `Option`, without the error.
+  fn Result[T,E]:ok Result[T,E] self -> option::Option[T] as self.ok self.value end
+end
+end

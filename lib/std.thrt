@@ -1,0 +1,4 @@
+// The whole standard library but `std/testing`, which `thrust test` adds to the files of `tests/`.
+addin "std/sys"
+addin "std/mem"
+addin "std/option"

@@ -1,4 +1,5 @@
-addin "option"
+addin "std/option"
+use std
 
 fn plain -> int as 5 option::some[int] try end
 

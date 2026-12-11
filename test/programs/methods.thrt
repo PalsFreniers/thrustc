@@ -1,5 +1,6 @@
 addin "std"
-addin "mem"
+addin "std/mem"
+use std
 
 struct Point int x int y end
 enum uint8 Color RED GREEN end

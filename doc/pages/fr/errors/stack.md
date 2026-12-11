@@ -195,26 +195,29 @@ fn main -> int as p , :norm end
 
 ## E0413: ni une Option ni un Result
 
-`try` et `unwrap` prennent une `option::Option` ou un `result::Result` de `addin "option"` au sommet de la pile.
+`try` et `unwrap` prennent une `std::option::Option` ou un `std::result::Result` de `addin "std/option"` au sommet de la pile.
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn main -> int as 5 unwrap end
 ```
 
-Créez-en un avec `option::some[T]`, `option::none[T]`, `result::ok[T,E]` ou `result::err[T,E]` :
+Créez-en un avec `std::option::some[T]`, `std::option::none[T]`, `std::result::ok[T,E]` ou `std::result::err[T,E]` :
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn main -> int as 5 option::some[int] unwrap end
 ```
 
 ## E0414: `try` dans une fonction qui ne peut pas rendre l'échec
 
-`try` rend l'échec : la fonction doit rendre seulement une `option::Option` pour une `Option`, ou seulement un `result::Result` avec le même type d'erreur pour un `Result`.
+`try` rend l'échec : la fonction doit rendre seulement une `std::option::Option` pour une `Option`, ou seulement un `std::result::Result` avec le même type d'erreur pour un `Result`.
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn first -> int as 5 option::some[int] try end
 fn main -> int as first end
 ```
@@ -222,7 +225,8 @@ fn main -> int as first end
 Rendez une `Option`, ou arrêtez sur un échec avec `unwrap` :
 
 ```thrust
-addin "option"
+addin "std/option"
+use std
 fn first -> int as 5 option::some[int] unwrap end
 fn main -> int as first end
 ```

@@ -1,0 +1,42 @@
+// Values that may be missing, `std::option::Option[T]`. The words `try` and `unwrap` of the language
+// take them; `unwrap` stops the program on a `none`.
+addin "std/sys/linux"
+
+namespace std
+namespace option
+  // `value` is meaningful only when `present`; it is zero in a `none`.
+  struct Option[T] bool present T value end
+
+  private fn error str text as text.data text.len 2 sys::linux::write _ end
+
+  // Writes `<place>: <message>` on the standard error and stops the program with the code 101.
+  // `unwrap` calls it on a `none` or an `err`.
+  fn fail str place str message as
+    place error ": " error message error "\n" error
+    101 sys::linux::exit
+  end
+
+  // A `T` whose bytes are all zero.
+  fn zero[T] -> T as
+    alloc T empty end
+    0 @uint during dup sizeof T < go
+      let uint i in
+        0 @uint8 empty @ptr i + .8
+        i 1 +
+      end
+    end _
+    empty ,
+  end
+
+  fn some[T] T value -> Option[T] as true value end
+  fn none[T] -> Option[T] as false zero[T] end
+
+  fn Option[T]:is_some Option[T] self -> bool as self.present end
+  fn Option[T]:is_none Option[T] self -> bool as self.present ! end
+
+  // The value, or `default` for a `none`.
+  fn Option[T]:or T default Option[T] self -> T as
+    if self.present go self.value else default end
+  end
+end
+end

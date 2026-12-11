@@ -1,38 +1,13 @@
 # Bibliothèque standard
 
-La bibliothèque standard vient avec le compilateur, dans `lib` : `addin "mem"` la trouve sans `-I`, voir [Ligne de commande](cli). Ses noms sont dans des espaces de noms, comme `mem::new[Point]`.
+La bibliothèque standard vient avec le compilateur, dans `lib`, et marche sous Linux pour l'instant. `addin` la trouve sans `-I`, voir [Ligne de commande](cli). Ses noms sont dans l'espace de noms `std` : après `use std`, `std::mem::new[Point]` s'écrit `mem::new[Point]`, voir [Espaces de noms](namespaces).
 
-## mem
+Un module s'inclut en entier, comme `addin "std/mem"`, ou un fichier à la fois, comme `addin "std/mem/arena"` ; `addin "std"` les inclut tous.
 
-`addin "mem"` donne la mémoire dynamique, sous Linux : la mémoire vient de pages que le programme demande au système. Chaque allocation est alignée sur 16 octets, et donne `null` (ou une vue vide) quand le système refuse de la mémoire. Avec [`defer`](control-flow), la mémoire est libérée là où elle est prise :
+| Module | Contenu |
+| --- | --- |
+| [sys](library/sys) | Les appels du système, bruts ou avec leurs erreurs, et les erreurs du système. |
+| [mem](library/mem) | La mémoire dynamique : le tas et les arènes. |
+| [option](options) | `Option` et `Result`, pour `try` et `unwrap`. |
 
-@example dynamic_memory
-
-Le tas garde les valeurs libérées une à une. Un bloc libéré fusionne avec les blocs libres qui l'entourent, et un bloc de plus de 256 Kio a ses propres pages, rendues au système quand il est libéré.
-
-| Mot | Pile | Effet |
-| --- | --- | --- |
-| `mem::new[T]` | `-> ptr T` | Un `T` rempli de zéros. |
-| `mem::array[T]` | `uint count -> array T` | `count` éléments remplis de zéros. |
-| `mem::free[T]` | `ptr T ->` | Libère une valeur de `new`. |
-| `mem::free_array[T]` | `array T ->` | Libère les éléments de `array`. |
-| `mem::allocate` | `uint size -> ptr` | `size` octets, non initialisés. |
-| `mem::resize` | `ptr address uint size -> ptr` | La mémoire de `address` avec `size` octets, déplacée quand elle grandit, ses octets gardés. Quand il donne `null`, `address` reste valide. `null` alloue. |
-| `mem::release` | `ptr address ->` | Libère la mémoire de `allocate` ou `resize` ; `null` est ignoré. |
-| `mem::copy` | `ptr source ptr target uint bytes ->` | Copie des octets entre deux mémoires qui ne se chevauchent pas. |
-| `mem::zero` | `ptr target uint bytes ->` | Remplit des octets de zéros. |
-
-Une arène, un `ptr mem::Arena`, distribue sa mémoire une valeur après l'autre et la libère d'un coup : elle convient aux valeurs qui vivent et meurent ensemble, comme celles d'une requête ou d'une passe.
-
-| Mot | Pile | Effet |
-| --- | --- | --- |
-| `mem::arena::create` | `-> ptr mem::Arena` | Une nouvelle arène, sur le tas. |
-| `mem::arena::new[T]` | `ptr mem::Arena -> ptr T` | Un `T` rempli de zéros. |
-| `mem::arena::array[T]` | `ptr mem::Arena uint count -> array T` | `count` éléments remplis de zéros. |
-| `mem::arena::allocate` | `ptr mem::Arena uint size -> ptr` | `size` octets, non initialisés. |
-| `mem::arena::clear` | `ptr mem::Arena ->` | Libère toutes ses valeurs, et garde ses premières pages pour les suivantes. |
-| `mem::arena::release` | `ptr mem::Arena ->` | Libère toutes ses valeurs et l'arène. |
-
-Un pointeur n'est pas vérifié : utiliser une mémoire après l'avoir libérée, ou la libérer deux fois, casse le tas.
-
-Voir [Option et Result](options) pour `addin "option"`.
+`thrust test` ajoute `std/testing` aux fichiers de `tests/`, voir [Tests](tests).

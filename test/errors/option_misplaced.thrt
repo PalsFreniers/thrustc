@@ -1,4 +1,5 @@
-addin "option"
+addin "std/option"
+use std
 
 unwrap
 try

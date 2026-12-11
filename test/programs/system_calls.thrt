@@ -1,0 +1,16 @@
+addin "std/sys"
+use std
+
+fn show str text as text 1 sys::write :is_ok _ end
+
+fn main -> int as
+  if 0 @uint "written\n" 1 sys::write :or 8 = go "8 bytes\n" show end
+  "lost\n" 99 sys::write :error
+  dup :name show "\n" show
+  dup :message show "\n" show
+  if sys::Error::BAD_DESCRIPTOR = go "readable name\n" show end
+  if sys::Error::EWOULDBLOCK sys::Error::EAGAIN = go "alias\n" show end
+  if null 4096 3 34 -1 0 sys::mmap :is_ok go "mapped\n" show end
+  1 @ptr 4096 sys::munmap :error :name show "\n" show
+  0
+end

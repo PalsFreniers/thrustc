@@ -1,0 +1,40 @@
+// The system calls with their errors: a `Result` with a `std::sys::Error`.
+addin "std/sys/linux"
+addin "std/sys/error"
+addin "std/option/result"
+
+namespace std
+namespace sys
+  // The kernel gives the errors as the values from -4095 to -1.
+  private fn failed int value -> bool as value -4096 > value 0 < & end
+
+  private fn error_of int value -> Error as 0 value - @int32 @Error end
+
+  // Writes the bytes of `data` to the file descriptor `fd`: the number of bytes written.
+  fn write str data int fd -> result::Result[uint,Error] as
+    data.data data.len fd linux::write let int written in
+      if written failed go written error_of result::err[uint,Error] ret end
+      written @uint result::ok[uint,Error]
+    end
+  end
+
+  // Stops the program with the status `code`, without the functions of `#pragma atexit`.
+  fn exit int code as code linux::exit end
+
+  // Maps `size` bytes, as `mmap` in C: the address of the mapping.
+  fn mmap ptr address uint size int protection int flags int fd int file_offset -> result::Result[ptr,Error] as
+    address size protection flags fd file_offset linux::mmap let int mapped in
+      if mapped failed go mapped error_of result::err[ptr,Error] ret end
+      mapped @ptr result::ok[ptr,Error]
+    end
+  end
+
+  // Unmaps `size` bytes at `address`.
+  fn munmap ptr address uint size -> result::Result[bool,Error] as
+    address size linux::munmap let int status in
+      if status failed go status error_of result::err[bool,Error] ret end
+      true result::ok[bool,Error]
+    end
+  end
+end
+end

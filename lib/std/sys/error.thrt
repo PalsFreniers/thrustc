@@ -1,0 +1,439 @@
+// The errors of the system: the values of `errno` on Linux, the same on its five architectures.
+
+namespace std
+namespace sys
+  // The POSIX names, then readable names for the most common errors, with the same values.
+  enum int32 Error
+    EPERM const 1 end
+    ENOENT const 2 end
+    ESRCH const 3 end
+    EINTR const 4 end
+    EIO const 5 end
+    ENXIO const 6 end
+    E2BIG const 7 end
+    ENOEXEC const 8 end
+    EBADF const 9 end
+    ECHILD const 10 end
+    EAGAIN const 11 end
+    ENOMEM const 12 end
+    EACCES const 13 end
+    EFAULT const 14 end
+    ENOTBLK const 15 end
+    EBUSY const 16 end
+    EEXIST const 17 end
+    EXDEV const 18 end
+    ENODEV const 19 end
+    ENOTDIR const 20 end
+    EISDIR const 21 end
+    EINVAL const 22 end
+    ENFILE const 23 end
+    EMFILE const 24 end
+    ENOTTY const 25 end
+    ETXTBSY const 26 end
+    EFBIG const 27 end
+    ENOSPC const 28 end
+    ESPIPE const 29 end
+    EROFS const 30 end
+    EMLINK const 31 end
+    EPIPE const 32 end
+    EDOM const 33 end
+    ERANGE const 34 end
+    EDEADLK const 35 end
+    ENAMETOOLONG const 36 end
+    ENOLCK const 37 end
+    ENOSYS const 38 end
+    ENOTEMPTY const 39 end
+    ELOOP const 40 end
+    EWOULDBLOCK const 11 end
+    ENOMSG const 42 end
+    EIDRM const 43 end
+    ECHRNG const 44 end
+    EL2NSYNC const 45 end
+    EL3HLT const 46 end
+    EL3RST const 47 end
+    ELNRNG const 48 end
+    EUNATCH const 49 end
+    ENOCSI const 50 end
+    EL2HLT const 51 end
+    EBADE const 52 end
+    EBADR const 53 end
+    EXFULL const 54 end
+    ENOANO const 55 end
+    EBADRQC const 56 end
+    EBADSLT const 57 end
+    EDEADLOCK const 35 end
+    EBFONT const 59 end
+    ENOSTR const 60 end
+    ENODATA const 61 end
+    ETIME const 62 end
+    ENOSR const 63 end
+    ENONET const 64 end
+    ENOPKG const 65 end
+    EREMOTE const 66 end
+    ENOLINK const 67 end
+    EADV const 68 end
+    ESRMNT const 69 end
+    ECOMM const 70 end
+    EPROTO const 71 end
+    EMULTIHOP const 72 end
+    EDOTDOT const 73 end
+    EBADMSG const 74 end
+    EOVERFLOW const 75 end
+    ENOTUNIQ const 76 end
+    EBADFD const 77 end
+    EREMCHG const 78 end
+    ELIBACC const 79 end
+    ELIBBAD const 80 end
+    ELIBSCN const 81 end
+    ELIBMAX const 82 end
+    ELIBEXEC const 83 end
+    EILSEQ const 84 end
+    ERESTART const 85 end
+    ESTRPIPE const 86 end
+    EUSERS const 87 end
+    ENOTSOCK const 88 end
+    EDESTADDRREQ const 89 end
+    EMSGSIZE const 90 end
+    EPROTOTYPE const 91 end
+    ENOPROTOOPT const 92 end
+    EPROTONOSUPPORT const 93 end
+    ESOCKTNOSUPPORT const 94 end
+    EOPNOTSUPP const 95 end
+    EPFNOSUPPORT const 96 end
+    EAFNOSUPPORT const 97 end
+    EADDRINUSE const 98 end
+    EADDRNOTAVAIL const 99 end
+    ENETDOWN const 100 end
+    ENETUNREACH const 101 end
+    ENETRESET const 102 end
+    ECONNABORTED const 103 end
+    ECONNRESET const 104 end
+    ENOBUFS const 105 end
+    EISCONN const 106 end
+    ENOTCONN const 107 end
+    ESHUTDOWN const 108 end
+    ETOOMANYREFS const 109 end
+    ETIMEDOUT const 110 end
+    ECONNREFUSED const 111 end
+    EHOSTDOWN const 112 end
+    EHOSTUNREACH const 113 end
+    EALREADY const 114 end
+    EINPROGRESS const 115 end
+    ESTALE const 116 end
+    EUCLEAN const 117 end
+    ENOTNAM const 118 end
+    ENAVAIL const 119 end
+    EISNAM const 120 end
+    EREMOTEIO const 121 end
+    EDQUOT const 122 end
+    ENOMEDIUM const 123 end
+    EMEDIUMTYPE const 124 end
+    ECANCELED const 125 end
+    ENOKEY const 126 end
+    EKEYEXPIRED const 127 end
+    EKEYREVOKED const 128 end
+    EKEYREJECTED const 129 end
+    EOWNERDEAD const 130 end
+    ENOTRECOVERABLE const 131 end
+    ERFKILL const 132 end
+    EHWPOISON const 133 end
+    NOT_PERMITTED const 1 end
+    NOT_FOUND const 2 end
+    INTERRUPTED const 4 end
+    INPUT_OUTPUT const 5 end
+    BAD_DESCRIPTOR const 9 end
+    WOULD_BLOCK const 11 end
+    OUT_OF_MEMORY const 12 end
+    PERMISSION_DENIED const 13 end
+    BUSY const 16 end
+    ALREADY_EXISTS const 17 end
+    CROSS_DEVICE const 18 end
+    NOT_A_DIRECTORY const 20 end
+    IS_A_DIRECTORY const 21 end
+    INVALID_ARGUMENT const 22 end
+    TOO_MANY_FILES const 24 end
+    NO_SPACE const 28 end
+    READ_ONLY const 30 end
+    BROKEN_PIPE const 32 end
+    NAME_TOO_LONG const 36 end
+    UNSUPPORTED const 38 end
+    DIRECTORY_NOT_EMPTY const 39 end
+    ADDRESS_IN_USE const 98 end
+    CONNECTION_RESET const 104 end
+    TIMED_OUT const 110 end
+    CONNECTION_REFUSED const 111 end
+  end
+
+  // The POSIX name of the error, such as "ENOENT"; "E?" for a value that is none of them.
+  fn Error:name Error self -> str as
+    if self Error::EPERM = go "EPERM" ret end
+    if self Error::ENOENT = go "ENOENT" ret end
+    if self Error::ESRCH = go "ESRCH" ret end
+    if self Error::EINTR = go "EINTR" ret end
+    if self Error::EIO = go "EIO" ret end
+    if self Error::ENXIO = go "ENXIO" ret end
+    if self Error::E2BIG = go "E2BIG" ret end
+    if self Error::ENOEXEC = go "ENOEXEC" ret end
+    if self Error::EBADF = go "EBADF" ret end
+    if self Error::ECHILD = go "ECHILD" ret end
+    if self Error::EAGAIN = go "EAGAIN" ret end
+    if self Error::ENOMEM = go "ENOMEM" ret end
+    if self Error::EACCES = go "EACCES" ret end
+    if self Error::EFAULT = go "EFAULT" ret end
+    if self Error::ENOTBLK = go "ENOTBLK" ret end
+    if self Error::EBUSY = go "EBUSY" ret end
+    if self Error::EEXIST = go "EEXIST" ret end
+    if self Error::EXDEV = go "EXDEV" ret end
+    if self Error::ENODEV = go "ENODEV" ret end
+    if self Error::ENOTDIR = go "ENOTDIR" ret end
+    if self Error::EISDIR = go "EISDIR" ret end
+    if self Error::EINVAL = go "EINVAL" ret end
+    if self Error::ENFILE = go "ENFILE" ret end
+    if self Error::EMFILE = go "EMFILE" ret end
+    if self Error::ENOTTY = go "ENOTTY" ret end
+    if self Error::ETXTBSY = go "ETXTBSY" ret end
+    if self Error::EFBIG = go "EFBIG" ret end
+    if self Error::ENOSPC = go "ENOSPC" ret end
+    if self Error::ESPIPE = go "ESPIPE" ret end
+    if self Error::EROFS = go "EROFS" ret end
+    if self Error::EMLINK = go "EMLINK" ret end
+    if self Error::EPIPE = go "EPIPE" ret end
+    if self Error::EDOM = go "EDOM" ret end
+    if self Error::ERANGE = go "ERANGE" ret end
+    if self Error::EDEADLK = go "EDEADLK" ret end
+    if self Error::ENAMETOOLONG = go "ENAMETOOLONG" ret end
+    if self Error::ENOLCK = go "ENOLCK" ret end
+    if self Error::ENOSYS = go "ENOSYS" ret end
+    if self Error::ENOTEMPTY = go "ENOTEMPTY" ret end
+    if self Error::ELOOP = go "ELOOP" ret end
+    if self Error::ENOMSG = go "ENOMSG" ret end
+    if self Error::EIDRM = go "EIDRM" ret end
+    if self Error::ECHRNG = go "ECHRNG" ret end
+    if self Error::EL2NSYNC = go "EL2NSYNC" ret end
+    if self Error::EL3HLT = go "EL3HLT" ret end
+    if self Error::EL3RST = go "EL3RST" ret end
+    if self Error::ELNRNG = go "ELNRNG" ret end
+    if self Error::EUNATCH = go "EUNATCH" ret end
+    if self Error::ENOCSI = go "ENOCSI" ret end
+    if self Error::EL2HLT = go "EL2HLT" ret end
+    if self Error::EBADE = go "EBADE" ret end
+    if self Error::EBADR = go "EBADR" ret end
+    if self Error::EXFULL = go "EXFULL" ret end
+    if self Error::ENOANO = go "ENOANO" ret end
+    if self Error::EBADRQC = go "EBADRQC" ret end
+    if self Error::EBADSLT = go "EBADSLT" ret end
+    if self Error::EBFONT = go "EBFONT" ret end
+    if self Error::ENOSTR = go "ENOSTR" ret end
+    if self Error::ENODATA = go "ENODATA" ret end
+    if self Error::ETIME = go "ETIME" ret end
+    if self Error::ENOSR = go "ENOSR" ret end
+    if self Error::ENONET = go "ENONET" ret end
+    if self Error::ENOPKG = go "ENOPKG" ret end
+    if self Error::EREMOTE = go "EREMOTE" ret end
+    if self Error::ENOLINK = go "ENOLINK" ret end
+    if self Error::EADV = go "EADV" ret end
+    if self Error::ESRMNT = go "ESRMNT" ret end
+    if self Error::ECOMM = go "ECOMM" ret end
+    if self Error::EPROTO = go "EPROTO" ret end
+    if self Error::EMULTIHOP = go "EMULTIHOP" ret end
+    if self Error::EDOTDOT = go "EDOTDOT" ret end
+    if self Error::EBADMSG = go "EBADMSG" ret end
+    if self Error::EOVERFLOW = go "EOVERFLOW" ret end
+    if self Error::ENOTUNIQ = go "ENOTUNIQ" ret end
+    if self Error::EBADFD = go "EBADFD" ret end
+    if self Error::EREMCHG = go "EREMCHG" ret end
+    if self Error::ELIBACC = go "ELIBACC" ret end
+    if self Error::ELIBBAD = go "ELIBBAD" ret end
+    if self Error::ELIBSCN = go "ELIBSCN" ret end
+    if self Error::ELIBMAX = go "ELIBMAX" ret end
+    if self Error::ELIBEXEC = go "ELIBEXEC" ret end
+    if self Error::EILSEQ = go "EILSEQ" ret end
+    if self Error::ERESTART = go "ERESTART" ret end
+    if self Error::ESTRPIPE = go "ESTRPIPE" ret end
+    if self Error::EUSERS = go "EUSERS" ret end
+    if self Error::ENOTSOCK = go "ENOTSOCK" ret end
+    if self Error::EDESTADDRREQ = go "EDESTADDRREQ" ret end
+    if self Error::EMSGSIZE = go "EMSGSIZE" ret end
+    if self Error::EPROTOTYPE = go "EPROTOTYPE" ret end
+    if self Error::ENOPROTOOPT = go "ENOPROTOOPT" ret end
+    if self Error::EPROTONOSUPPORT = go "EPROTONOSUPPORT" ret end
+    if self Error::ESOCKTNOSUPPORT = go "ESOCKTNOSUPPORT" ret end
+    if self Error::EOPNOTSUPP = go "EOPNOTSUPP" ret end
+    if self Error::EPFNOSUPPORT = go "EPFNOSUPPORT" ret end
+    if self Error::EAFNOSUPPORT = go "EAFNOSUPPORT" ret end
+    if self Error::EADDRINUSE = go "EADDRINUSE" ret end
+    if self Error::EADDRNOTAVAIL = go "EADDRNOTAVAIL" ret end
+    if self Error::ENETDOWN = go "ENETDOWN" ret end
+    if self Error::ENETUNREACH = go "ENETUNREACH" ret end
+    if self Error::ENETRESET = go "ENETRESET" ret end
+    if self Error::ECONNABORTED = go "ECONNABORTED" ret end
+    if self Error::ECONNRESET = go "ECONNRESET" ret end
+    if self Error::ENOBUFS = go "ENOBUFS" ret end
+    if self Error::EISCONN = go "EISCONN" ret end
+    if self Error::ENOTCONN = go "ENOTCONN" ret end
+    if self Error::ESHUTDOWN = go "ESHUTDOWN" ret end
+    if self Error::ETOOMANYREFS = go "ETOOMANYREFS" ret end
+    if self Error::ETIMEDOUT = go "ETIMEDOUT" ret end
+    if self Error::ECONNREFUSED = go "ECONNREFUSED" ret end
+    if self Error::EHOSTDOWN = go "EHOSTDOWN" ret end
+    if self Error::EHOSTUNREACH = go "EHOSTUNREACH" ret end
+    if self Error::EALREADY = go "EALREADY" ret end
+    if self Error::EINPROGRESS = go "EINPROGRESS" ret end
+    if self Error::ESTALE = go "ESTALE" ret end
+    if self Error::EUCLEAN = go "EUCLEAN" ret end
+    if self Error::ENOTNAM = go "ENOTNAM" ret end
+    if self Error::ENAVAIL = go "ENAVAIL" ret end
+    if self Error::EISNAM = go "EISNAM" ret end
+    if self Error::EREMOTEIO = go "EREMOTEIO" ret end
+    if self Error::EDQUOT = go "EDQUOT" ret end
+    if self Error::ENOMEDIUM = go "ENOMEDIUM" ret end
+    if self Error::EMEDIUMTYPE = go "EMEDIUMTYPE" ret end
+    if self Error::ECANCELED = go "ECANCELED" ret end
+    if self Error::ENOKEY = go "ENOKEY" ret end
+    if self Error::EKEYEXPIRED = go "EKEYEXPIRED" ret end
+    if self Error::EKEYREVOKED = go "EKEYREVOKED" ret end
+    if self Error::EKEYREJECTED = go "EKEYREJECTED" ret end
+    if self Error::EOWNERDEAD = go "EOWNERDEAD" ret end
+    if self Error::ENOTRECOVERABLE = go "ENOTRECOVERABLE" ret end
+    if self Error::ERFKILL = go "ERFKILL" ret end
+    if self Error::EHWPOISON = go "EHWPOISON" ret end
+    "E?"
+  end
+
+  // The text of `strerror`, such as "No such file or directory".
+  fn Error:message Error self -> str as
+    if self Error::EPERM = go "Operation not permitted" ret end
+    if self Error::ENOENT = go "No such file or directory" ret end
+    if self Error::ESRCH = go "No such process" ret end
+    if self Error::EINTR = go "Interrupted system call" ret end
+    if self Error::EIO = go "Input/output error" ret end
+    if self Error::ENXIO = go "No such device or address" ret end
+    if self Error::E2BIG = go "Argument list too long" ret end
+    if self Error::ENOEXEC = go "Exec format error" ret end
+    if self Error::EBADF = go "Bad file descriptor" ret end
+    if self Error::ECHILD = go "No child processes" ret end
+    if self Error::EAGAIN = go "Resource temporarily unavailable" ret end
+    if self Error::ENOMEM = go "Cannot allocate memory" ret end
+    if self Error::EACCES = go "Permission denied" ret end
+    if self Error::EFAULT = go "Bad address" ret end
+    if self Error::ENOTBLK = go "Block device required" ret end
+    if self Error::EBUSY = go "Device or resource busy" ret end
+    if self Error::EEXIST = go "File exists" ret end
+    if self Error::EXDEV = go "Invalid cross-device link" ret end
+    if self Error::ENODEV = go "No such device" ret end
+    if self Error::ENOTDIR = go "Not a directory" ret end
+    if self Error::EISDIR = go "Is a directory" ret end
+    if self Error::EINVAL = go "Invalid argument" ret end
+    if self Error::ENFILE = go "Too many open files in system" ret end
+    if self Error::EMFILE = go "Too many open files" ret end
+    if self Error::ENOTTY = go "Inappropriate ioctl for device" ret end
+    if self Error::ETXTBSY = go "Text file busy" ret end
+    if self Error::EFBIG = go "File too large" ret end
+    if self Error::ENOSPC = go "No space left on device" ret end
+    if self Error::ESPIPE = go "Illegal seek" ret end
+    if self Error::EROFS = go "Read-only file system" ret end
+    if self Error::EMLINK = go "Too many links" ret end
+    if self Error::EPIPE = go "Broken pipe" ret end
+    if self Error::EDOM = go "Numerical argument out of domain" ret end
+    if self Error::ERANGE = go "Numerical result out of range" ret end
+    if self Error::EDEADLK = go "Resource deadlock avoided" ret end
+    if self Error::ENAMETOOLONG = go "File name too long" ret end
+    if self Error::ENOLCK = go "No locks available" ret end
+    if self Error::ENOSYS = go "Function not implemented" ret end
+    if self Error::ENOTEMPTY = go "Directory not empty" ret end
+    if self Error::ELOOP = go "Too many levels of symbolic links" ret end
+    if self Error::ENOMSG = go "No message of desired type" ret end
+    if self Error::EIDRM = go "Identifier removed" ret end
+    if self Error::ECHRNG = go "Channel number out of range" ret end
+    if self Error::EL2NSYNC = go "Level 2 not synchronized" ret end
+    if self Error::EL3HLT = go "Level 3 halted" ret end
+    if self Error::EL3RST = go "Level 3 reset" ret end
+    if self Error::ELNRNG = go "Link number out of range" ret end
+    if self Error::EUNATCH = go "Protocol driver not attached" ret end
+    if self Error::ENOCSI = go "No CSI structure available" ret end
+    if self Error::EL2HLT = go "Level 2 halted" ret end
+    if self Error::EBADE = go "Invalid exchange" ret end
+    if self Error::EBADR = go "Invalid request descriptor" ret end
+    if self Error::EXFULL = go "Exchange full" ret end
+    if self Error::ENOANO = go "No anode" ret end
+    if self Error::EBADRQC = go "Invalid request code" ret end
+    if self Error::EBADSLT = go "Invalid slot" ret end
+    if self Error::EBFONT = go "Bad font file format" ret end
+    if self Error::ENOSTR = go "Device not a stream" ret end
+    if self Error::ENODATA = go "No data available" ret end
+    if self Error::ETIME = go "Timer expired" ret end
+    if self Error::ENOSR = go "Out of streams resources" ret end
+    if self Error::ENONET = go "Machine is not on the network" ret end
+    if self Error::ENOPKG = go "Package not installed" ret end
+    if self Error::EREMOTE = go "Object is remote" ret end
+    if self Error::ENOLINK = go "Link has been severed" ret end
+    if self Error::EADV = go "Advertise error" ret end
+    if self Error::ESRMNT = go "Srmount error" ret end
+    if self Error::ECOMM = go "Communication error on send" ret end
+    if self Error::EPROTO = go "Protocol error" ret end
+    if self Error::EMULTIHOP = go "Multihop attempted" ret end
+    if self Error::EDOTDOT = go "RFS specific error" ret end
+    if self Error::EBADMSG = go "Bad message" ret end
+    if self Error::EOVERFLOW = go "Value too large for defined data type" ret end
+    if self Error::ENOTUNIQ = go "Name not unique on network" ret end
+    if self Error::EBADFD = go "File descriptor in bad state" ret end
+    if self Error::EREMCHG = go "Remote address changed" ret end
+    if self Error::ELIBACC = go "Can not access a needed shared library" ret end
+    if self Error::ELIBBAD = go "Accessing a corrupted shared library" ret end
+    if self Error::ELIBSCN = go ".lib section in a.out corrupted" ret end
+    if self Error::ELIBMAX = go "Attempting to link in too many shared libraries" ret end
+    if self Error::ELIBEXEC = go "Cannot exec a shared library directly" ret end
+    if self Error::EILSEQ = go "Invalid or incomplete multibyte or wide character" ret end
+    if self Error::ERESTART = go "Interrupted system call should be restarted" ret end
+    if self Error::ESTRPIPE = go "Streams pipe error" ret end
+    if self Error::EUSERS = go "Too many users" ret end
+    if self Error::ENOTSOCK = go "Socket operation on non-socket" ret end
+    if self Error::EDESTADDRREQ = go "Destination address required" ret end
+    if self Error::EMSGSIZE = go "Message too long" ret end
+    if self Error::EPROTOTYPE = go "Protocol wrong type for socket" ret end
+    if self Error::ENOPROTOOPT = go "Protocol not available" ret end
+    if self Error::EPROTONOSUPPORT = go "Protocol not supported" ret end
+    if self Error::ESOCKTNOSUPPORT = go "Socket type not supported" ret end
+    if self Error::EOPNOTSUPP = go "Operation not supported" ret end
+    if self Error::EPFNOSUPPORT = go "Protocol family not supported" ret end
+    if self Error::EAFNOSUPPORT = go "Address family not supported by protocol" ret end
+    if self Error::EADDRINUSE = go "Address already in use" ret end
+    if self Error::EADDRNOTAVAIL = go "Cannot assign requested address" ret end
+    if self Error::ENETDOWN = go "Network is down" ret end
+    if self Error::ENETUNREACH = go "Network is unreachable" ret end
+    if self Error::ENETRESET = go "Network dropped connection on reset" ret end
+    if self Error::ECONNABORTED = go "Software caused connection abort" ret end
+    if self Error::ECONNRESET = go "Connection reset by peer" ret end
+    if self Error::ENOBUFS = go "No buffer space available" ret end
+    if self Error::EISCONN = go "Transport endpoint is already connected" ret end
+    if self Error::ENOTCONN = go "Transport endpoint is not connected" ret end
+    if self Error::ESHUTDOWN = go "Cannot send after transport endpoint shutdown" ret end
+    if self Error::ETOOMANYREFS = go "Too many references: cannot splice" ret end
+    if self Error::ETIMEDOUT = go "Connection timed out" ret end
+    if self Error::ECONNREFUSED = go "Connection refused" ret end
+    if self Error::EHOSTDOWN = go "Host is down" ret end
+    if self Error::EHOSTUNREACH = go "No route to host" ret end
+    if self Error::EALREADY = go "Operation already in progress" ret end
+    if self Error::EINPROGRESS = go "Operation now in progress" ret end
+    if self Error::ESTALE = go "Stale file handle" ret end
+    if self Error::EUCLEAN = go "Structure needs cleaning" ret end
+    if self Error::ENOTNAM = go "Not a XENIX named type file" ret end
+    if self Error::ENAVAIL = go "No XENIX semaphores available" ret end
+    if self Error::EISNAM = go "Is a named type file" ret end
+    if self Error::EREMOTEIO = go "Remote I/O error" ret end
+    if self Error::EDQUOT = go "Disk quota exceeded" ret end
+    if self Error::ENOMEDIUM = go "No medium found" ret end
+    if self Error::EMEDIUMTYPE = go "Wrong medium type" ret end
+    if self Error::ECANCELED = go "Operation canceled" ret end
+    if self Error::ENOKEY = go "Required key not available" ret end
+    if self Error::EKEYEXPIRED = go "Key has expired" ret end
+    if self Error::EKEYREVOKED = go "Key has been revoked" ret end
+    if self Error::EKEYREJECTED = go "Key was rejected by service" ret end
+    if self Error::EOWNERDEAD = go "Owner died" ret end
+    if self Error::ENOTRECOVERABLE = go "State not recoverable" ret end
+    if self Error::ERFKILL = go "Operation not possible due to RF-kill" ret end
+    if self Error::EHWPOISON = go "Memory page has hardware error" ret end
+    "Unknown error"
+  end
+end
+end
