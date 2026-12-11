@@ -164,6 +164,24 @@ fn void floats_parse_to_the_nearest_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("text_float", target, "-O2");
 }
 
+fn void strings_grow_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("text_string", target, "-O2", input: read_text(string::tformat("%s/text_string.in", PROGRAMS)));
+		if (!outcome.ran) continue;
+		test::eq(outcome.run.out, read_text(string::tformat("%s/text_string.out", PROGRAMS)));
+		test::eq(outcome.run.code, 0);
+	}
+}
+
+fn void strings_check_the_place_of_an_insert() @test
+{
+	Outcome outcome = build_and_run("text_string_insert");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::str::String:insert: the place is out of the string\n");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

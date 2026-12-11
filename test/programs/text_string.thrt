@@ -1,0 +1,43 @@
+// `str::String` on the heap and in an arena, and `io::read_line_to` on lines longer than the buffer of the input.
+addin "std/io"
+addin "std/str"
+use std
+fn main -> int as
+  str::new let str::String s in
+    "hello" addrof s :append
+    ' ' @uint8 addrof s :push
+    233 @uint32 addrof s :push_char 8364 @uint32 addrof s :push_char 128512 @uint32 addrof s :push_char 55296 @uint32 addrof s :push_char
+    addrof s :view :println
+    addrof s :view str::utf8::count :println
+    0 @uint ">> " addrof s :insert
+    3 @uint 5 @uint addrof s :remove
+    addrof s :view :println
+    8 @uint addrof s :truncate 100 @uint addrof s :truncate
+    addrof s :pop let option::Option[uint8] p in p.value :println end
+    addrof s :view :println
+    0 @uint during dup 1000 @uint < go let uint i in "abcdefghij" addrof s :append i 1 + end end _
+    s.len :println addrof s :view 5000 @uint 5010 @uint str::slice :println
+    addrof s :clear s.len :println s.capacity 10000 @uint >= :println
+    addrof s :free s.len :println
+    addrof s :pop let option::Option[uint8] p in p.present :println end
+  end
+  mem::arena::create let ptr mem::Arena pool in
+    pool str::new_in let str::String a in
+      0 @uint during dup 100 @uint < go let uint i in "xyz" addrof a :append i 1 + end end _
+      a.len :println addrof a :view 0 @uint 6 @uint str::slice :println
+      addrof a :free
+    end
+  end
+  str::new let str::String line in
+    0 @uint during
+      addrof line :clear
+      addrof line io::read_line_to let result::Result[uint,sys::Error] r in
+        r.value 0 @uint >
+      end
+    go
+      let uint n in n 1 + "[" :print addrof line :view :print "]" :println end
+    end
+    :println
+  end
+  0
+end

@@ -21,8 +21,9 @@ Une écriture qui échoue n'arrête pas le programme : ses octets sont perdus, e
 | `std::io::flush` | `-> Result[bool,std::sys::Error]` | Donne le tampon de la sortie standard au système : la première erreur depuis le dernier flush. |
 | `std::io::read` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Lit au plus `buffer.len` octets de l'entrée standard : le nombre d'octets lus, 0 à la fin. |
 | `std::io::read_line` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Lit une ligne avec son `\n` : le nombre d'octets lus, 0 à la fin. Une ligne plus longue que `buffer` donne ce qui tient, sans `\n`, et l'appel suivant donne la suite. |
+| `std::io::read_line_to` | `ptr std::str::String line -> Result[uint,std::sys::Error]` | Ajoute toute une ligne avec son `\n` à `line`, qui grandit : le nombre d'octets lus, 0 à la fin. |
 
-`io::read` et `io::read_line` partagent un tampon de l'entrée standard, et peuvent donc se mélanger. Une ligne vide donne 1, son `\n`, et seule la fin de l'entrée donne 0 :
+`io::read`, `io::read_line` et `io::read_line_to` partagent un tampon de l'entrée standard, et peuvent donc se mélanger. Une ligne vide donne 1, son `\n`, et seule la fin de l'entrée donne 0 :
 
 ```thrust
 addin "std/io"

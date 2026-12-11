@@ -9,7 +9,7 @@ A module is included whole, such as `addin "std/mem"`, or one file at a time, su
 | [crt](library/crt) | The start of the program, `#v` and `#e`; every executable has it. |
 | [io](library/io) | `:print` and its kin, the buffer of the standard output, the lines of the standard input. |
 | [fmt](library/fmt) | Integers, floats and strings written with a width, a base or a precision. |
-| [str](library/str) | Searching, cutting and comparing strings, the numbers in them, their UTF-8 characters. |
+| [str](library/str) | Searching, cutting and comparing strings, the numbers in them, their UTF-8 characters, strings that grow. |
 | [sys](library/sys) | The calls of the system, raw or with their errors, and the errors of the system. |
 | [mem](library/mem) | Dynamic memory: the heap and arenas. |
 | [option](options) | `Option` and `Result`, for `try` and `unwrap`. |

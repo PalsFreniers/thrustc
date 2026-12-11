@@ -1,6 +1,6 @@
 # str
 
-`addin "std/str"` works on strings: it searches them, cuts them, compares them, reads numbers from them and decodes their UTF-8 characters. Its words are in `std::str`, in the order of the reading: `text "b" str::find`. They count bytes, and only `str::utf8` knows characters; none of them allocates memory.
+`addin "std/str"` works on strings: it searches them, cuts them, compares them, reads numbers from them and decodes their UTF-8 characters. Its words are in `std::str`, in the order of the reading: `text "b" str::find`. They count bytes, and only `str::utf8` knows characters, and only `str::String` takes memory.
 
 @example text_functions
 
@@ -61,3 +61,25 @@ The spaces around the number are ignored, a `+` or a `-` can come before it, the
 | `str::utf8::valid` | `str text -> bool` | Whether `text` is valid UTF-8. |
 
 An invalid sequence, such as a lone byte, a cut sequence, a sequence longer than needed, a surrogate or a value past U+10FFFF, is U+FFFD on one byte: decoding goes on at the next byte, and it counts as one character.
+
+## String
+
+A `str::String` holds bytes that grow: its fields `data`, `len` and `capacity` are its bytes, and `pool` is the arena of its memory, null for the heap. Its methods take it by pointer, `addrof s :append`.
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `str::new` | `-> str::String` | An empty string on the heap; it takes memory when it grows. |
+| `str::new_in` | `ptr mem::Arena pool -> str::String` | An empty string in an arena: its memory goes with the arena. |
+| `:append` | `str text ptr String` | Adds `text`. |
+| `:push` | `uint8 byte ptr String` | Adds a byte. |
+| `:push_char` | `uint32 code ptr String` | Adds the UTF-8 bytes of a code point; a surrogate or a value past U+10FFFF adds U+FFFD. |
+| `:insert` | `uint place str text ptr String` | Puts `text` at byte `place`; `place` past the end stops the program. |
+| `:remove` | `uint first uint last ptr String` | Removes the bytes from `first` to `last`, `last` excluded; bounds out of the string stop the program. |
+| `:truncate` | `uint size ptr String` | Keeps the first `size` bytes; a longer `size` changes nothing. |
+| `:pop` | `ptr String -> Option[uint8]` | Removes the last byte and gives it, `none` when the string is empty. |
+| `:clear` | `ptr String` | Empties the string and keeps its memory. |
+| `:reserve` | `uint extra ptr String` | Room for `extra` more bytes. |
+| `:view` | `ptr String -> str` | Its bytes as a `str`, valid until it grows or is freed. |
+| `:free` | `ptr String` | Gives back its memory of the heap, and empties it; the memory of an arena goes with the arena. |
+
+The capacity doubles when it is too small, 16 bytes at least. Memory that the system refuses stops the program with `std::str::String: the system refused memory`. Nothing keeps a copy of a `String` from using its memory after a `:free`: one string is used through one binding. `std::io::read_line_to` reads a whole line into a `String`.

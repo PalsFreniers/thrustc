@@ -1,6 +1,6 @@
 # str
 
-`addin "std/str"` travaille sur les chaînes : il les cherche, les coupe, les compare, y lit des nombres et décode leurs caractères UTF-8. Ses mots sont dans `std::str`, dans l'ordre de la lecture : `text "b" str::find`. Ils comptent des octets, seul `str::utf8` connaît les caractères ; aucun n'alloue de mémoire.
+`addin "std/str"` travaille sur les chaînes : il les cherche, les coupe, les compare, y lit des nombres et décode leurs caractères UTF-8. Ses mots sont dans `std::str`, dans l'ordre de la lecture : `text "b" str::find`. Ils comptent des octets, seul `str::utf8` connaît les caractères , et seule `str::String` prend de la mémoire.
 
 @example text_functions
 
@@ -61,3 +61,25 @@ Les espaces autour du nombre sont ignorés, un `+` ou un `-` peut le précéder,
 | `str::utf8::valid` | `str text -> bool` | Si `text` est de l'UTF-8 valide. |
 
 Une séquence invalide, comme un octet seul, une séquence coupée, une séquence plus longue que nécessaire, un surrogate ou une valeur au-delà de U+10FFFF, vaut U+FFFD sur un octet : le décodage reprend à l'octet suivant, et elle compte pour un caractère.
+
+## String
+
+Une `str::String` contient des octets qui grandissent : ses champs `data`, `len` et `capacity` sont ses octets, et `pool` est l'arène de sa mémoire, null pour le tas. Ses méthodes la prennent par pointeur, `addrof s :append`.
+
+| Mot | Pile | Effet |
+| --- | --- | --- |
+| `str::new` | `-> str::String` | Une chaîne vide sur le tas ; elle prend de la mémoire en grandissant. |
+| `str::new_in` | `ptr mem::Arena pool -> str::String` | Une chaîne vide dans une arène : sa mémoire part avec l'arène. |
+| `:append` | `str text ptr String` | Ajoute `text`. |
+| `:push` | `uint8 byte ptr String` | Ajoute un octet. |
+| `:push_char` | `uint32 code ptr String` | Ajoute les octets UTF-8 d'un point de code ; un surrogate ou une valeur au-delà de U+10FFFF ajoute U+FFFD. |
+| `:insert` | `uint place str text ptr String` | Met `text` à l'octet `place` ; `place` après la fin arrête le programme. |
+| `:remove` | `uint first uint last ptr String` | Retire les octets de `first` à `last`, `last` exclu ; des bornes hors de la chaîne arrêtent le programme. |
+| `:truncate` | `uint size ptr String` | Garde les `size` premiers octets ; un `size` plus long ne change rien. |
+| `:pop` | `ptr String -> Option[uint8]` | Retire le dernier octet et le donne, `none` quand la chaîne est vide. |
+| `:clear` | `ptr String` | Vide la chaîne et garde sa mémoire. |
+| `:reserve` | `uint extra ptr String` | De la place pour `extra` octets de plus. |
+| `:view` | `ptr String -> str` | Ses octets en `str`, valable jusqu'à ce qu'elle grandisse ou soit libérée. |
+| `:free` | `ptr String` | Rend sa mémoire du tas, et la vide ; la mémoire d'une arène part avec l'arène. |
+
+La capacité double quand elle est trop petite, 16 octets au moins. Une mémoire que le système refuse arrête le programme avec `std::str::String: the system refused memory`. Rien n'empêche une copie d'une `String` d'utiliser sa mémoire après un `:free` : une chaîne s'utilise par un seul binding. `std::io::read_line_to` lit toute une ligne dans une `String`.

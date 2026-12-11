@@ -21,8 +21,9 @@ A write that fails does not stop the program: its bytes are lost, and the writer
 | `std::io::flush` | `-> Result[bool,std::sys::Error]` | Gives the buffer of the standard output to the system: the first error since the last flush. |
 | `std::io::read` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Reads at most `buffer.len` bytes of the standard input: the number of bytes read, 0 at the end. |
 | `std::io::read_line` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Reads a line with its `\n`: the number of bytes read, 0 at the end. A line longer than `buffer` gives what fits, without `\n`, and the next call gives the rest. |
+| `std::io::read_line_to` | `ptr std::str::String line -> Result[uint,std::sys::Error]` | Adds a whole line with its `\n` to `line`, which grows: the number of bytes read, 0 at the end. |
 
-`io::read` and `io::read_line` share a buffer of the standard input, so they can be mixed. An empty line gives 1, its `\n`, and only the end of the input gives 0:
+`io::read`, `io::read_line` and `io::read_line_to` share a buffer of the standard input, so they can be mixed. An empty line gives 1, its `\n`, and only the end of the input gives 0:
 
 ```thrust
 addin "std/io"

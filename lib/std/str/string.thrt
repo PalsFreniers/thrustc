@@ -1,0 +1,127 @@
+// Strings that grow: `str::String`, on the heap or in an arena.
+addin "std/option/option"
+addin "std/mem/heap"
+addin "std/mem/arena"
+addin "std/mem/bytes"
+addin "std/str/utf8"
+
+namespace std
+namespace str
+  // The bytes `data` to `data + len`, in `capacity` bytes of memory: of the heap when `pool` is null, else of the
+  // arena `pool`.
+  struct String ptr data uint len uint capacity ptr mem::Arena pool end
+
+  // An empty string on the heap; it takes memory when it grows.
+  fn new -> String as null 0 @uint 0 @uint null @ptr(mem::Arena) end
+
+  // An empty string in the arena `pool`: its memory goes with the arena.
+  fn new_in ptr mem::Arena pool -> String as null 0 @uint 0 @uint pool end
+
+  private fn refused as "std::str::String" "the system refused memory" option::fail end
+
+  // Copies `bytes` bytes from `source` to `target`, which can overlap.
+  private fn move ptr source ptr target uint bytes as
+    if target source <= go source target bytes mem::copy ret end
+    bytes during dup 0 @uint > go
+      let uint i in source i + 1 - ,8 target i + 1 - .8 i 1 - end
+    end _
+  end
+
+  // Room for `extra` more bytes: the capacity doubles, 16 bytes at least.
+  fn String:reserve uint extra ptr String self as
+    if extra 0 @uint 1 - self.len - > go refused end
+    self.len extra + let uint need in
+      if need self.capacity <= go ret end
+      self.capacity 2 * need [+] 16 @uint [+] let uint size in
+        if self.pool null = go
+          self.data size mem::resize
+        else
+          self.pool size mem::arena::allocate let ptr moved in
+            if moved null != go self.data moved self.len mem::copy end
+            moved
+          end
+        end
+        let ptr moved in
+          if moved null = go refused end
+          moved self .String.data
+          size self .String.capacity
+        end
+      end
+    end
+  end
+
+  fn String:view ptr String self -> str as self.len self.data end
+
+  fn String:append str text ptr String self as
+    text.len self :reserve
+    text.data self.data self.len + text.len mem::copy
+    self.len text.len + self .String.len
+  end
+
+  // Adds a byte.
+  fn String:push uint8 byte ptr String self as
+    1 @uint self :reserve
+    byte self.data self.len + .8
+    self.len 1 + self .String.len
+  end
+
+  // Adds the UTF-8 bytes of the code point `code`; a surrogate or a value past U+10FFFF adds U+FFFD.
+  fn String:push_char uint32 code ptr String self as
+    if code 1114111 @uint32 > code 55296 @uint32 >= code 57343 @uint32 <= & | go 65533 @uint32 else code end
+    let uint32 c in
+      if c 128 @uint32 < go c @uint8 self :push ret end
+      if c 2048 @uint32 < go
+        c 6 @uint32 >> 192 @uint32 | @uint8 self :push
+      else
+        if c 65536 @uint32 < go
+          c 12 @uint32 >> 224 @uint32 | @uint8 self :push
+        else
+          c 18 @uint32 >> 240 @uint32 | @uint8 self :push
+          c 12 @uint32 >> 63 @uint32 & 128 @uint32 | @uint8 self :push
+        end
+        c 6 @uint32 >> 63 @uint32 & 128 @uint32 | @uint8 self :push
+      end
+      c 63 @uint32 & 128 @uint32 | @uint8 self :push
+    end
+  end
+
+  // Puts `text` at byte `place`, before the bytes there; `place` past the end stops the program.
+  fn String:insert uint place str text ptr String self as
+    if place self.len > go "std::str::String:insert" "the place is out of the string" option::fail end
+    text.len self :reserve
+    self.data place + self.data place + text.len + self.len place - move
+    text.data self.data place + text.len mem::copy
+    self.len text.len + self .String.len
+  end
+
+  // Removes the bytes from `first` to `last`, `last` excluded; bounds out of the string stop the program.
+  fn String:remove uint first uint last ptr String self as
+    if first last > last self.len > | go "std::str::String:remove" "the bounds are out of the string" option::fail end
+    self.data last + self.data first + self.len last - move
+    self.len last first - - self .String.len
+  end
+
+  // Keeps the first `size` bytes; a longer `size` changes nothing.
+  fn String:truncate uint size ptr String self as
+    self.len size [-] self .String.len
+  end
+
+  // Removes the last byte and gives it, `none` when the string is empty.
+  fn String:pop ptr String self -> option::Option[uint8] as
+    if self.len 0 @uint = go option::none[uint8] ret end
+    self.len 1 - self .String.len
+    self.data self.len + ,8 option::some[uint8]
+  end
+
+  // Empties the string and keeps its memory.
+  fn String:clear ptr String self as 0 @uint self .String.len end
+
+  // Gives back the memory of a string of the heap, and empties it; the memory of an arena goes with the arena.
+  fn String:free ptr String self as
+    if self.pool null = go self.data mem::release end
+    null self .String.data
+    0 @uint self .String.len
+    0 @uint self .String.capacity
+  end
+end
+end

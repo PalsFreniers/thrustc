@@ -1,0 +1,5 @@
+// A place past the end of the string stops the program.
+addin "std/str"
+use std
+
+fn main -> int as str::new let str::String s in 1 @uint "a" addrof s :insert end 0 end
