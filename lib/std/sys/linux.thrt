@@ -181,7 +181,8 @@ namespace linux
   end
 
   // Stops the program, all of its threads, with the status `code`.
-  fn exit int code as code SYS_EXIT_GROUP call1 _ end
+  #pragma noreturn
+  fn exit int code as code SYS_EXIT_GROUP call1 _ during true go end end
 
   // Maps `size` bytes, as `mmap` in C: the address of the mapping.
   fn mmap ptr address uint size int protection int flags int fd int file_offset -> int as

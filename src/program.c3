@@ -84,6 +84,8 @@ struct Function
 	List{Variable} locals;
 	bool           failed;
 	bool           test;    // A `test` block of a file of `tests/`.
+	bool           caller_place; // Its last parameter, a `str`, is given by the compiler: the place of the call.
+	bool           noreturn;
 }
 
 enum StepKind : char

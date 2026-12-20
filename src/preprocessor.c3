@@ -27,9 +27,11 @@ struct Pending
 	bool       internal;
 	InlineMode inline_mode;
 	int        pack;
+	bool       caller_place;  // The last parameter, a `str`, is the place of the call.
+	bool       noreturn;
 }
 
-fn bool Pending.active(&self) => self.deprecated.len || self.export_name.len || self.internal || self.inline_mode != AUTOMATIC || self.pack;
+fn bool Pending.active(&self) => self.deprecated.len || self.export_name.len || self.internal || self.inline_mode != AUTOMATIC || self.pack || self.caller_place || self.noreturn;
 
 struct Stream
 {
@@ -355,8 +357,8 @@ fn void Parser.no_arguments(&self, Token* name, List{Token*}* arguments)
 	if (arguments.len() > 0) self.pragma_usage(name, (*arguments)[0], "`#pragma %s` takes no arguments");
 }
 
-const String[] PRAGMAS = { "multiple", "deprecated", "link_arg", "inline", "noinline", "export", "internal", "pack", "expansion_limit", "entry", "atinit", "atexit" };
-const String[] PRAGMA_FORMS = { "#pragma multiple", "#pragma deprecated \"message\"", "#pragma link_arg \"argument\"", "#pragma inline", "#pragma noinline", "#pragma export \"symbol\"", "#pragma internal", "#pragma pack 4", "#pragma expansion_limit 100", "#pragma entry start", "#pragma atinit setup 100", "#pragma atexit flush 100" };
+const String[] PRAGMAS = { "multiple", "deprecated", "link_arg", "inline", "noinline", "export", "internal", "pack", "expansion_limit", "entry", "atinit", "atexit", "caller_place", "noreturn" };
+const String[] PRAGMA_FORMS = { "#pragma multiple", "#pragma deprecated \"message\"", "#pragma link_arg \"argument\"", "#pragma inline", "#pragma noinline", "#pragma export \"symbol\"", "#pragma internal", "#pragma pack 4", "#pragma expansion_limit 100", "#pragma entry start", "#pragma atinit setup 100", "#pragma atexit flush 100", "#pragma caller_place", "#pragma noreturn" };
 
 fn void Parser.pragma_usage(&self, Token* name, Token* at, String fmt, String what = "") @noreturn
 {
@@ -405,6 +407,12 @@ fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 		case "internal":
 			self.no_arguments(name, &arguments);
 			self.pending.internal = true;
+		case "caller_place":
+			self.no_arguments(name, &arguments);
+			self.pending.caller_place = true;
+		case "noreturn":
+			self.no_arguments(name, &arguments);
+			self.pending.noreturn = true;
 		case "pack":
 			long alignment = 1;
 			if (arguments.len() > 0) alignment = self.argument(name, &arguments, INT, "an alignment").number;
@@ -480,10 +488,11 @@ fn Pending Parser.take_pending(&self)
 *>
 fn void Parser.reject_pragmas(&self, Pending* pending, Token* keyword, bool export, bool attributes, bool pack = false)
 {
-	bool unused = (pending.export_name.len && !export) || ((pending.internal || pending.inline_mode != AUTOMATIC) && !attributes) || (pending.pack && !pack);
+	bool unused = (pending.export_name.len && !export) || ((pending.internal || pending.inline_mode != AUTOMATIC || pending.caller_place) && !attributes)
+		|| (pending.pack && !pack) || (pending.noreturn && !attributes && !export);
 	if (!unused) return;
 	warn(pending.token, UNUSED_PRAGMAS, "some pragmas before `%s` do not apply to it and are ignored", keyword.text);
-	help("`export`, `inline`, `noinline` and `internal` apply to functions, `pack` to structs and unions");
+	help("`export`, `inline`, `noinline`, `internal`, `caller_place` and `noreturn` apply to functions, `pack` to structs and unions");
 }
 
 fn void Parser.discard_pragmas(&self)

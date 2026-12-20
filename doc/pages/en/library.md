@@ -20,6 +20,7 @@ A module is included whole, such as `addin "std/mem"`, or one file at a time, su
 | [math](library/math) | Integers that check their results, their bits, floats, sines and logarithms, random numbers from a seed. |
 | [sys](library/sys) | The calls of the system, raw or with their errors, and the errors of the system. |
 | [mem](library/mem) | Dynamic memory: the heap and arenas. |
+| [check](library/check) | Checks of a running program: a condition, two values, an option or a result; a failure stops it with its place. |
 | [option](options) | `Option` and `Result`, for `try` and `unwrap`. |
 
 `thrust test` adds `std/testing` to the files of `tests/`, see [Tests](tests).

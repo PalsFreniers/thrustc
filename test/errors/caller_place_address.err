@@ -1,0 +1,6 @@
+[ERROR E0125] test/errors/caller_place_address.thrt:3:26 => `trace[int]` receives the place of its call and has no address
+    3 | fn main -> int as addrof trace[int] _ 0 end
+      |                          ^~~~~~~~~~
+[HELP] call it directly, or take the address of a function that calls it
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0125`.

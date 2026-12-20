@@ -31,7 +31,7 @@ Un `str::Split` change en donnant ses parties : un binding se donne à `:next` a
 | Mot | Pile | Effet |
 | --- | --- | --- |
 | `str::compare` | `str a str b -> int` | -1 quand `a` vient avant `b`, 0 quand elles sont égales, 1 quand elle vient après : octet par octet, une chaîne avant les plus longues qui commencent par elle. |
-| `str::equal` | `str a str b -> bool` | Si elles ont les mêmes octets. |
+| `str::equal` | `str a str b -> bool` | Si elles ont les mêmes octets. Les opérateurs `=` et `!=` sur deux `str` font de même. |
 | `str::compare_ascii` | `str a str b -> int` | Comme `compare`, avec `A` à `Z` lus comme `a` à `z`. |
 
 ## Nombres

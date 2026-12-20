@@ -6,6 +6,7 @@ addin "std/str/string"
 namespace std
 namespace os
   // Stops the program with the status `code`, after the functions of `#pragma atexit`. The system keeps the 8 low bits.
+  #pragma noreturn
   fn exit int code as thrust::fini code sys::exit end
 
   // The number of the process.

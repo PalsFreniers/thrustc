@@ -866,7 +866,33 @@ fn void Parser.function(&self, Token* keyword)
 	function.signature = self.signature(AS, &params, name, &header);
 	self.program.functions.push(function);
 	self.declare(function.name, { .kind = FUNCTION, .token = name, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
+	check_caller_place(function, &params);
 	self.bind_parameters(function, &params);
+}
+
+<*
+ `#pragma caller_place` needs a last parameter of type `str`, for the place of the call.
+*>
+fn void check_caller_place(Function* function, List{Param}* params)
+{
+	if (!function.caller_place) return;
+	if (params.len() && (*params)[params.len() - 1].type.type == STR_TYPE) return;
+	// Its calls are checked as those of a plain function, without a second error.
+	function.caller_place = false;
+	report(function.token, CALLER_PLACE_PARAMETER, "`#pragma caller_place` needs a last parameter of type `str` in `%s`", function.name);
+	help("add the parameter that receives the place of the call: `str place`");
+	abort_compilation();
+}
+
+<*
+ The address of a function that receives the place of its calls would call it without one.
+*>
+fn void no_place_address(Token* name, Function* function)
+{
+	if (!function.caller_place) return;
+	report(name, CALLER_PLACE_ADDRESS, "`%s` receives the place of its call and has no address", function.name);
+	help("call it directly, or take the address of a function that calls it");
+	abort_compilation();
 }
 
 fn Function* Parser.open_function(&self, Token* keyword, Token* name, Pending* pending)
@@ -874,6 +900,7 @@ fn Function* Parser.open_function(&self, Token* keyword, Token* name, Pending* p
 	Function* function = mem::tnew(Function, {
 		.token = name, .name = self.qualified(name.text),
 		.internal = pending.internal, .export_name = pending.export_name, .inline_mode = pending.inline_mode,
+		.caller_place = pending.caller_place, .noreturn = pending.noreturn,
 	});
 	self.start_function(keyword, function);
 	return function;
@@ -932,6 +959,7 @@ fn void Parser.addrof(&self, Token* keyword)
 	if (self.member(name, name.text, true)) return;
 	if (try function = self.generic_use(name) ?? self.method_use(name))
 	{
+		no_place_address(name, function);
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function, .type = function_type_of(&function.signature) });
 		return;
 	}
@@ -943,6 +971,7 @@ fn void Parser.addrof(&self, Token* keyword)
 		if (function.kind != FUNCTION) bad_addrof(name);
 		self.refer(name, function);
 		self.deprecation(name, function);
+		no_place_address(name, function.function);
 		self.program.ops.push({ .kind = PUSH_FN, .token = name, .function = function.function, .type = function_type_of(&function.function.signature) });
 		return;
 	}
@@ -973,7 +1002,7 @@ fn void Parser.external(&self, Token* keyword)
 	DString header;
 	header.tinit();
 	header.appendf("extern %s", self.qualified(name.text));
-	Function* function = mem::tnew(Function, { .token = name, .name = name.text, .external = true, .export_name = pending.export_name });
+	Function* function = mem::tnew(Function, { .token = name, .name = name.text, .external = true, .export_name = pending.export_name, .noreturn = pending.noreturn });
 	function.signature = self.signature(END, &params, name, &header);
 	self.program.functions.push(function);
 	// The C name stays the same, `libc::puts` is `puts` for the linker.

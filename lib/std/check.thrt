@@ -1,0 +1,90 @@
+// Checks of a running program: when one fails, it writes `<file>:<line>:<column>: check failed: <message>` and the
+// values it compared on the standard error, and stops the program with the code 102, after the functions of
+// `#pragma atexit`. The place is the one of the call, which the compiler gives with `#pragma caller_place`.
+addin "std/io"
+addin "std/os/process"
+addin "std/option"
+addin "std/str/compare"
+
+namespace std
+namespace check
+  private fn report str place str message as
+    // What the program wrote before comes first.
+    io::stdout :flush :is_ok _
+    place :eprint ": check failed: " :eprint message :eprintln
+  end
+
+  #pragma noreturn
+  private fn stop as 102 os::exit end
+
+  private fn values[T] T left T right as "  left: " :eprint left :eprintln "  right: " :eprint right :eprintln end
+
+  // Fails: for a case that cannot happen.
+  #pragma caller_place
+  #pragma noreturn
+  fn fail str message str place as place message report stop end
+
+  // Fails when `condition` is false.
+  #pragma caller_place
+  fn that bool condition str message str place as
+    if condition ! go place message report stop end
+  end
+
+  // Fails when `left = right` is false.
+  #pragma caller_place
+  fn equal[T] T left T right str message str place as
+    if left right = ! go place message report left right values[T] stop end
+  end
+
+  // Fails when `left = right` is true.
+  #pragma caller_place
+  fn not_equal[T] T left T right str message str place as
+    if left right = go place message report left right values[T] stop end
+  end
+
+  // Fail when `left` is not before `right`, or after it, as `<`, `<=`, `>` and `>=` order them.
+  #pragma caller_place
+  fn less[T] T left T right str message str place as
+    if left right < ! go place message report left right values[T] stop end
+  end
+
+  #pragma caller_place
+  fn less_equal[T] T left T right str message str place as
+    if left right <= ! go place message report left right values[T] stop end
+  end
+
+  #pragma caller_place
+  fn greater[T] T left T right str message str place as
+    if left right > ! go place message report left right values[T] stop end
+  end
+
+  #pragma caller_place
+  fn greater_equal[T] T left T right str message str place as
+    if left right >= ! go place message report left right values[T] stop end
+  end
+
+  // Fails when `left` and `right` are farther apart than `tolerance`, or one of them is NaN.
+  #pragma caller_place
+  fn near float64 left float64 right float64 tolerance str message str place as
+    left right - let float64 apart in
+      if apart tolerance <= apart -1.0 * tolerance <= & ! go
+        place message report left right values[float64] "  tolerance: " :eprint tolerance :eprintln stop
+      end
+    end
+  end
+
+  // The value of an option, or fails for a `none`.
+  #pragma caller_place
+  fn some[T] option::Option[T] value str message str place -> T as
+    if value :is_none go place message report "  found: none" :eprintln stop end
+    value.value
+  end
+
+  // The value of a result, or fails for an `err`, whose error it writes.
+  #pragma caller_place
+  fn ok[T,E] result::Result[T,E] value str message str place -> T as
+    if value :is_err go place message report "  found: err " :eprint value.error :eprintln stop end
+    value.value
+  end
+end
+end

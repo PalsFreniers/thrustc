@@ -1,0 +1,3 @@
+#pragma caller_place
+fn trace[T] T value str place as end
+fn main -> int as addrof trace[int] _ 0 end

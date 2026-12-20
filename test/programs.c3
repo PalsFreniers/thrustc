@@ -324,6 +324,39 @@ fn void math_on_floats_and_random_numbers_on_every_linux() @test
 
 fn void bindings_hide_the_names_declared_outside() @test => expect_output("hidden_names");
 
+fn void checks_that_pass_go_on_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("check_pass", target, "-O2");
+}
+
+fn void failed_checks_give_their_place_and_values() @test
+{
+	String[] cases = { "that", "fail", "equal", "not_equal", "less", "less_equal", "greater", "greater_equal", "near", "some", "ok", "generic", "macro" };
+	String[] errors = {
+		"14:55: check failed: one is more than two\n",
+		"15:52: check failed: this cannot happen\n",
+		"16:50: check failed: the sum\n  left: 5\n  right: 6\n",
+		"17:63: check failed: the names differ\n  left: a\n  right: a\n",
+		"18:47: check failed: the order\n  left: 3\n  right: 2\n",
+		"19:53: check failed: the order\n  left: 3\n  right: 2\n",
+		"20:64: check failed: the sign\n  left: -1\n  right: 0\n",
+		"21:59: check failed: the size\n  left: 1.500000\n  right: 2.500000\n",
+		"22:55: check failed: the ratio\n  left: nan\n  right: 1.000000\n  tolerance: 0.500000\n",
+		"23:65: check failed: the first one\n  found: none\n",
+		"24:66: check failed: the answer\n  found: err 4\n",
+		// The place is where the check is written: in the generic, in the macro.
+		"7:50: check failed: the values are equal\n  left: 1\n  right: 2\n",
+		"9:46: check failed: the value is small\n",
+	};
+	foreach (i, which : cases)
+	{
+		Outcome outcome = build_and_run("check_fail", args: { which }, suffix: which);
+		test::eq(outcome.run.code, 102);
+		test::eq(outcome.run.out, "written before\n");
+		test::eq(outcome.run.err, string::tformat("test/programs/check_fail.thrt:%s", errors[i]));
+	}
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

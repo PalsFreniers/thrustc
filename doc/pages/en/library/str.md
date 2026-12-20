@@ -31,7 +31,7 @@ A `str::Split` changes as it gives its parts: a binding of one is given to `:nex
 | Word | Stack | Effect |
 | --- | --- | --- |
 | `str::compare` | `str a str b -> int` | -1 when `a` comes before `b`, 0 when they are equal, 1 when it comes after: byte by byte, a string before the longer ones that start with it. |
-| `str::equal` | `str a str b -> bool` | Whether they have the same bytes. |
+| `str::equal` | `str a str b -> bool` | Whether they have the same bytes. The operators `=` and `!=` on two `str` do the same. |
 | `str::compare_ascii` | `str a str b -> int` | As `compare`, with `A` to `Z` read as `a` to `z`. |
 
 ## Numbers

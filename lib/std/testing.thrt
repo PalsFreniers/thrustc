@@ -7,6 +7,7 @@ namespace testing
   private fn error str text as text.data text.len 2 sys::linux::write _ end
 
   // Writes `<place>: assertion failed: <message>` on the standard error and stops the program with the code 102.
+  #pragma noreturn
   fn fail str place str message as
     place error ": assertion failed: " error message error "\n" error
     102 sys::linux::exit

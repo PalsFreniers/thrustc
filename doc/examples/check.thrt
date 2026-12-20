@@ -1,0 +1,18 @@
+addin "std/io"
+addin "std/check"
+addin "std/str"
+use std
+
+fn average float64 total int count -> float64 as
+  count 0 "at least one value" check::greater[int]
+  total count @float64 /
+end
+
+fn main -> int as
+  10.0 4 average let float64 mean in
+    mean 2.5 1e-9 "the mean" check::near
+    mean :println
+  end
+  "thrust" "ru" str::find "the letters" check::some[uint] :println
+  0
+end

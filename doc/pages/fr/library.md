@@ -20,6 +20,7 @@ Un module s'inclut en entier, comme `addin "std/mem"`, ou un fichier à la fois,
 | [math](library/math) | Les calculs d'entiers vérifiés, les bits, les flottants, les sinus et les logarithmes, le hasard avec une graine. |
 | [sys](library/sys) | Les appels du système, bruts ou avec leurs erreurs, et les erreurs du système. |
 | [mem](library/mem) | La mémoire dynamique : le tas et les arènes. |
+| [check](library/check) | Les vérifications d'un programme qui tourne : une condition, deux valeurs, une option ou un résultat ; un échec l'arrête avec sa place. |
 | [option](options) | `Option` et `Result`, pour `try` et `unwrap`. |
 
 `thrust test` ajoute `std/testing` aux fichiers de `tests/`, voir [Tests](tests).

@@ -1,6 +1,6 @@
 # io
 
-`addin "std/io"` gives the input and the output of the program, on Linux. The built-in types have the methods `:print`, `:println`, `:eprint` and `:eprintln`: `:print` writes the value to the standard output, `:eprint` to the standard error, and `ln` adds a new line.
+`addin "std/io"` gives the input and the output of the program, on Linux. The built-in types have the methods `:print`, `:println`, `:eprint` and `:eprintln`: `:print` writes the value to the standard output, `:eprint` to the standard error, and `ln` adds a new line. A `sys::Error` has them too, and writes its message.
 
 @example input_output
 

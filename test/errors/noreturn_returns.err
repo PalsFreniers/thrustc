@@ -1,0 +1,7 @@
+[ERROR E0126] test/errors/noreturn_returns.thrt:2:36 => the function `stop` has `#pragma noreturn` but can return here
+    2 | fn stop int code as if code 0 = go ret end during true go end end
+      |                                    ^~~
+[NOTE] test/errors/noreturn_returns.thrt:2:4 => `stop` is declared here
+[HELP] end every path with a call to a function that does not return, such as `os::exit`, or with a loop that never ends
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0126`.

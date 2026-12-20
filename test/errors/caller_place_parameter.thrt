@@ -1,0 +1,3 @@
+#pragma caller_place
+fn trace int n as end
+fn main -> int as 1 trace 0 end

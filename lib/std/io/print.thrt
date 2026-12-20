@@ -1,6 +1,6 @@
 // `:print`, `:println`, `:eprint` and `:eprintln` on the built-in types: to the standard output, or to the
 // standard error with `e`, then a new line with `ln`. The integers are written in decimal, the floats with 6
-// decimals as `fmt::float`, a `bool` as `true` or `false`, a `ptr` in hexadecimal as `0x…`, and `null` as `(null)`.
+// decimals as `fmt::float`, a `bool` as `true` or `false`, a `ptr` in hexadecimal as `0x…`, and `null` as `(null)`, a `sys::Error` as its message.
 addin "std/io/writer"
 addin "std/fmt/float"
 
@@ -161,5 +161,11 @@ namespace io
   fn ptr:println ptr self as self stdout :ptr "\n" stdout :write end
   fn ptr:eprint ptr self as self stderr :ptr end
   fn ptr:eprintln ptr self as self stderr :ptr "\n" stderr :write end
+
+  // An error of the system writes its message.
+  fn sys::Error:print sys::Error self as self :message stdout :write end
+  fn sys::Error:println sys::Error self as self :message stdout :write "\n" stdout :write end
+  fn sys::Error:eprint sys::Error self as self :message stderr :write end
+  fn sys::Error:eprintln sys::Error self as self :message stderr :write "\n" stderr :write end
 end
 end

@@ -465,7 +465,35 @@ fn Cell[] Lowerer.pop_arguments(&self, Signature* signature, Token* token, Strin
 fn void Lowerer.call(&self, Op* op)
 {
 	Function* callee = op.function;
+	if (callee.caller_place) self.push_text(place_of(op.token), op.token);
 	self.emit_call(callee, self.pop_arguments(&callee.signature, op.token, callee.name), op.token);
+	if (!callee.noreturn) return;
+	self.ins("unreachable");
+	self.reachable = false;
+}
+
+fn String place_of(Token* token) => string::tformat("%s:%d:%d", token.loc.file, token.loc.line, token.loc.col);
+
+<*
+ Pushes a `str` known while compiling.
+*>
+fn void Lowerer.push_text(&self, String text, Token* token)
+{
+	self.stack.push(known_cell(UINT, text.len, token, self.bits));
+	self.stack.push({ pointer_to(UINT8), 0, false, token, string::tformat("@str.%d", self.unit.intern(text)), 0 });
+	foreach (i, &cell : self.stack.array_view()[self.stack.len() - 2..]) cell.group = group_of(STR_TYPE.info().symbol);
+}
+
+<*
+ A function of `#pragma noreturn` stops the program: it never reaches a `ret` or its end.
+*>
+fn void Lowerer.check_returns(&self, Token* token)
+{
+	if (!self.function.noreturn) return;
+	report(token, NORETURN_RETURNS, "the function `%s` has `#pragma noreturn` but can return here", self.function.name);
+	note(self.function.token.loc, "`%s` is declared here", self.function.name);
+	help("end every path with a call to a function that does not return, such as `os::exit`, or with a loop that never ends");
+	abort_compilation();
 }
 
 <*
@@ -539,6 +567,7 @@ fn bool Lowerer.call_operator(&self, Op* op)
 
 fn void Lowerer.return_values(&self, Op* op)
 {
+	self.check_returns(op.token);
 	Signature* signature = &self.function.signature;
 	self.pack_all(signature.outs.array_view(), op.token);
 	if (!stack_converts(&self.stack, &signature.outs, self.bits))

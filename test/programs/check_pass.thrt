@@ -1,0 +1,31 @@
+// `std::check` when nothing fails: the program goes on, `check::some` and `check::ok` give the value.
+addin "std/io"
+addin "std/check"
+use std
+
+fn positive int n as n 0 > "the number is positive" check::that end
+
+// A generic of the program that checks with the type it receives.
+fn same[T] T a T b as a b "the values are equal" check::equal[T] end
+
+fn sign int n -> int as
+  if n 0 < go -1 else if n 0 > go 1 else "this cannot happen" check::fail end end
+end
+
+fn main -> int as
+  5 positive
+  3 3 "ints" check::equal[int]
+  "abc" "abc" "strings" check::equal[str]
+  "abc" "abd" "other strings" check::not_equal[str]
+  2 3 "less" check::less[int]
+  3 3 "less or equal" check::less_equal[int]
+  -1.5 -2.5 "greater" check::greater[float64]
+  7 @uint64 7 @uint64 "greater or equal" check::greater_equal[uint64]
+  0.1 0.2 + 0.3 1e-12 "near" check::near
+  4 4 same[int]
+  -8 sign :println 9 sign :println
+  42 option::some[int] "some" check::some[int] :println
+  7 result::ok[int,int] "ok" check::ok[int,int] :println
+  "all the checks passed" :println
+  0
+end

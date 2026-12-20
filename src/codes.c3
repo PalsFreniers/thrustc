@@ -31,6 +31,9 @@ enum Code : ushort (String id)
 	EXPANSION_LIMIT        { "E0121" },
 	UNCLOSED_COMMENT       { "E0122" },
 	HOOK_PRIORITY          { "E0123" },
+	CALLER_PLACE_PARAMETER { "E0124" },
+	CALLER_PLACE_ADDRESS   { "E0125" },
+	NORETURN_RETURNS       { "E0126" },
 	// Syntax and blocks: doc/pages/*/errors/syntax.md
 	UNCLOSED_BLOCK         { "E0201" },
 	EXPECTED_TOKEN         { "E0202" },

@@ -341,6 +341,7 @@ fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Sym
 	Function* function = mem::tnew(Function, {
 		.token = generic.name.expanded_from(origin), .name = name,
 		.internal = generic.pending.internal, .inline_mode = generic.pending.inline_mode,
+		.caller_place = generic.pending.caller_place, .noreturn = generic.pending.noreturn,
 	});
 	Instance instance = { .function = function, .generic = generic, .arguments = arguments, .origin = origin };
 	DString header;
@@ -354,6 +355,7 @@ fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Sym
 	self.leave_generic();
 	self.unbind(mark);
 	self.symbols.set(name, { .kind = FUNCTION, .token = generic.name, .name = name, .function = function, .text = header.str_view(), .deprecated = generic.pending.deprecated });
+	check_caller_place(function, &instance.params);
 	self.instances.push(instance);
 }
 

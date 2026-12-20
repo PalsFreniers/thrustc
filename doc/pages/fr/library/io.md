@@ -1,6 +1,6 @@
 # io
 
-`addin "std/io"` donne l'entrée et la sortie du programme, sous Linux. Les types intégrés ont les méthodes `:print`, `:println`, `:eprint` et `:eprintln` : `:print` écrit la valeur sur la sortie standard, `:eprint` sur la sortie d'erreur, et `ln` ajoute un retour à la ligne.
+`addin "std/io"` donne l'entrée et la sortie du programme, sous Linux. Les types intégrés ont les méthodes `:print`, `:println`, `:eprint` et `:eprintln` : `:print` écrit la valeur sur la sortie standard, `:eprint` sur la sortie d'erreur, et `ln` ajoute un retour à la ligne. Un `sys::Error` les a aussi, et écrit son message.
 
 @example input_output
 

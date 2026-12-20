@@ -35,6 +35,7 @@ namespace sys
   end
 
   // Stops the program with the status `code`, without the functions of `#pragma atexit`.
+  #pragma noreturn
   fn exit int code as code linux::exit end
 
   // Maps `size` bytes, as `mmap` in C: the address of the mapping.

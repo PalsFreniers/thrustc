@@ -397,6 +397,62 @@ fn close as end
 fn main -> int as 0 end
 ```
 
+## E0124: caller_place without a place
+
+The function of `#pragma caller_place` receives the place of its calls in its last parameter, which must be a `str`.
+
+```thrust
+#pragma caller_place
+fn trace int n as end
+fn main -> int as 1 trace 0 end
+```
+
+Add the parameter as the last one:
+
+```thrust
+#pragma caller_place
+fn trace int n str place as end
+fn main -> int as 1 trace 0 end
+```
+
+## E0125: address of a function that takes the place of its calls
+
+A call through a function pointer has no place to give, so a function of `#pragma caller_place` has no address.
+
+```thrust
+#pragma caller_place
+fn trace str place as end
+fn main -> int as addrof trace _ 0 end
+```
+
+Take the address of a function that calls it:
+
+```thrust
+#pragma caller_place
+fn trace str place as end
+fn traced as trace end
+fn main -> int as addrof traced _ 0 end
+```
+
+## E0126: noreturn function that returns
+
+A function of `#pragma noreturn` must end every path with a call to another function that does not return, or with a loop that never ends.
+
+```thrust
+#pragma noreturn
+fn stop as end
+fn main -> int as 0 end
+```
+
+End it with a call that does not return:
+
+```thrust
+addin "std/os"
+#pragma noreturn
+fn stop as 1 std::os::exit end
+fn main -> int as 0 end
+```
+
 ## W0101: #warning directive
 
 `#warning "message"` prints that message as a warning, the compilation goes on.

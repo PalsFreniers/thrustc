@@ -11,6 +11,7 @@ namespace option
 
   // Writes `<place>: <message>` on the standard error and stops the program with the code 101.
   // `unwrap` calls it on a `none` or an `err`.
+  #pragma noreturn
   fn fail str place str message as
     place error ": " error message error "\n" error
     101 sys::linux::exit

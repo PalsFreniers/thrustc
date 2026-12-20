@@ -1,0 +1,6 @@
+[ERROR E0124] test/errors/caller_place_parameter.thrt:2:4 => `#pragma caller_place` needs a last parameter of type `str` in `trace`
+    2 | fn trace int n as end
+      |    ^~~~~
+[HELP] add the parameter that receives the place of the call: `str place`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0124`.

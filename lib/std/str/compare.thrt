@@ -1,4 +1,4 @@
-// Comparing strings by their bytes: `compare`, `equal` and `compare_ascii`.
+// Comparing strings by their bytes: `compare`, `equal`, `=`, `!=` and `compare_ascii`.
 
 namespace std
 namespace str
@@ -29,6 +29,10 @@ namespace str
   fn compare str a str b -> int as a b false order end
 
   fn equal str a str b -> bool as if a.len b.len = go a b false order 0 = else false end end
+
+  // `=` and `!=` on strings compare their bytes, as `equal`.
+  operator = str a str b -> bool as a b equal end
+  operator != str a str b -> bool as a b equal ! end
 
   // As `compare`, with `A` to `Z` read as `a` to `z`.
   fn compare_ascii str a str b -> int as a b true order end

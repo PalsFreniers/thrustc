@@ -49,6 +49,8 @@ Un pragma s'applique à la déclaration qui le suit.
 | `#pragma expansion_limit N` | Change la limite d'expansions pour le fichier courant. |
 | `#pragma multiple` | Permet d'inclure le fichier courant plusieurs fois. |
 | `#pragma atinit <nom> [priorité]`, `#pragma atexit …` | Exécute une fonction au démarrage ou à la sortie, où qu'il soit écrit, voir plus bas. |
+| `#pragma caller_place` | Le dernier paramètre de la fonction, un `str`, n'est pas poussé par les appelants : le compilateur donne la place de chaque appel, `<fichier>:<ligne>:<colonne>`, comme pour `unwrap`. Son adresse ne peut pas être prise. |
+| `#pragma noreturn` | La fonction, ou l'`extern`, ne revient jamais : après un appel, la branche accepte toute pile, comme après `ret`. `os::exit` et `check::fail` l'ont. |
 
 @example pragmas
 

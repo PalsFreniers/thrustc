@@ -1,0 +1,31 @@
+// `std::check` when a check fails: the first argument tells which one. What the program wrote comes before.
+addin "std/io"
+addin "std/check"
+addin "std/str"
+use std
+
+fn same[T] T a T b as a b "the values are equal" check::equal[T] end
+
+define check_small 10 < "the value is small" check::that end
+
+fn main -> int as
+  "written before" :println
+  #v let array str args in at args 1 end , end let str which in
+    if which "that" = go 1 2 > "one is more than two" check::that
+    else if which "fail" = go "this cannot happen" check::fail
+    else if which "equal" = go 2 3 + 6 "the sum" check::equal[int]
+    else if which "not_equal" = go "a" "a" "the names differ" check::not_equal[str]
+    else if which "less" = go 3 2 "the order" check::less[int]
+    else if which "less_equal" = go 3 2 "the order" check::less_equal[int]
+    else if which "greater" = go -1 @int64 0 @int64 "the sign" check::greater[int64]
+    else if which "greater_equal" = go 1.5 2.5 "the size" check::greater_equal[float64]
+    else if which "near" = go nan 1.0 0.5 "the ratio" check::near
+    else if which "some" = go option::none[int] "the first one" check::some[int] _
+    else if which "ok" = go 4 result::err[bool,int] "the answer" check::ok[bool,int] _
+    else if which "generic" = go 1 2 same[int]
+    else 12 check_small
+    end end end end end end end end end end end end
+  end
+  "not written" :println
+  0
+end

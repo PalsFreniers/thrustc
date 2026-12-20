@@ -60,6 +60,7 @@ fn void Lowerer.try_check(&self, Op* op)
 *>
 fn void Lowerer.try_return(&self, Op* op)
 {
+	self.check_returns(op.token);
 	Symbol* type = self.wrapped(op);
 	Signature* signature = &self.function.signature;
 	Symbol* output = ((DataType)(signature.out_groups[0] - 1)).info().symbol;
@@ -113,7 +114,7 @@ fn void Lowerer.unwrap(&self, Op* op)
 		self.ins("br i1 %s, label %%C%d, label %%X%d", present.ir, check, check);
 		self.body.appendf("X%d:\n", check);
 		Cell[4] text;
-		String place = string::tformat("%s:%d:%d", op.token.loc.file, op.token.loc.line, op.token.loc.col);
+		String place = place_of(op.token);
 		String message = is_result(type) ? "unwrap on an err" : "unwrap on a none";
 		foreach (i, part : (String[2]){ place, message })
 		{
