@@ -276,6 +276,12 @@ fn void arguments_come_from_globals() @test
 	test::@check(ir.contains("load i64, ptr @thrust.envp"), "envp");
 }
 
+fn void debug_information_takes_negative_constants() @test
+{
+	String ir = ir_of("const LOW -100 end fn main -> int as LOW end");
+	test::@check(ir.contains("DW_OP_constu, 18446744073709551516, DW_OP_stack_value"), "LLVM only reads unsigned values");
+}
+
 fn void debug_information_describes_the_program() @test
 {
 	String ir = ir_of("define .int .64 end const LIMIT 5 end alloc any store 8 end fn f int n -> as alloc any local 4 end 3 let int x in x _ end end fn main -> int as 1 f 0 end");

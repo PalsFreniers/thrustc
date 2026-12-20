@@ -219,7 +219,8 @@ fn void Unit.append_debug(&self, DString* out)
 		sz type = self.basic_node(constant.type);
 		sz variable = self.node(string::tformat("distinct !DIGlobalVariable(name: \"%s\", scope: !0, file: !%d, line: %d, type: !%d, isLocal: true, isDefinition: true)",
 			constant.name, self.file_node(constant.token.loc.file), constant.token.loc.line, type));
-		sz expression = self.node(string::tformat("!DIGlobalVariableExpression(var: !%d, expr: !DIExpression(DW_OP_constu, %d, DW_OP_stack_value))", variable, constant.value));
+		// LLVM reads the value as unsigned: a negative one is its 64 bits.
+		sz expression = self.node(string::tformat("!DIGlobalVariableExpression(var: !%d, expr: !DIExpression(DW_OP_constu, %d, DW_OP_stack_value))", variable, (ulong)constant.value));
 		self.globals.push(expression);
 	}
 	foreach (i, expression : self.globals) globals.appendf("%s!%d", i ? ", " : "", expression);
