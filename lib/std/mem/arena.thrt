@@ -102,4 +102,9 @@ end
       moved
     end
   end
+
+  // Where `part` is once the `held` bytes of `old` have moved to `moved`: a view of the memory that grows follows it.
+  private fn followed ptr part ptr old uint held ptr moved -> ptr as
+    if part old >= part old held + < & go part @uint old @uint - moved + else part end
+  end
 end

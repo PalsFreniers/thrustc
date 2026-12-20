@@ -204,6 +204,8 @@ fn void maps_and_sets_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("map", target, "-O2");
 }
 
+fn void strings_and_lists_take_their_own_views() @test => expect_output("self_views");
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

@@ -109,8 +109,11 @@ namespace list
 
   // Adds the elements of `values` at the end.
   fn List[T]:extend array T values ptr List[T] self as
-    values.len self :reserve
-    values.data self.len self slot[T] values.len sizeof T * mem::copy
+    self.data let ptr old in
+      values.len self :reserve
+      values.data @ptr old self.len sizeof T * self.data followed
+    end
+    self.len self slot[T] values.len sizeof T * mem::copy
     self.len values.len + self .List[T].len
   end
 

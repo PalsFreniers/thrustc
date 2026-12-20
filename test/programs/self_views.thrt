@@ -1,0 +1,62 @@
+// A string and a list take their own views: `:append`, `:insert` and `:extend` when the memory moves.
+addin "std/io"
+addin "std/str"
+addin "std/list"
+use std
+
+// Inserts the bytes `first` to `last` of the string at `place`, from its own view or from another string.
+fn inserted uint place uint first uint last bool own ptr str::String s as
+  "abcdefgh" let str text in
+    s :clear text s :append
+    place if own go s :view else text end first last str::slice s :insert
+  end
+end
+
+fn wrong_inserts -> int as
+  0 str::new str::new let str::String a str::String b in
+    0 @uint during dup 9 @uint < go
+      let uint place in
+        0 @uint during dup 9 @uint < go
+          let uint first in
+            first during dup 9 @uint < go
+              let int wrong uint last in
+                // One string starts small each time, so that its memory moves too.
+                addrof a :free
+                place first last true addrof a inserted
+                place first last false addrof b inserted
+                if addrof a :view addrof b :view str::equal go wrong else wrong 1 + end last 1 +
+              end
+            end _
+            first 1 +
+          end
+        end _
+        place 1 +
+      end
+    end _
+    addrof a :free addrof b :free
+  end
+end
+
+fn main -> int as
+  wrong_inserts :println
+  // Past 256 KiB, the old memory goes back to the system at once.
+  str::new let str::String s in
+    "abcdefgh" addrof s :append
+    0 during dup 17 < go let int i in addrof s :view addrof s :append i 1 + end end _
+    s.len :println
+    addrof s :view s.len 8 @uint - s.len str::slice :println
+    3 @uint addrof s :view addrof s :insert
+    s.len :println
+    addrof s :view 0 @uint 12 @uint str::slice :println
+    addrof s :view s.len 8 @uint - s.len str::slice :println
+    addrof s :free
+  end
+  list::new[int] let list::List[int] l in
+    1 addrof l :push 2 addrof l :push 3 addrof l :push
+    0 during dup 17 < go let int i in addrof l :view addrof l :extend i 1 + end end _
+    l.len :println
+    l.len 1 - addrof l :get :println
+    addrof l :free
+  end
+  0
+end

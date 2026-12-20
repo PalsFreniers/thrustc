@@ -37,8 +37,10 @@ namespace str
   fn String:view ptr String self -> str as self.len self.data end
 
   fn String:append str text ptr String self as
-    text.len self :reserve
-    text.data self.data self.len + text.len mem::copy
+    self.data let ptr old in
+      text.len self :reserve
+      text.data @ptr old self.len self.data followed self.data self.len + text.len mem::copy
+    end
     self.len text.len + self .String.len
   end
 
@@ -72,9 +74,23 @@ namespace str
   // Puts `text` at byte `place`, before the bytes there; `place` past the end stops the program.
   fn String:insert uint place str text ptr String self as
     if place self.len > go "std::str::String:insert" "the place is out of the string" option::fail end
-    text.len self :reserve
-    self.data place + self.data place + text.len + self.len place - mem::move
-    text.data self.data place + text.len mem::copy
+    self.data let ptr old in
+      text.len self :reserve
+      text.data @ptr old self.len self.data followed
+    end
+    let ptr source in
+      self.data place + let ptr gap in
+        gap gap text.len + self.len place - mem::move
+        // When `text` is a part of the string, its bytes from `place` on have just moved.
+        if source self.data >= source self.data self.len + < & go
+          if source gap < go gap @uint source @uint - text.len [-] else 0 @uint end
+        else text.len end
+        let uint before in
+          source gap before mem::copy
+          source before + text.len + gap before + text.len before - mem::copy
+        end
+      end
+    end
     self.len text.len + self .String.len
   end
 
