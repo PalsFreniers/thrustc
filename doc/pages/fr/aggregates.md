@@ -34,7 +34,7 @@ Dans `range` et `view`, une borne peut être omise et une borne négative compte
 
 @example arrays
 
-`at` et `view` vérifient leurs bornes. Quand les valeurs sont connues à la compilation, un indice hors du tableau est une erreur de compilation. Sinon le programme s'arrête à l'exécution. `--unsafe-arrays` retire les vérifications à l'exécution, et les erreurs de compilation deviennent des avertissements. Déplacer un pointeur `data` avec `+` n'est jamais vérifié.
+`at` et `view` vérifient leurs bornes. Quand les valeurs sont connues à la compilation, un indice hors du tableau est une erreur de compilation. Sinon le programme s'arrête à l'exécution : sous Linux il écrit `<fichier>:<ligne>:<colonne>: index 7 out of the bounds of 4 elements`, ou `range 1..6` pour `view`, sur la sortie d'erreur après les fonctions de `#pragma atexit`, et sort avec le code 101 ; sans système, il s'arrête sur une instruction invalide. `--unsafe-arrays` retire les vérifications à l'exécution, et les erreurs de compilation deviennent des avertissements. Déplacer un pointeur `data` avec `+` n'est jamais vérifié.
 
 @example bounds_error
 

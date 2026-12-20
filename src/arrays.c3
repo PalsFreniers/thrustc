@@ -279,7 +279,7 @@ fn String Lowerer.word(&self, Cell cell) => self.to_width(cell, self.bits);
  Checks `value < limit`, or `value <= limit` when `inclusive`, both being unsigned words: a negative value
  is out of bounds. Known values are checked by the compiler, the others when the program runs.
 *>
-fn void Lowerer.check_bounds(&self, Cell value, Cell limit, bool inclusive, Token* token)
+fn void Lowerer.check_bounds(&self, Cell value, Cell limit, bool inclusive, Token* token, Cell[] range = {})
 {
 	bool unsafe = self.unit.options.unsafe_arrays;
 	if (value.known && limit.known)
@@ -290,11 +290,34 @@ fn void Lowerer.check_bounds(&self, Cell value, Cell limit, bool inclusive, Toke
 		return;
 	}
 	if (unsafe) return;
-	self.unit.declare("declare void @llvm.trap()");
 	long check = self.checks++;
 	String inside = self.def("icmp %s %s %s, %s", inclusive ? "ule" : "ult", self.word_type, self.word(value), self.word(limit));
 	self.ins("br i1 %s, label %%C%d, label %%X%d", inside, check, check);
-	self.body.appendf("X%d:\n  call void @llvm.trap()\n  unreachable\nC%d:\n", check, check);
+	self.body.appendf("X%d:\n", check);
+	self.out_of_bounds(range.len ? range : (Cell[]){ value }, limit, token);
+	self.body.appendf("  unreachable\nC%d:\n", check);
+}
+
+<*
+ Stops the program: with the place and the values when the standard library has the function for it, else on
+ an invalid instruction, as without a system.
+*>
+fn void Lowerer.out_of_bounds(&self, Cell[] values, Cell limit, Token* token)
+{
+	Function* stop = self.unit.program.find(values.len == 1 ? "std::crt::index_out_of_bounds" : "std::crt::range_out_of_bounds");
+	if (!stop)
+	{
+		self.unit.declare("declare void @llvm.trap()");
+		self.ins("call void @llvm.trap()");
+		return;
+	}
+	Cell[] arguments = mem::talloc_array(Cell, values.len + 3);
+	String place = place_of(token);
+	arguments[0] = known_cell(UINT, place.len, token, self.bits);
+	arguments[1] = { pointer_to(UINT8), 0, false, token, string::tformat("@str.%d", self.unit.intern(place)), 0 };
+	foreach (i, value : values) arguments[2 + i] = cast_cell(self, value, INT, self.bits);
+	arguments[^1] = cast_cell(self, limit, UINT, self.bits);
+	self.emit_call(stop, arguments, token);
 }
 
 fn Cell Lowerer.element(&self, Cell data, Cell index, Token* token)
@@ -345,8 +368,10 @@ fn void Lowerer.view(&self, Op* op)
 	if (!(op.operand & 2)) high = length;
 	low = self.bound(low, length, op.token);
 	high = self.bound(high, length, op.token);
-	self.check_bounds(low, length, true, op.token);
-	self.check_bounds(high, length, true, op.token);
+	// Each check gives both bounds to the message.
+	Cell[2] range = { low, high };
+	self.check_bounds(low, length, true, op.token, &range);
+	self.check_bounds(high, length, true, op.token, &range);
 	if (low.known && high.known)
 	{
 		self.stack.push(known_cell(UINT, math::max(high.value - low.value, 0L), op.token, self.bits));

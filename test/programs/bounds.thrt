@@ -1,12 +1,23 @@
+// Indices checked when the program runs. Without argument they are inside the array; with `index`, `negative`
+// or `range` one is out of it, and the program stops with its place, after what it wrote.
 addin "std/io"
+addin "std/str"
 use std
 
 alloc int values 4 end
 
 fn main -> int as
-  // A failed check stops the program at once, without the functions of `#pragma atexit`: the output goes now.
-  1 :println io::flush :is_ok _
-  #v.len @int 2 + let int index in 7 at values index end . end
+  1 :println
+  if #v.len 1 @uint = go "" else #v let array str args in at args 1 end , end end let str which in
+    // Not known while compiling: the number of arguments.
+    #v.len @int let int extra in
+      if which "index" = go 7 at values extra 2 + end .
+      else if which "negative" = go 7 at values extra 3 - end .
+      else if which "range" = go values.view [ 1 : extra 4 + ] _ _
+      else 7 at values extra 1 - end . values.view [ 1 : extra 2 + ] _ _
+      end end end
+    end
+  end
   2 :println
   0
 end

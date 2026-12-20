@@ -34,7 +34,7 @@ In `range` and `view`, a bound can be omitted and a negative bound counts from t
 
 @example arrays
 
-`at` and `view` check their bounds. When the values are known while compiling, an index out of the array is a compilation error. Otherwise the program stops at run time. `--unsafe-arrays` removes the run time checks, and the compilation errors become warnings. Moving a `data` pointer with `+` is never checked.
+`at` and `view` check their bounds. When the values are known while compiling, an index out of the array is a compilation error. Otherwise the program stops at run time: on Linux it writes `<file>:<line>:<column>: index 7 out of the bounds of 4 elements`, or `range 1..6` for `view`, on the standard error after the functions of `#pragma atexit`, and exits with the code 101; without a system, it stops on an invalid instruction. `--unsafe-arrays` removes the run time checks, and the compilation errors become warnings. Moving a `data` pointer with `+` is never checked.
 
 @example bounds_error
 

@@ -1,0 +1,47 @@
+// What an executable does on Linux when an index or a range is out of the bounds of an array: the compiler calls
+// these functions. Without them, without a system or on the other ones, it stops on an invalid instruction.
+#if LIBC !
+addin "std/sys/linux"
+
+namespace std
+namespace crt
+  private fn report str text as text.data text.len 2 sys::linux::write _ end
+
+  // In decimal, with `-` before a negative number.
+  private fn report_number int64 value as
+    alloc uint8 digits 20 end
+    if value 0 @int64 < go "-" report 0 @int64 value - else value end @uint64 20 @uint
+    during
+      let uint64 n uint i in
+        n 10 @uint64 % '0' @uint64 + @uint8 digits.data i 1 - + .8
+        n 10 @uint64 / i 1 -
+      end
+      peek uint64 n uint i in n 0 @uint64 != end
+    go end
+    let uint64 n uint i in digits.data i + 20 i - 2 sys::linux::write _ end
+  end
+
+  // The end of the message, after the functions of `#pragma atexit`, which may have more to write first.
+  #pragma noreturn
+  private fn stop uint length as
+    " out of the bounds of " report length @uint64 @int64 report_number
+    if length 1 @uint = go " element\n" else " elements\n" end report
+    101 sys::linux::exit
+  end
+
+  // `<place>: index <index> out of the bounds of <length> elements` on the standard error, and the code 101.
+  #pragma noreturn
+  fn index_out_of_bounds str place int index uint length as
+    thrust::fini
+    place report ": index " report index @int64 report_number length stop
+  end
+
+  // `<place>: range <low>..<high> out of the bounds of <length> elements` on the standard error, and the code 101.
+  #pragma noreturn
+  fn range_out_of_bounds str place int low int high uint length as
+    thrust::fini
+    place report ": range " report low @int64 report_number ".." report high @int64 report_number length stop
+  end
+end
+end
+#end

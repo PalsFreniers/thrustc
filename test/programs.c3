@@ -43,12 +43,23 @@ fn void bindings_get_an_address_in_the_frame() @test => expect_output("addrof_bi
 
 fn void indices_are_checked_when_the_program_runs() @test
 {
-	Outcome inside = build_and_run("bounds");
-	test::eq(inside.run.out, "1\n2\n");
-	test::eq(inside.run.code, 0);
-	Outcome outside = build_and_run("bounds", "linux-x64", "-O0", { "x" });
-	test::eq(outside.run.out, "1\n");
-	test::@check(outside.run.code != 0, "an index out of the bounds stops the program");
+	String[] cases = { "index", "negative", "range" };
+	String[] errors = { "14:51: index 4", "15:59: index -1", "16:34: range 1..6" };
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome inside = build_and_run("bounds", target, "-O2");
+		if (!inside.ran) continue;
+		test::eq(inside.run.out, "1\n2\n");
+		test::eq(inside.run.code, 0);
+		foreach (i, which : cases)
+		{
+			Outcome outside = build_and_run("bounds", target, "-O2", { which }, which);
+			// What the program wrote comes first, then the place and the values.
+			test::eq(outside.run.out, "1\n");
+			test::eq(outside.run.err, string::tformat("test/programs/bounds.thrt:%s out of the bounds of 4 elements\n", errors[i]));
+			test::eq(outside.run.code, 101);
+		}
+	}
 }
 
 fn void unsafe_arrays_skip_the_checks() @test
@@ -58,8 +69,12 @@ fn void unsafe_arrays_skip_the_checks() @test
 	options.unsafe_arrays = true;
 	Program unchecked = parse_source("t.thrt", source, &options, find_target("linux-x64"));
 	check_entry(&unchecked, unchecked.entry);
-	test::@check(!generate(&unchecked, &options, find_target("linux-x64")).contains("llvm.trap"), "no check");
+	String ir = generate(&unchecked, &options, find_target("linux-x64"));
+	test::@check(!ir.contains("llvm.trap") && !ir.contains("call void @\"std::crt::index_out_of_bounds\""), "no check");
+	// Without the start of the standard library, as without a system, a failed check is an invalid instruction.
 	test::@check(ir_of(source).contains("llvm.trap"), "a check by default");
+	String hosted = ir_of(source, crt: true);
+	test::@check(hosted.contains("call void @\"std::crt::index_out_of_bounds\"") && !hosted.contains("llvm.trap"), "the function of std/crt");
 }
 
 fn void optimized_programs_behave_the_same() @test
