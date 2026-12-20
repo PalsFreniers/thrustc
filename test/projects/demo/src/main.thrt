@@ -1,13 +1,14 @@
-addin "std"
+addin "std/io"
+use std
 addin "helper"
 
 // The number of arguments, without the name of the program, times 10, then whether it is optimized.
 fn main -> int as
-  #v.len @int 1 - helper dump
+  #v.len @int 1 - helper :println
 #if OPTIMIZE "O2" =
-  1 dump
+  1 :println
 #else
-  0 dump
+  0 :println
 #end
   0
 end

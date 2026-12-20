@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 type int as Meters
 type uint8 as Letter
@@ -8,7 +9,7 @@ type Vec as Point
 
 const GREETING "hello" end
 
-fn show str s as s.len @int dump s.len s.data 1 SYS_WRITE call3 _ "\n" puts end
+fn show str s as s.len @int :println s :println end
 
 fn length str s -> uint as s.len end
 
@@ -29,20 +30,20 @@ end
 
 fn main -> int as
   "hello" show
-  "sixteen chars!!!" length @int dump
+  "sixteen chars!!!" length @int :println
   GREETING show
 
-  3 @Meters 4 @Meters add @int dump
-  3 @Meters 4 @Meters farther @int dump
-  4 @Meters 3 @Meters farther @int dump
-  21 @Meters double @int dump
-  65 @Letter @uint8 @int dump
-  1 @Meters 3 << @int dump
+  3 @Meters 4 @Meters add @int :println
+  3 @Meters 4 @Meters farther @int :println
+  4 @Meters 3 @Meters farther @int :println
+  21 @Meters double @int :println
+  65 @Letter @uint8 @int :println
+  1 @Meters 3 << @int :println
 
   corner 5 7 set_point
-  corner at_x dump
-  sizeof str dump
-  sizeof Meters dump
-  sizeof Point dump
+  corner at_x :println
+  sizeof str :println
+  sizeof Meters :println
+  sizeof Point :println
   0
 end

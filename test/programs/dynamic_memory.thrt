@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 addin "std/mem"
 use std
 
@@ -45,10 +46,10 @@ fn main -> int as
     0 1 addrof allocate_block @Action each_block
     0 2 addrof release_block @Action each_block
     0 2 addrof allocate_block @Action each_block
-    true 0 during dup COUNT < go let bool ok int i in ok i intact & i 1 + end end _ @int dump
+    true 0 during dup COUNT < go let bool ok int i in ok i intact & i 1 + end end _ @int :println
     0 1 addrof release_block @Action each_block
     // Every block is free again and merged: the heap starts over at its first block.
-    200000 mem::allocate let ptr again in again first = @int dump again mem::release end
+    200000 mem::allocate let ptr again in again first = @int :println again mem::release end
   end
   // Growing keeps the bytes.
   0 mem::allocate 0 during dup 2000 < go
@@ -58,14 +59,14 @@ fn main -> int as
     end
   end _
   let ptr bigger in
-    true 0 during dup 2000 < go let bool ok int i in ok bigger i + ,8 i @uint8 = & i 1 + end end _ @int dump
+    true 0 during dup 2000 < go let bool ok int i in ok bigger i + ,8 i @uint8 = & i 1 + end end _ @int :println
     bigger mem::release
   end
   // A large block has a mapping of its own.
   1000000 mem::array[Point] let array Point points in
-    points.len @int dump
+    points.len @int :println
     5 at points 999999 end .Point.y
-    at points 999999 end ,Point.y dump
+    at points 999999 end ,Point.y :println
     points mem::free_array[Point]
   end
   // An arena: many small values, then one large, then it starts over.
@@ -73,9 +74,9 @@ fn main -> int as
     0 during dup 10000 < go
       let int i in i pool mem::arena::new[Point] .Point.x i 1 + end
     end _
-    pool 200000 mem::arena::allocate null != @int dump
+    pool 200000 mem::arena::allocate null != @int :println
     pool mem::arena::clear
-    pool mem::arena::new[Point] ,Point.x dump
+    pool mem::arena::new[Point] ,Point.x :println
     pool mem::arena::release
   end
   0

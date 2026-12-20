@@ -1,9 +1,10 @@
-addin "std"
+addin "std/io"
+use std
 addin "shapes"        // The root file of the library.
 addin "shapes/circle" // Another file of it.
 
 fn main -> int as
-  3 4 shapes::area dump
-  2 circle::around dump
+  3 4 shapes::area :println
+  2 circle::around :println
   0
 end

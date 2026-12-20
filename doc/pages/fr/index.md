@@ -16,4 +16,4 @@ thrust est un langage compilé, typé statiquement et à pile, de la famille de 
 
 La page [Démarrage](getting-started) installe le compilateur et lance un premier programme. Les pages suivantes forment la référence du langage, dans l'ordre de la barre latérale. Chaque exemple de cette documentation est compilé et exécuté par la suite de tests du compilateur, et la sortie affichée en dessous est celle du programme.
 
-> Les exemples affichent leurs résultats avec quelques outils, `puts`, `print` et `print_uint`, du fichier `doc/examples/lib/io.thrt`. Ils ne font pas partie du langage : thrust n'a pas encore de bibliothèque standard.
+> Les exemples affichent leurs résultats avec `:print` et `:println` de la [bibliothèque standard](library), d'`addin "std/io"`.

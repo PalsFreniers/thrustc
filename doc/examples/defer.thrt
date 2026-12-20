@@ -1,14 +1,15 @@
-addin "io"
+addin "std/io"
+use std
 
 fn step int n as
-  defer n 10 * print end
-  n print
+  defer n 10 * :println end
+  n :println
 end
 
 fn search int target -> bool as
-  defer 0 print end
+  defer 0 :println end
   0 during dup 5 < go
-    defer 1 print end
+    defer 1 :println end
     if dup target = go _ true ret end
     1 +
   end _

@@ -8,7 +8,7 @@
 Deux mots du langage les prennent au sommet de la pile :
 
 - `try` donne la valeur, ou rend tout de suite l'échec : la fonction rend un `none`, ou un `err` avec la même erreur, après son code différé, comme `ret`. La fonction ne rend qu'une `std::option::Option` pour une `Option`, et qu'un `std::result::Result` avec le même type d'erreur `E` pour un `Result` ;
-- `unwrap` donne la valeur, ou arrête le programme : il écrit `<fichier>:<ligne>:<colonne>: unwrap on a none` (ou `on an err`) sur la sortie d'erreur et sort avec le code 101.
+- `unwrap` donne la valeur, ou arrête le programme : il écrit `<fichier>:<ligne>:<colonne>: unwrap on a none` (ou `on an err`) sur la sortie d'erreur et sort avec le code 101, après les fonctions de `#pragma atexit` : ce que le programme a écrit vient d'abord.
 
 @example options
 

@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 type int as Celsius
 
@@ -15,7 +16,7 @@ alloc Celsius today end
 fn main -> int as
   21 @Celsius today .
   23 @Celsius today .Celsius
-  today , @int print
-  writes , print
+  today , @int :println
+  writes , :println
   0
 end

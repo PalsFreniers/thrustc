@@ -612,9 +612,17 @@ fn int create_project(String command, Options* options, String[] args)
 	file::save(string::tformat("%s/%s", directory, PROJECT_FILE), (char[])string::tformat("project \"%s\" as version \"0.1.0\" end\n\n%s %s as\n  main \"%s\"\nend\n", name, kind, name, source))!!;
 	String code = library
 		? string::tformat("// The library %s: its names are in its namespace, such as `%s::add`.\nnamespace %s\n  fn add int a int b -> int as a b + end\nend\n", name, name, name)
-		: string::tformat("// The program %s: `thrust run` builds it and runs `main`.\nfn main -> int as\n  0\nend\n", name);
+		: string::tformat("// The program %s: `thrust run` builds it and runs `main`.\naddin \"std/io\"\nuse std\n\nfn main -> int as\n  \"Hello, world!\" :println\n  0\nend\n", name);
 	String file = string::tformat("%s/%s", directory, source);
 	if (!file::exists(file)) file::save(file, (char[])code)!!;
+	if (library)
+	{
+		// A first test, so that `thrust test` works right away.
+		path::mkdir(string::tformat("%s/tests", directory), true)!!;
+		String test = string::tformat("%s/tests/%s.thrt", directory, name);
+		String tests = string::tformat("// The tests of %s: `thrust test` runs them.\naddin \"%s\"\n\ntest \"add\"\n  assert \"2 and 3 make 5\" 2 3 %s::add 5 = end\nend\n", name, name, name);
+		if (!file::exists(test)) file::save(test, (char[])tests)!!;
+	}
 	String ignore = string::tformat("%s/.gitignore", directory);
 	if (!file::exists(ignore)) file::save(ignore, (char[])"build/\n")!!;
 	if (git && @ok(find_in_path("git")))

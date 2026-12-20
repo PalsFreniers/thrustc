@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 const WIDTH 80 end
 const AREA WIDTH 25 * end
@@ -10,7 +11,7 @@ const BLUE  1 offset end
 const COUNT reset end
 
 fn main -> int as
-  AREA print
-  RED print GREEN print BLUE print COUNT print
+  AREA :println
+  RED :println GREEN :println BLUE :println COUNT :println
   0
 end

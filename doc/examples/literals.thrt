@@ -1,15 +1,16 @@
-addin "io"
+addin "std/io"
+use std
 
 fn main -> int as
-  42 print            // decimal
-  0x2A print          // hexadecimal
-  0b101010 print      // binary
-  0o52 print          // octal
-  'A' print           // a character is its code
-  '\n' print
-  2.5 2.0 * @int print
-  "a string\n" puts   // `str`: a length and the bytes
-  "c string"C ,8 print // `ptr uint8` to bytes ending with 0
-  true @int print
+  42 :println            // decimal
+  0x2A :println          // hexadecimal
+  0b101010 :println      // binary
+  0o52 :println          // octal
+  'A' :println           // a character is its code
+  '\n' :println
+  2.5 2.0 * @int :println
+  "a string\n" :print   // `str`: a length and the bytes
+  "c string"C ,8 :println // `ptr uint8` to bytes ending with 0
+  true @int :println
   0
 end

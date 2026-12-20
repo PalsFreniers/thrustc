@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 namespace geo
   struct Point int x int y end
@@ -35,20 +36,20 @@ use geo
 use geo::deep as d
 
 fn main -> int as
-  3 4 geo::norm dump
-  1 norm dump
-  2 d::twice dump
-  geo::deep::far dump
-  near dump
-  more dump
-  Side::RIGHT @int dump
-  geo::Side::LEFT @int dump
-  1 2 geo::cursor .geo::Point.x _ geo::cursor ,Point.x dump
-  4 9 max[int] dump
-  sizeof geo::Pair[int] dump
-  ORIGIN dump
-  6 @uint8 geo::squared[uint8] dump
-  other::eight dump
-  2 twice dump
+  3 4 geo::norm :println
+  1 norm :println
+  2 d::twice :println
+  geo::deep::far :println
+  near :println
+  more :println
+  Side::RIGHT @int :println
+  geo::Side::LEFT @int :println
+  1 2 geo::cursor .geo::Point.x _ geo::cursor ,Point.x :println
+  4 9 max[int] :println
+  sizeof geo::Pair[int] :println
+  ORIGIN :println
+  6 @uint8 geo::squared[uint8] :println
+  other::eight :println
+  2 twice :println
   0
 end

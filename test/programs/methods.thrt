@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 addin "std/mem"
 use std
 
@@ -59,26 +60,26 @@ alloc Node node end
 
 fn main -> int as
   4 p .Point.x 3 p .Point.y
-  p , :norm dump
+  p , :norm :println
   2 p :scale
-  p ,Point.x dump
-  p , Point:norm dump
-  Color::GREEN :code dump
-  21 :twice dump
-  2 box .geo::Box.side box , :area dump
+  p ,Point.x :println
+  p , Point:norm :println
+  Color::GREEN :code :println
+  21 :twice :println
+  2 box .geo::Box.side box , :area :println
   0 during dup 10 < go dup dup * numbers :push 1 + end _
-  numbers.len @int dump
-  7 @uint numbers :get dump
-  5 @uint numbers List[int]:get dump
-  numbers :last dump
+  numbers.len @int :println
+  7 @uint numbers :get :println
+  5 @uint numbers List[int]:get :println
+  numbers :last :println
   1 2 points :push 3 4 points :push
-  points :last :norm dump
-  box , :perimeter dump
-  box , geo::Box:perimeter dump
-  150.0 @Seconds :minutes dump
-  4 :plus_one dump
-  41 node .Node.value node , :get dump
-  p :double p :both dump dump
+  points :last :norm :println
+  box , :perimeter :println
+  box , geo::Box:perimeter :println
+  150.0 @Seconds :minutes :println
+  4 :plus_one :println
+  41 node .Node.value node , :get :println
+  p :double p :both :println :println
   addrof Point:norm _
   0
 end

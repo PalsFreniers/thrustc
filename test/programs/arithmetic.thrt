@@ -1,39 +1,40 @@
-addin "std"
+addin "std/io"
+use std
 
 alloc any buf 16 end
 
 fn main -> int as
-  2 3 + dump
-  10 4 - dump
-  6 7 * dump
-  100 7 / dump
-  100 7 % dump
-  1 4 << dump
-  256 4 >> dump
-  12 10 & dump
-  12 10 | dump
-  12 10 ^ dump
-  0 ~ 1 + dump
-  3 9 [-] dump
-  3 9 [+] dump
-  1 2 < @int dump
-  2 1 < @int dump
-  3 3 = @int dump
-  3 3 != @int dump
-  3 3 >= @int dump
-  3 3 =< @int dump
-  4 3 > @int dump
-  true ! @int dump
-  false ! @int dump
-  true false | @int dump
-  true false & @int dump
-  true true ^ @int dump
-  buf 8 + buf - dump
-  buf 8 + @int buf @int - dump
-  0xff dump
-  0b101 dump
-  0o17 dump
-  0d12 dump
-  'A' dump
+  2 3 + :println
+  10 4 - :println
+  6 7 * :println
+  100 7 / :println
+  100 7 % :println
+  1 4 << :println
+  256 4 >> :println
+  12 10 & :println
+  12 10 | :println
+  12 10 ^ :println
+  0 ~ 1 + :println
+  3 9 [-] :println
+  3 9 [+] :println
+  1 2 < @int :println
+  2 1 < @int :println
+  3 3 = @int :println
+  3 3 != @int :println
+  3 3 >= @int :println
+  3 3 =< @int :println
+  4 3 > @int :println
+  true ! @int :println
+  false ! @int :println
+  true false | @int :println
+  true false & @int :println
+  true true ^ @int :println
+  buf 8 + buf - :println
+  buf 8 + @int buf @int - :println
+  0xff :println
+  0b101 :println
+  0o17 :println
+  0d12 :println
+  'A' :println
   0
 end

@@ -1,9 +1,10 @@
-addin "io"
+addin "std/io"
+use std
 
 fn main -> int as
   // Counts from 0 to 4: the condition runs before every turn.
   0 during dup 5 < go
-    dup print
+    dup :println
     1 +
   end _
   0

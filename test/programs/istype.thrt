@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Point int x int y end
 struct Line Point from Point to end
@@ -11,9 +12,9 @@ static_assert "alloc is ptr" istype buffer ptr end
 
 define show
   peek any v in
-    if istype v int go "int\n" puts
-    elif istype v ptr go "ptr\n" puts
-    elif istype v bool go "bool\n" puts
+    if istype v int go "int\n" :print
+    elif istype v ptr go "ptr\n" :print
+    elif istype v bool go "bool\n" :print
     end
   end
 end
@@ -26,17 +27,17 @@ end
 fn main -> int as
   5 show _ buffer show _ true show _
   3 4 let Point q in
-    q.y dump q.x dump
-    q dump dump
+    q.y :println q.x :println
+    q let Point p in p.y :println p.x :println end
   end
-  1 2 3 4 peek Line l in l.to.y dump l.from.x dump l.to dump dump end
-  dump dump dump dump
-  3 4 length dump
+  1 2 3 4 peek Line l in l.to.y :println l.from.x :println l.to let Point p in p.y :println p.x :println end end
+  :println :println :println :println
+  3 4 length :println
   7 let any n in
     static_assert "n is an int" istype n int end
     static_assert "n is not a pointer" istype n ptr ! end
-    if istype n int go 1 dump end
-    if istype n ptr go n ,int dump end
+    if istype n int go 1 :println end
+    if istype n ptr go n ,int :println end
   end
   0
 end

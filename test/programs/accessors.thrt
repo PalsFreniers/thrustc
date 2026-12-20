@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Vec int x int y end
 struct Body Vec pos Vec vel bool alive end
@@ -15,26 +16,26 @@ alloc IntPtr slot end
 
 fn main -> int as
   7 n .int
-  n ,int dump
+  n ,int :println
 
   42 raw .int
-  raw ,int dump
+  raw ,int :println
 
   1 2 body @ptr(Vec) .Vec
-  body @ptr(Vec) ,Vec dump dump
+  body @ptr(Vec) ,Vec let Vec v in v.y :println v.x :println end
   5 body .Body.pos.x
-  body ,Body.pos.x dump
-  body ,Body.pos dump dump
+  body ,Body.pos.x :println
+  body ,Body.pos let Vec v in v.y :println v.x :println end
   true body .Body.alive
-  body ,Body.alive @int dump
+  body ,Body.alive @int :println
 
   9 second .Node.value
   second first .Node.next
-  first ,Node.next.value dump
+  first ,Node.next.value :println
   8 first .Node.next.value
-  second ,Node.value dump
+  second ,Node.value :println
 
   n slot .IntPtr
-  slot ,IntPtr , dump
+  slot ,IntPtr , :println
   0
 end

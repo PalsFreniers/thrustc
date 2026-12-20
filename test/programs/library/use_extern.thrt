@@ -1,13 +1,14 @@
-addin "std"
+addin "std/io"
+use std
 
 extern add int a int b -> int end
 extern both int a int b -> int int end
 extern is_big int a -> bool end
 
 fn main -> int as
-  20 22 add dump
-  3 4 both dump dump
-  500 is_big @int dump
-  5 is_big @int dump
+  20 22 add :println
+  3 4 both :println :println
+  500 is_big @int :println
+  5 is_big @int :println
   0
 end

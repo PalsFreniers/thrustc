@@ -1,20 +1,21 @@
-addin "std"
+addin "std/io"
+use std
 
 const LATE 200 end
 
-fn first as "first\n" puts end
-fn last as "last\n" puts end
-fn late as "late\n" puts end
-fn again as "again\n" puts thrust::fini end
-fn early as "early\n" puts end
-fn setup as "setup\n" puts end
+fn first as "first\n" :print end
+fn last as "last\n" :print end
+fn late as "late\n" :print end
+fn again as "again\n" :print thrust::fini end
+fn early as "early\n" :print end
+fn setup as "setup\n" :print end
 
 namespace tools
-  private fn close as "close\n" puts end
+  private fn close as "close\n" :print end
   #pragma atexit close 300
 end
 
-fn show[T] as sizeof T dump end
+fn show[T] as sizeof T :println end
 
 #pragma atexit first
 #pragma atexit late LATE
@@ -25,6 +26,6 @@ fn show[T] as sizeof T dump end
 #pragma atinit early 100
 #pragma atinit declared_later
 
-fn declared_later as "declared later\n" puts end
+fn declared_later as "declared later\n" :print end
 
-fn main -> int as "main\n" puts 0 end
+fn main -> int as "main\n" :print 0 end

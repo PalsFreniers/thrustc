@@ -1,6 +1,7 @@
-addin "std"
+addin "std/io"
+use std
 
 #pragma link_arg "build/test/pragma_math.a"
 extern add int a int b -> int end
 
-fn main -> int as 20 22 add dump 0 end
+fn main -> int as 20 22 add :println 0 end

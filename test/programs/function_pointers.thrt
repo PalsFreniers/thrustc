@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 alias fn int -> int end as Unary
 type fn int int -> int end as Binary
@@ -22,28 +23,28 @@ fn choose bool first -> Unary as
 end
 
 fn main -> int as
-  3 addrof double funcall dump
-  addrof square 4 apply dump
-  addrof double addrof square 5 compose dump
-  true choose let Unary f in 6 f funcall dump end
-  false choose let Unary f in 6 f funcall dump end
+  3 addrof double funcall :println
+  addrof square 4 apply :println
+  addrof double addrof square 5 compose :println
+  true choose let Unary f in 6 f funcall :println end
+  false choose let Unary f in 6 f funcall :println end
 
-  7 8 addrof add @Binary funcall dump
+  7 8 addrof add @Binary funcall :println
   addrof noop funcall
-  9 addrof pair funcall dump dump
+  9 addrof pair funcall :println :println
 
   addrof double handler .Handler.run
   4 handler .Handler.tag
-  handler ,Handler.tag handler ,Handler.run funcall dump
+  handler ,Handler.tag handler ,Handler.run funcall :println
 
   addrof square slot .
-  slot , let Unary g in 5 g funcall dump end
+  slot , let Unary g in 5 g funcall :println end
 
-  addrof double addrof double = @int dump
-  addrof double addrof square = @int dump
-  addrof double addrof square != @int dump
-  addrof double @ptr 0 @ptr = @int dump
-  0 @Unary 0 @Unary = @int dump
-  sizeof Unary sizeof ptr = @int dump
+  addrof double addrof double = @int :println
+  addrof double addrof square = @int :println
+  addrof double addrof square != @int :println
+  addrof double @ptr 0 @ptr = @int :println
+  0 @Unary 0 @Unary = @int :println
+  sizeof Unary sizeof ptr = @int :println
   0
 end

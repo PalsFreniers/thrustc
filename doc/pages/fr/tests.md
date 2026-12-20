@@ -32,7 +32,7 @@ Les fichiers de `tests/` atteignent les fichiers de toutes les cibles du projet 
 assert "<message>" <condition> end
 ```
 
-Le bloc calcule un `bool`, comme `static_assert`, mais quand le programme tourne : il laisse un `bool` au-dessus des valeurs dont il part (voir [E0810](errors/compile-time)). Quand il vaut `false`, le test s'arrête avec `<fichier>:<ligne>:<colonne>: assertion failed: <message>` sur la sortie d'erreur et le code 102. `assert` n'est permis que dans un bloc `test`.
+Le bloc calcule un `bool`, comme `static_assert`, mais quand le programme tourne : il laisse un `bool` au-dessus des valeurs dont il part (voir [E0810](errors/compile-time)). Quand il vaut `false`, le test s'arrête avec `<fichier>:<ligne>:<colonne>: assertion failed: <message>` sur la sortie d'erreur et le code 102, après les fonctions de `#pragma atexit` : ce que le test a écrit vient d'abord. `assert` n'est permis que dans un bloc `test`.
 
 ## Lancer les tests
 

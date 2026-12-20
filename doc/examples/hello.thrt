@@ -1,6 +1,7 @@
-addin "io"
+addin "std/io"
+use std
 
 fn main -> int as
-  "Hello, thrust!\n" puts
+  "Hello, thrust!\n" :print
   0
 end

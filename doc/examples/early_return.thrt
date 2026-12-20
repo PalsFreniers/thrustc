@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 fn first_divisor int n -> int as
   2 during dup n < go
@@ -8,7 +9,7 @@ fn first_divisor int n -> int as
 end
 
 fn main -> int as
-  91 first_divisor print
-  13 first_divisor print
+  91 first_divisor :println
+  13 first_divisor :println
   0
 end

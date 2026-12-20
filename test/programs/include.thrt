@@ -1,9 +1,10 @@
-addin "std"
+addin "std/io"
+use std
 addin "extra"
 addin "extra"
 addin "./sub/value"
 
 fn main -> int as
-  EXTRA RELATIVE + extra_double dump
+  EXTRA RELATIVE + extra_double :println
   0
 end

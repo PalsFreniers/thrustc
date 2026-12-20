@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 #pragma deprecated "use `twice`"
 fn double int n -> int as n 2 * end
@@ -7,7 +8,7 @@ fn double int n -> int as n 2 * end
 fn twice int n -> int as n n + end
 
 fn main -> int as
-  4 twice print
-  4 double print
+  4 twice :println
+  4 double :println
   0
 end

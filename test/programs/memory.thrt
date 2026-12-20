@@ -1,19 +1,20 @@
-addin "std"
+addin "std/io"
+use std
 
 alloc any g 16 end
 
 fn main -> int as
   0x1122334455667788 g .64
-  g ,8 dump
-  g ,16 dump
-  g ,32 dump
-  g ,64 @int dump
-  g 1 + ,8 dump
-  255 g 8 + .8 g 8 + ,8 dump
-  65535 g 8 + .16 g 8 + ,16 dump
-  4294967295 g 8 + .32 g 8 + ,32 dump
+  g ,8 :println
+  g ,16 :println
+  g ,32 :println
+  g ,64 @int :println
+  g 1 + ,8 :println
+  255 g 8 + .8 g 8 + ,8 :println
+  65535 g 8 + .16 g 8 + ,16 :println
+  4294967295 g 8 + .32 g 8 + ,32 :println
   alloc any local 8 end
   99 local .64
-  local ,64 @int dump
+  local ,64 @int :println
   0
 end

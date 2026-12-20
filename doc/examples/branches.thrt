@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 fn grade int score -> int as
   if score 90 >= go 1
@@ -9,9 +10,9 @@ fn grade int score -> int as
 end
 
 fn main -> int as
-  95 grade print
-  75 grade print
-  10 grade print
-  if 2 1 > go "bigger\n" puts end
+  95 grade :println
+  75 grade :println
+  10 grade :println
+  if 2 1 > go "bigger\n" :print end
   0
 end

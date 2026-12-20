@@ -1,7 +1,8 @@
-addin "io"
+addin "std/io"
+use std
 
 // Pushes 6 and 7, multiplies them, then prints the result.
 fn main -> int as
-  6 7 * print
+  6 7 * :println
   0
 end

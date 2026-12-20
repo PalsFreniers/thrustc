@@ -1,11 +1,12 @@
-addin "std"
+addin "std/io"
+use std
 addin "numbers"
 
 test "double" assert "2 doubled is 4" 2 numbers::double 4 = end end
 
 test "several asserts"
   assert "zero" 0 numbers::double 0 = end
-  "printed by a test that fails\n" puts
+  "printed by a test that fails\n" :print
   assert "wrong on purpose" 1 numbers::double 3 = end
 end
 

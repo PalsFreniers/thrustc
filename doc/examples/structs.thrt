@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 struct Vec int32 x int32 y end
 struct Item int8 kind int64 id end
@@ -9,10 +10,10 @@ struct Packed int8 kind int64 id end
 fn length2 Vec v -> int32 as v.x v.x * v.y v.y * + end
 
 fn main -> int as
-  3 4 length2 @int print
-  sizeof Item print            // padded: 16
-  offsetof Item id print       // 8
-  sizeof Packed print          // 9
-  alignof Item print
+  3 4 length2 @int :println
+  sizeof Item :println            // padded: 16
+  offsetof Item id :println       // 8
+  sizeof Packed :println          // 9
+  alignof Item :println
   0
 end

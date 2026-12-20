@@ -16,4 +16,4 @@ thrust is a compiled, statically typed, stack-based language in the family of Fo
 
 The [Getting started](getting-started) page installs the compiler and runs a first program. The pages that follow form the reference of the language, in the order of the sidebar. Every example of this documentation is compiled and run by the test suite of the compiler, and the output shown under it is the output of the program.
 
-> The examples print their results with a few helpers, `puts`, `print` and `print_uint`, from the file `doc/examples/lib/io.thrt`. They are not part of the language: thrust has no standard library yet.
+> The examples print their results with `:print` and `:println` of the [standard library](library), from `addin "std/io"`.

@@ -1,10 +1,11 @@
-addin "std"
+addin "std/io"
+use std
 
 extern add int a int b -> int end
 extern is_big int a -> bool end
 
 fn main -> int as
-  20 22 addrof add funcall dump
-  500 addrof is_big funcall @int dump
+  20 22 addrof add funcall :println
+  500 addrof is_big funcall @int :println
   0
 end

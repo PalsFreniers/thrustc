@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Point int x int y end
 
@@ -20,10 +21,10 @@ fn sub3 int a int b int c -> int as a b - c - end
 fn sum Point pt -> int as pt.x pt.y + end
 
 fn main -> int as
-  10 fact dump
-  10 fib dump
-  10 3 2 sub3 dump
-  3 4 sum dump
-  ready , 1 + dump
+  10 fact :println
+  10 fib :println
+  10 3 2 sub3 :println
+  3 4 sum :println
+  ready , 1 + :println
   0
 end

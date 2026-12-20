@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 struct Vec int x int y end
 type int as Cents
@@ -9,9 +10,9 @@ operator strict * Cents price int count -> Cents as price @int count * @Cents en
 
 fn main -> int as
   1 2 let Vec a in 10 20 let Vec b in
-    a b + let Vec c in c.x print c.y print end
-    a a = @int print
+    a b + let Vec c in c.x :println c.y :println end
+    a a = @int :println
   end end
-  250 @Cents 3 * @int print
+  250 @Cents 3 * @int :println
   0
 end

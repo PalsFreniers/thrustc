@@ -349,7 +349,7 @@ fn void directives_see_constants_defined_by_expressions() @test
 
 fn void conditions_can_come_from_other_files() @test
 {
-	Program program = parse_text("addin \"sys\"\n#if BITS 64 =\n.int\n#end");
+	Program program = parse_text("addin \"bare\"\n#if BITS 64 =\n.int\n#end");
 	test::@check(program.ops.len() > 0, "sys defines the word sizes");
 }
 

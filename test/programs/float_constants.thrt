@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 const RATIO 3.0 2.0 / end
 const FLAG RATIO 1.5 = end
 const NARROW 0.5 @float32 end
@@ -13,9 +14,9 @@ const BIG 1 end
 const BIG 0 end
 #end
 fn main -> int as
-  BIG dump
-  TOTAL 1000.0 * @int dump
-  FLAG @int dump
-  1.0 0.0 / +inf = @int dump
+  BIG :println
+  TOTAL 1000.0 * @int :println
+  FLAG @int :println
+  1.0 0.0 / +inf = @int :println
   0
 end

@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 const WIDTH 6 end
 const HEIGHT WIDTH 2 * end
@@ -21,12 +22,12 @@ static_assert "layout" sizeof Body 40 = end
 static_assert "alias" sizeof Entity sizeof Body = end
 
 fn main -> int as
-  WIDTH dump HEIGHT dump AREA dump
-  RED dump GREEN dump BLUE dump COUNT dump
-  sizeof Vec dump sizeof Body dump sizeof Meters dump
-  offsetof Body pos.y dump offsetof Body vel.x dump offsetof Body alive dump
-  offsetof Entity vel.y dump
-  21 twice dump
-  bodies sizeof Body + @int bodies @int - dump
+  WIDTH :println HEIGHT :println AREA :println
+  RED :println GREEN :println BLUE :println COUNT :println
+  sizeof Vec :println sizeof Body :println sizeof Meters :println
+  offsetof Body pos.y :println offsetof Body vel.x :println offsetof Body alive :println
+  offsetof Entity vel.y :println
+  21 twice :println
+  bodies sizeof Body + @int bodies @int - :println
   0
 end

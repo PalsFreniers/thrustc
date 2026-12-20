@@ -1,7 +1,7 @@
 {"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/projects/uses/src/main.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","id":2,"result":{"uri":"$URI/test/projects/shapes/src/shapes.thrt","range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}}}
-{"jsonrpc":"2.0","id":3,"result":{"contents":{"kind":"markdown","value":"```thrust\naddin \"shapes/circle\"\n```\n$ROOT/test/projects/shapes/src/circle.thrt"},"range":{"start":{"line":2,"character":6},"end":{"line":2,"character":21}}}}
+{"jsonrpc":"2.0","id":3,"result":{"contents":{"kind":"markdown","value":"```thrust\naddin \"shapes/circle\"\n```\n$ROOT/test/projects/shapes/src/circle.thrt"},"range":{"start":{"line":3,"character":6},"end":{"line":3,"character":21}}}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/projects/tested/tests/numbers.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/projects/unfetched/src/main.thrt","diagnostics":[]}}
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/test/projects/unfetched/project.phrt","diagnostics":[{"range":{"start":{"line":1,"character":23},"end":{"line":1,"character":53}},"severity":2,"source":"thrust","message":"the git dependency `json` is not cloned yet\nhelp: run `thrust fetch` to clone it, the editor does not use the network"}]}}

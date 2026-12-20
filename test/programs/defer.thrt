@@ -1,16 +1,17 @@
-addin "std"
+addin "std/io"
+use std
 
 fn work int n -> int as
-  defer 100 dump end
-  defer 101 dump end
+  defer 100 :println end
+  defer 101 :println end
   if n 0 = go
-    defer 200 dump end
+    defer 200 :println end
     0 ret
   end
   0 during dup 3 < go
-    defer 300 dump end
+    defer 300 :println end
     let int i in
-      defer i 400 + dump end
+      defer i 400 + :println end
       i 1 +
     end
   end _
@@ -18,13 +19,13 @@ fn work int n -> int as
 end
 
 fn branches bool b as
-  if b go defer 1 dump end 2 dump else defer 3 dump end 4 dump end
-  5 dump
+  if b go defer 1 :println end 2 :println else defer 3 :println end 4 :println end
+  5 :println
 end
 
 fn main -> int as
-  1 work dump
-  0 work dump
+  1 work :println
+  0 work :println
   true branches
   false branches
   0

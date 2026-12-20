@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 fn main -> int as
 // SHOUT is a macro of the project.

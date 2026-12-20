@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 union Word
   uint32 bits
@@ -9,10 +10,10 @@ end
 fn bits_of float32 value -> uint32 as value let Word w in w.bits end end
 
 fn main -> int as
-  1.0 @float32 bits_of @int print     // 0x3f800000
+  1.0 @float32 bits_of @int :println     // 0x3f800000
   0x01020304 @uint32 let Word w in
-    w.bytes.* @int print @int print @int print @int print
+    w.bytes.* @int :println @int :println @int :println @int :println
   end
-  sizeof Word print
+  sizeof Word :println
   0
 end

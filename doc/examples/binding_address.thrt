@@ -1,11 +1,12 @@
-addin "io"
+addin "std/io"
+use std
 
 fn bump ptr int counter as counter , 1 + counter . end
 
 fn main -> int as
   41 let int n in
     addrof n bump
-    n print            // the binding reads its copy in memory
+    n :println            // the binding reads its copy in memory
   end
   0
 end

@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 addin "std/mem"
 use std
 
@@ -33,9 +34,9 @@ alloc List[int] squares end
 fn main -> int as
   1 p .Point.x 2 p .Point.y
   3 p :scale
-  p , :norm print
+  p , :norm :println
   0 during dup 10 < go dup dup * squares :push 1 + end _
-  9 @uint squares :get print
+  9 @uint squares :get :println
   squares.items mem::release
   0
 end

@@ -12,7 +12,7 @@
 | `str` | Ses octets. |
 | `ptr` | En hexadécimal, `0xff` ; `null` donne `(null)`. |
 
-La sortie standard passe par un tampon de 4 Kio, comme en C : sur un terminal elle va au système à chaque ligne, sinon quand le tampon est plein. Elle y va aussi quand le programme se termine, comme une fonction de `#pragma atexit`, et avec `std::io::flush`. La sortie d'erreur n'a pas de tampon.
+La sortie standard passe par un tampon de 4 Kio, comme en C : sur un terminal elle va au système à chaque ligne, sinon quand le tampon est plein. Elle y va aussi quand le programme se termine, comme une fonction de `#pragma atexit` de priorité 0, après les autres ; elle est prête avant les fonctions de `#pragma atinit`, et avec `std::io::flush`. La sortie d'erreur n'a pas de tampon.
 
 Une écriture qui échoue n'arrête pas le programme : ses octets sont perdus, et le writer garde la première erreur pour le prochain flush.
 

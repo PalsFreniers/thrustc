@@ -118,12 +118,15 @@ fn void new_and_init_create_projects_that_build() @test
 	test::eq(read_text(string::tformat("%s/.gitignore", hello)), "build/\n");
 	Run run = thrust({ "run", "-s" }, hello);
 	test::eq(run.code, 0);
-	test::eq(run.out, "");
+	test::eq(run.out, "Hello, world!\n");
 	test::eq(thrust({ "new", "lib", "--no-git", "-s", "geo" }, root).code, 0);
 	String geo = string::tformat("%s/geo", root);
 	test::@check(read_text(string::tformat("%s/project.phrt", geo)).contains("static_library geo as\n  main \"src/geo.thrt\""), "library");
 	test::eq(thrust({ "build", "-s" }, geo).code, 0);
 	test::@check(file::is_file(string::tformat("%s/build/debug/geo.a", geo)), "geo.a");
+	Run tested = thrust({ "test", "-s" }, geo);
+	test::eq(tested.code, 0);
+	test::@check(tested.out.contains("1 passed, 0 failed"), "%s", tested.out);
 	// `init` names the project after its directory; inside the repository of the compiler, git is not started.
 	String app = string::tformat("%s/my_app", root);
 	path::mkdir(app)!!;
@@ -179,7 +182,7 @@ fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
 	commit_all(math, "four");
 	String app = string::tformat("%s/app", root);
 	path::mkdir(string::tformat("%s/src", app), true)!!;
-	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"math\"\nfn main -> int as math::three dump 0 end\n")!!;
+	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std/io\" use std addin \"math\"\nfn main -> int as math::three :println 0 end\n")!!;
 	String url = string::tformat("file://%s", math);
 	String project = string::tformat("%s/project.phrt", app);
 	String header = string::tformat("project \"app\" as addin \"%s/test/programs/lib\" end\nexecutable app as main \"src/main.thrt\" end\n", (String)path::tcwd()!!);
@@ -242,7 +245,7 @@ fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
 	Run twice = thrust({ "build", "-s" }, app);
 	test::@check(twice.err.contains("the git dependency `math` comes from two sources"), "%s", twice.err);
 	file::save(project, (char[])string::tformat("%sdependency shapes as path \"../shapes\" end\n", header))!!;
-	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"shapes\"\nfn main -> int as shapes::three dump 0 end\n")!!;
+	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std/io\" use std addin \"shapes\"\nfn main -> int as shapes::three :println 0 end\n")!!;
 	test::eq(thrust({ "run", "-s" }, app).out, "3\n");
 	test::@check(file::is_dir(string::tformat("%s/build/deps/math", app)), "cloned in the project");
 }
@@ -259,7 +262,7 @@ fn void projects_run_their_tests() @test
 		"test tests/numbers.thrt: double ... ok\n"
 		"test tests/numbers.thrt: several asserts ... FAILED\n"
 		"printed by a test that fails\n"
-		"$ROOT/tests/numbers.thrt:9:3: assertion failed: wrong on purpose\n"
+		"$ROOT/tests/numbers.thrt:10:3: assertion failed: wrong on purpose\n"
 		"test tests/numbers.thrt: exit code ... FAILED\n"
 		"exit code 7\n"
 		"2 passed, 2 failed\n");
@@ -295,7 +298,7 @@ fn void git_dependencies_over_the_network() @test
 	{
 		String app = string::tformat("%s/app%d", root, i);
 		path::mkdir(string::tformat("%s/src", app), true)!!;
-		file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std\" addin \"librepo\"\nfn main -> int as librepo::answer dump 21 librepo::twice dump 0 end\n")!!;
+		file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std/io\" use std addin \"librepo\"\nfn main -> int as librepo::answer :println 21 librepo::twice :println 0 end\n")!!;
 		String header = string::tformat("project \"app\" as addin \"%s/test/programs/lib\" end\nexecutable app as main \"src/main.thrt\" end\n", (String)path::tcwd()!!);
 		// The first commit, its tag, its branch, then the default branch.
 		foreach (revision : (String[4]){ " commit \"4d362047\"", " tag \"v1\"", " branch \"matser\"", "" })

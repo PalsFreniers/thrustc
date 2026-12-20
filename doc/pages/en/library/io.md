@@ -12,7 +12,7 @@
 | `str` | Its bytes. |
 | `ptr` | In hexadecimal, `0xff`; `null` is `(null)`. |
 
-The standard output goes through a buffer of 4 KiB, as in C: on a terminal it goes to the system at each line, else when the buffer is full. It also goes when the program ends, as a function of `#pragma atexit`, and with `std::io::flush`. The standard error has no buffer.
+The standard output goes through a buffer of 4 KiB, as in C: on a terminal it goes to the system at each line, else when the buffer is full. It also goes when the program ends, as a function of `#pragma atexit` of priority 0, after the other ones, and it is ready before the functions of `#pragma atinit`, and with `std::io::flush`. The standard error has no buffer.
 
 A write that fails does not stop the program: its bytes are lost, and the writer keeps the first error for the next flush.
 

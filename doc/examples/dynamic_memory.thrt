@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 addin "std/mem"
 use std
 
@@ -9,7 +10,7 @@ fn main -> int as
   mem::new[Point] let ptr Point p in
     defer p mem::free[Point] end
     3 p .Point.x 4 p .Point.y
-    p.x p.y + print
+    p.x p.y + :println
   end
   // Elements on the heap.
   5 mem::array[int] let array int squares in
@@ -17,13 +18,13 @@ fn main -> int as
     0 during dup 5 < go
       let int i in i i * at squares i end . i 1 + end
     end _
-    at squares 4 end , print
+    at squares 4 end , :println
   end
   // An arena frees all of its values at once.
   mem::arena::create let ptr mem::Arena pool in
     defer pool mem::arena::release end
     pool 1000 mem::arena::array[Point] let array Point points in
-      points.len @int print
+      points.len @int :println
     end
   end
   0

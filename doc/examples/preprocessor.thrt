@@ -1,7 +1,8 @@
-addin "io"
+addin "std/io"
+use std
 
 #ifdef VERBOSE
-define log puts end
+define log :print end
 #else
 define log _ _ end
 #end
@@ -9,12 +10,12 @@ define log _ _ end
 fn main -> int as
   "hidden unless -DVERBOSE\n" log
   #if BITS 64 =
-  "64 bits\n" puts
+  "64 bits\n" :print
   #else
-  "32 bits\n" puts
+  "32 bits\n" :print
   #end
   #if OS "linux" =
-  "on Linux\n" puts
+  "on Linux\n" :print
   #end
   0
 end

@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Pair[A,B] A first B second end
 union Bits[T] T value uint8 low end
@@ -20,19 +21,19 @@ alloc Node[int] a end
 alloc Node[int] b end
 
 fn main -> int as
-  1 2.5 let Pair[int,float64] p in p.first dump p.second @int dump end
-  3 4 swap[int,int] let Pair[int,int] q in q.first dump q.second dump end
-  sizeof Pair[int,uint8] dump
-  sizeof Bits[int] dump
-  sizeof Box[int] dump
-  sizeof Node[int] dump
-  sizeof Tight[int] dump
-  sizeof Tight[int16] dump
-  sizeof Packed[int] dump
-  sizeof Packed[int8] dump
+  1 2.5 let Pair[int,float64] p in p.first :println p.second @int :println end
+  3 4 swap[int,int] let Pair[int,int] q in q.first :println q.second :println end
+  sizeof Pair[int,uint8] :println
+  sizeof Bits[int] :println
+  sizeof Box[int] :println
+  sizeof Node[int] :println
+  sizeof Tight[int] :println
+  sizeof Tight[int16] :println
+  sizeof Packed[int] :println
+  sizeof Packed[int8] :println
   10 a .Node[int].value  b a .Node[int].next
   20 b .Node[int].value  null b .Node[int].next
-  a length[int] dump
+  a length[int] :println
   0 @ptr(Pair[int,int]) _
   0
 end

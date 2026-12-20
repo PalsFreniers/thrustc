@@ -118,10 +118,12 @@ namespace io
     2 stderr :init
     DIRECT stderr .Writer.mode
   end
-  #pragma atinit setup
+  // The lowest priority: before the functions of the program, which may already write.
+  #pragma atinit setup 0
 
   private fn finish as stdout :flush :is_ok _ end
-  #pragma atexit finish
+  // The lowest priority: after the functions of the program, which may still write.
+  #pragma atexit finish 0
 
   // Gives the buffer of the standard output to the system: the first error since the last flush.
   fn flush -> result::Result[bool,std::sys::Error] as stdout :flush end

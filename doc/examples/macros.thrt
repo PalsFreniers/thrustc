@@ -1,10 +1,11 @@
-addin "io"
+addin "std/io"
+use std
 
 define square dup * end
 define twice let int x in x x end end
 
 fn main -> int as
-  7 square print
-  5 twice + print
+  7 square :println
+  5 twice + :println
   0
 end

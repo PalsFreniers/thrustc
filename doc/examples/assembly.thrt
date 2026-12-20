@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 // A function written in assembly, called through `extern`.
 asm
@@ -19,8 +20,8 @@ fn divide int a int b -> int int as
 end
 
 fn main -> int as
-  38 add4 print
-  17 5 divide print print
-  answer @int print
+  38 add4 :println
+  17 5 divide :println :println
+  answer @int :println
   0
 end

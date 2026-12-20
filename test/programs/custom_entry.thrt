@@ -1,3 +1,4 @@
-addin "std"
+addin "std/io"
+use std
 
-fn run -> int as 7 dump 0 end
+fn run -> int as 7 :println 0 end

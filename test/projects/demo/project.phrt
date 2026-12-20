@@ -12,7 +12,7 @@ end
 
 executable other as
   main "src/other.thrt"
-  define SHOUT 99 dump end
+  define SHOUT 99 :println end
   output "loud"
 end
 

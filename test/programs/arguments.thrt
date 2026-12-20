@@ -1,9 +1,10 @@
-addin "std"
+addin "std/io"
+use std
 
 // The number of arguments, the name of the program included, then the first letter of the first one.
 fn main -> int as
-  #v.len @int dump
-  #v let array str args in at args 1 end , end let str first in first.data ,8 @int dump end
-  #e.len 0 > if go 1 dump end
+  #v.len @int :println
+  #v let array str args in at args 1 end , end let str first in first.data ,8 @int :println end
+  #e.len 0 > if go 1 :println end
   0
 end

@@ -1,0 +1,9 @@
+// The number of `write` for the libraries that the tests build for every target, even without a system,
+// where the standard library cannot go.
+#if ARCH "x64" =
+const SYS_WRITE 1 end
+#elif ARCH "x86" =
+const SYS_WRITE 4 end
+#else
+const SYS_WRITE 64 end
+#end

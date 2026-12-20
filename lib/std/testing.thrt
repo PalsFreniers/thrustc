@@ -6,9 +6,12 @@ namespace std
 namespace testing
   private fn error str text as text.data text.len 2 sys::linux::write _ end
 
-  // Writes `<place>: assertion failed: <message>` on the standard error and stops the program with the code 102.
+  // Runs the functions of `#pragma atexit`, writes `<place>: assertion failed: <message>` on the standard error and
+  // stops the program with the code 102.
   #pragma noreturn
   fn fail str place str message as
+    // The functions of `#pragma atexit` first: what the test wrote comes before.
+    thrust::fini
     place error ": assertion failed: " error message error "\n" error
     102 sys::linux::exit
   end

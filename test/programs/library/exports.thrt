@@ -1,4 +1,4 @@
-addin "sys"
+addin "bare"
 
 #pragma export "thrust_add"
 fn add int a int b -> int as a b + end

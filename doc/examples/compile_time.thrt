@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 struct Header int16 kind int32 size end
 
@@ -9,9 +10,9 @@ static_assert "the header is 8 bytes" HEADER_BYTES 8 = end
 static_assert "a float constant" 1.5 2 * 3.0 = end
 
 fn main -> int as
-  LIMIT print
+  LIMIT :println
   1 let any n in
-    if istype n int go "an int\n" puts end
+    if istype n int go "an int\n" :print end
   end
   0
 end

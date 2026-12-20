@@ -17,23 +17,23 @@ Le compilateur est `build/thrust`. `c3c test` lance sa suite de tests, qui compr
 
 ## Un premier programme
 
-Enregistrez ce programme sous le nom `hello.thrt`, à côté d'une copie de `doc/examples/lib/io.thrt` :
+Enregistrez ce programme sous le nom `hello.thrt` :
 
 @example hello
 
 Compilez-le et lancez-le :
 
 ```text
-thrust -I . run hello.thrt
+thrust run hello.thrt
 ```
 
-`run` compile le fichier et lance le programme une fois construit (`compile` le compile seulement), et `-I .` permet à `addin "io"` de trouver `io.thrt` dans le dossier courant. L'exécutable est écrit à côté de la source, sous le nom `hello`, avec le LLVM IR dans `hello.ll`.
+`run` compile le fichier et lance le programme une fois construit (`compile` le compile seulement). L'exécutable est écrit à côté de la source, sous le nom `hello`, avec le LLVM IR dans `hello.ll`.
 
 ## Organisation d'un programme
 
-- `addin "io"` inclut le fichier `io.thrt`.
+- `addin "std/io"` inclut l'entrée et la sortie de la [bibliothèque standard](library), et `use std` permet d'écrire `io::…` pour `std::io::…`.
 - `fn main -> int as … end` est le point d'entrée. Il ne prend rien et laisse un `int` sur la pile, le code de sortie du programme.
-- `"Hello, thrust!\n"` empile une chaîne, et `puts` (une macro de `io.thrt`) l'écrit.
+- `"Hello, thrust!\n"` empile une chaîne, et sa méthode `:print` l'écrit sur la sortie standard.
 - `0` est le code de sortie.
 
 La [page suivante](cli) liste les options du compilateur.

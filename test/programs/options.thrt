@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 addin "std/option"
 use std
 
@@ -14,7 +15,7 @@ end
 
 // `try` returns the `none`, after the deferred code.
 fn quarter int n -> option::Option[int] as
-  defer 100 dump end
+  defer 100 :println end
   n half try half try option::some[int]
 end
 
@@ -60,9 +61,9 @@ fn checked int n -> result::Result[uint8,Pt] as n check try @uint8 result::ok[ui
 
 // The deferred code of every open block runs, the innermost first, as for `ret`.
 fn nested int n -> option::Option[int] as
-  defer 1 dump end
+  defer 1 :println end
   if n 0 >= go
-    defer 2 dump end
+    defer 2 :println end
     n half try option::some[int]
   else
     n option::some[int]
@@ -101,41 +102,41 @@ alloc option::Option[int] slot end
 alloc int numbers 3 end
 
 fn main -> int as
-  12 quarter unwrap dump
-  6 quarter :is_none @int dump
-  4 sum unwrap dump
-  -7 sum :error dump
-  -7 sum :is_err @int dump
-  5 parse unwrap dump dump
-  0 0 5 parse :ok :or dump _
-  9 option::none[int] :or dump
-  9 4 option::some[int] :or dump
-  4 small unwrap dump
-  3 small :is_some @int dump
-  option::none[Pt] :is_none @int dump
-  3 picked :is_some @int dump
-  -1 picked :is_none @int dump
-  3 picked unwrap let Num u in u.i dump end
-  5 shaped unwrap let Shape s in s.size.x dump s.size.y dump end
-  0 shaped :is_none @int dump
-  1 realer unwrap let Bits b in b.raw 32 >> 0x3FF80000 @uint64 = @int dump end
-  0 realer :is_none @int dump
-  1 wherever unwrap null = @int dump
-  0 wherever :is_none @int dump
-  4 checked unwrap @int dump
-  0 checked :error dump dump
-  4 nested unwrap dump
-  3 nested :is_none @int dump
-  8 halves unwrap dump
-  7 halves :is_none @int dump
-  numbers first unwrap _ @int dump
-  numbers.view [ 0 : 0 ] first :is_none @int dump
-  4 deeper unwrap dump
-  3 deeper :is_none @int dump
-  0 deeper :is_none @int dump
-  slot , :is_none @int dump
-  21 1 found unwrap funcall dump
-  0 found :is_none @int dump
-  5 addrof twice @Op 0 found :or funcall dump
+  12 quarter unwrap :println
+  6 quarter :is_none @int :println
+  4 sum unwrap :println
+  -7 sum :error :println
+  -7 sum :is_err @int :println
+  5 parse unwrap let Pt p in p.y :println p.x :println end
+  0 0 5 parse :ok :or let Pt p in p.y :println end
+  9 option::none[int] :or :println
+  9 4 option::some[int] :or :println
+  4 small unwrap :println
+  3 small :is_some @int :println
+  option::none[Pt] :is_none @int :println
+  3 picked :is_some @int :println
+  -1 picked :is_none @int :println
+  3 picked unwrap let Num u in u.i :println end
+  5 shaped unwrap let Shape s in s.size.x :println s.size.y :println end
+  0 shaped :is_none @int :println
+  1 realer unwrap let Bits b in b.raw 32 >> 0x3FF80000 @uint64 = @int :println end
+  0 realer :is_none @int :println
+  1 wherever unwrap null = @int :println
+  0 wherever :is_none @int :println
+  4 checked unwrap @int :println
+  0 checked :error let Pt p in p.y :println p.x :println end
+  4 nested unwrap :println
+  3 nested :is_none @int :println
+  8 halves unwrap :println
+  7 halves :is_none @int :println
+  numbers first unwrap _ @int :println
+  numbers.view [ 0 : 0 ] first :is_none @int :println
+  4 deeper unwrap :println
+  3 deeper :is_none @int :println
+  0 deeper :is_none @int :println
+  slot , :is_none @int :println
+  21 1 found unwrap funcall :println
+  0 found :is_none @int :println
+  5 addrof twice @Op 0 found :or funcall :println
   0
 end

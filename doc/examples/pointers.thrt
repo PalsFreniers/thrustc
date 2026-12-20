@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 alloc int counter end
 alloc int values 4 end
@@ -6,11 +7,11 @@ alloc int values 4 end
 fn main -> int as
   5 counter .                // `.` writes through a `ptr int`
   counter , 1 + counter .
-  counter , print
+  counter , :println
   10 values.data .
   20 values.data 1 + .       // `+` moves by elements
-  values.data 1 + , print
-  values.data 2 + values.data - print
-  counter @ptr ,64 @int print  // untyped access, in bits
+  values.data 1 + , :println
+  values.data 2 + values.data - :println
+  counter @ptr ,64 @int :println  // untyped access, in bits
   0
 end

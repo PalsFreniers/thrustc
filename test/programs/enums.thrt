@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 enum uint8 Color
   RED
@@ -61,50 +62,50 @@ fn has Mode value Mode flag -> bool as value flag & flag = end
 fn add Mode value Mode flag -> Mode as value flag + end
 
 fn main -> int as
-  Color::RED describe dump
-  Color::GREEN describe dump
-  Color::BLUE describe dump
-  Color::LIME describe dump
-  Color::TEAL describe dump
+  Color::RED describe :println
+  Color::GREEN describe :println
+  Color::BLUE describe :println
+  Color::LIME describe :println
+  Color::TEAL describe :println
 
-  Wrap::FIRST @int dump
-  Wrap::SECOND @int dump
-  Wrap::THIRD @int dump
-  Wrap::FOURTH @int dump
-  Wrap::FIFTH @int dump
-  Wrap::SIXTH @int dump
-  Wrap::SEVENTH @int dump
+  Wrap::FIRST @int :println
+  Wrap::SECOND @int :println
+  Wrap::THIRD @int :println
+  Wrap::FOURTH @int :println
+  Wrap::FIFTH @int :println
+  Wrap::SIXTH @int :println
+  Wrap::SEVENTH @int :println
 
-  Signed::LOW @int dumps
-  Signed::HIGH @int dumps
-  Signed::NEXT @int dumps
+  Signed::LOW @int :println
+  Signed::HIGH @int :println
+  Signed::NEXT @int :println
 
-  Size::SMALL @int dump
-  Size::LARGE @int dump
+  Size::SMALL @int :println
+  Size::LARGE @int :println
 
-  Mode::READ @int dump
-  Mode::WRITE @int dump
-  Mode::EXEC @int dump
-  Mode::HIDDEN @int dump
-  Mode::APPEND @int dump
-  Mode::SYNC @int dump
-  ALL @int dump
+  Mode::READ @int :println
+  Mode::WRITE @int :println
+  Mode::EXEC @int :println
+  Mode::HIDDEN @int :println
+  Mode::APPEND @int :println
+  Mode::SYNC @int :println
+  ALL @int :println
 
   Mode::READ Mode::EXEC add let Mode both in
-    both Mode::READ has @int dump
-    both Mode::WRITE has @int dump
-    both Mode::EXEC - Mode::EXEC has @int dump
-    both ~ @int dump
-    both Mode::WRITE | @int dump
-    both Mode::READ ^ @int dump
+    both Mode::READ has @int :println
+    both Mode::WRITE has @int :println
+    both Mode::EXEC - Mode::EXEC has @int :println
+    both ~ @int :println
+    both Mode::WRITE | @int :println
+    both Mode::READ ^ @int :println
   end
 
-  Color::RED Color::GREEN = @int dump
-  Color::RED Color::RED = @int dump
-  Color::GREEN Color::BLUE < @int dump
-  Color::GREEN Paint::GREEN = @int dump
-  Shade::RED @int dump
-  SPAN dump
-  FOUND dump
+  Color::RED Color::GREEN = @int :println
+  Color::RED Color::RED = @int :println
+  Color::GREEN Color::BLUE < @int :println
+  Color::GREEN Paint::GREEN = @int :println
+  Shade::RED @int :println
+  SPAN :println
+  FOUND :println
   0
 end

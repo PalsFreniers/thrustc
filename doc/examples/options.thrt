@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 addin "std/option"
 use std
 
@@ -17,9 +18,9 @@ fn checked int n -> result::Result[int,int] as
 end
 
 fn main -> int as
-  '4' '2' number unwrap print
-  '4' 'x' number :is_none @int print
-  -1 '7' 'x' number :or print
-  250 checked :error print
+  '4' '2' number unwrap :println
+  '4' 'x' number :is_none @int :println
+  -1 '7' 'x' number :or :println
+  250 checked :error :println
   0
 end

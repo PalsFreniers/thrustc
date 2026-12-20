@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Point int x int y end
 
@@ -44,19 +45,19 @@ fn main -> int as
     a at numbers 0 end . b at numbers 1 end . c at numbers 2 end . d at numbers 3 end .
   end
   numbers sort[int]
-  numbers.range [ : : -1 ] dump dump dump dump
+  numbers.range [ : : -1 ] :println :println :println :println
   200 10 70 let int a int b int c in
     a @uint8 at bytes 0 end . b @uint8 at bytes 1 end . c @uint8 at bytes 2 end .
   end
   bytes sort[uint8]
-  bytes.range [ : : -1 ] @int dump @int dump @int dump
-  5 factorial[int] dump
-  6 @uint factorial[uint] @int dump
-  2 8 addrof bigger[int] funcall dump
-  size[Point] dump
-  size[ptr(Point)] dump
-  4 true first[int,bool] dump
-  3 describe[int] dump
-  3 @uint8 describe[uint8] dump
+  bytes.range [ : : -1 ] @int :println @int :println @int :println
+  5 factorial[int] :println
+  6 @uint factorial[uint] @int :println
+  2 8 addrof bigger[int] funcall :println
+  size[Point] :println
+  size[ptr(Point)] :println
+  4 true first[int,bool] :println
+  3 describe[int] :println
+  3 @uint8 describe[uint8] :println
   0
 end

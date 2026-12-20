@@ -48,7 +48,6 @@ fn void doc_examples_behave_as_shown() @test
 		}
 		String output = string::tformat("%s/doc_%s", build_dir(), name);
 		Options options = test_options(output);
-		options.include_paths.push(string::tformat("%s/examples/lib", DOC));
 		compile(&options, source, {});
 		test::eq(execute({ output }).out, read_text(string::tformat("%s/examples/%s.out", DOC, name)));
 	}

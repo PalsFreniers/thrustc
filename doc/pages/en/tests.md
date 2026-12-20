@@ -32,7 +32,7 @@ The files of `tests/` reach the files of every target of the project: `addin` lo
 assert "<message>" <condition> end
 ```
 
-The block computes a `bool`, like `static_assert`, but when the program runs: it leaves one `bool` above the values it starts from (see [E0810](errors/compile-time)). When it is `false`, the test stops with `<file>:<line>:<column>: assertion failed: <message>` on the standard error and the code 102. `assert` is only allowed in a `test` block.
+The block computes a `bool`, like `static_assert`, but when the program runs: it leaves one `bool` above the values it starts from (see [E0810](errors/compile-time)). When it is `false`, the test stops with `<file>:<line>:<column>: assertion failed: <message>` on the standard error and the code 102, after the functions of `#pragma atexit`, so what the test wrote comes first. `assert` is only allowed in a `test` block.
 
 ## Running the tests
 

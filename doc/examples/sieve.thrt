@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 const LIMIT 30 end
 
@@ -8,7 +9,7 @@ fn main -> int as
   2 during dup LIMIT < go
     let int n in
       if at composite n end , ! go
-        n print
+        n :println
         n n * during dup LIMIT < go
           let int m in true at composite m end . m n + end
         end _

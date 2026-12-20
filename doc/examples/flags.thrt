@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 enum flag uint8 Mode READ WRITE EXEC end
 
@@ -7,11 +8,11 @@ const ALL Mode::READ Mode::WRITE + Mode::EXEC + end
 fn allows Mode mode Mode flag -> bool as mode flag & flag = end
 
 fn main -> int as
-  ALL @int print
+  ALL @int :println
   ALL Mode::WRITE - let Mode m in
-    m @int print
-    m Mode::WRITE allows @int print
-    m Mode::EXEC allows @int print
+    m @int :println
+    m Mode::WRITE allows @int :println
+    m Mode::EXEC allows @int :println
   end
   0
 end

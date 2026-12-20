@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Vec int32 x int32 y end
 
@@ -28,28 +29,28 @@ fn make_size int32 x int32 y -> Shape as x y end
 fn area Shape shape -> int as shape.size.x shape.size.y * @int end
 
 fn main -> int as
-  1.0 @float32 bits_of @int dump
-  0x40490fdb @uint32 let Word w in w.real 1000.0 @float32 * @int dump end
+  1.0 @float32 bits_of @int :println
+  0x40490fdb @uint32 let Word w in w.real 1000.0 @float32 * @int :println end
 
   0x01020304 @uint32 word .
-  word.bytes.* @int dump @int dump @int dump @int dump
-  word.bits @int dump
+  word.bytes.* @int :println @int :println @int :println @int :println
+  word.bits @int :println
   2.5 @float32 word .
-  word.real 2 * @int dump
+  word.real 2 * @int :println
 
-  6 @int32 7 @int32 make_size area dump
-  42 @int64 let Shape s in s.radius @int dump end
+  6 @int32 7 @int32 make_size area :println
+  42 @int64 let Shape s in s.radius @int :println end
 
   1 @int8 addrof tagged.kind .
-  3 @uint32 tagged let ptr Tagged t in addrof t.value.bits . t.value.bits @int dump end
-  tagged.kind @int dump
+  3 @uint32 tagged let ptr Tagged t in addrof t.value.bits . t.value.bits @int :println end
+  tagged.kind @int :println
 
-  sizeof Word dump
-  sizeof Shape dump
-  sizeof Tagged dump
-  offsetof Tagged value dump
-  offsetof Shape size.y dump
-  sizeof Packed dump
-  alignof Packed dump
+  sizeof Word :println
+  sizeof Shape :println
+  sizeof Tagged :println
+  offsetof Tagged value :println
+  offsetof Shape size.y :println
+  sizeof Packed :println
+  alignof Packed :println
   0
 end

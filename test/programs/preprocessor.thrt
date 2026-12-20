@@ -1,31 +1,32 @@
-addin "std"
+addin "std/io"
+use std
 
 #ifdef WITH_GREETING
-define greeting "hello\n" puts end
+define greeting "hello\n" :print end
 #else
-define greeting "none\n" puts end
+define greeting "none\n" :print end
 #end
 
 fn main -> int as
-  BITS dump
+  BITS :println
   #if OS "linux" =
-  "linux\n" puts
+  "linux\n" :print
   #end
   #if ARCH "x64" =
-  1 dump
+  1 :println
   #elif ARCH "x86" =
-  2 dump
+  2 :println
   #elif ARCH "aarch64" =
-  3 dump
+  3 :println
   #elif ARCH "riscv64" =
-  4 dump
+  4 :println
   #elif ARCH "riscv32" =
-  5 dump
+  5 :println
   #else
-  0 dump
+  0 :println
   #end
   #if LIBC LIBRARY | CROSS |
-  100 dump
+  100 :println
   #end
   greeting
   0

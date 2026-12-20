@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 fn classify int n -> int as
   if n 10 < go 1
@@ -14,20 +15,20 @@ fn early int n -> int as
 end
 
 fn main -> int as
-  5 classify dump
-  15 classify dump
-  25 classify dump
-  99 classify dump
-  0 early dump
-  7 early dump
-  if true go 1 dump end
-  if false go 2 dump end
-  if false go 3 dump else 4 dump end
-  0 during dup 4 < go dup dump 1 + end _
+  5 classify :println
+  15 classify :println
+  25 classify :println
+  99 classify :println
+  0 early :println
+  7 early :println
+  if true go 1 :println end
+  if false go 2 :println end
+  if false go 3 :println else 4 :println end
+  0 during dup 4 < go dup :println 1 + end _
   0 during dup 2 < go
     let int i in
       0 during dup 2 < go
-        let int j in i 10 * j + dump j end
+        let int j in i 10 * j + :println j end
         1 +
       end _
       i

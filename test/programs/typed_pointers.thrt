@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 
 struct Vec int x int y end
 struct Node ptr Node next int value end
@@ -25,23 +26,23 @@ fn set_y ptr Vec p int value as
 end
 
 fn main -> int as
-  5 bump dump
+  5 bump :println
   7 count .
-  count , dump
+  count , :println
   3 4 origin .
-  origin , sum_vec dump
-  origin x_of dump
+  origin , sum_vec :println
+  origin x_of :println
   origin 9 set_y
-  origin let ptr Vec o in o.y dump end
+  origin let ptr Vec o in o.y :println end
 
   10 numbers.data .
   20 numbers.data 1 + .
   30 numbers.data 2 + .
-  numbers.data 2 + , dump
-  numbers.data 2 + numbers.data - dump
+  numbers.data 2 + , :println
+  numbers.data 2 + numbers.data - :println
 
   55 second let ptr Node s in addrof s.value . end
   second first let ptr Node f in addrof f.next . end
-  first let ptr Node f in f.next.value dump end
+  first let ptr Node f in f.next.value :println end
   0
 end

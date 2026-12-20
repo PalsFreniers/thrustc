@@ -1,25 +1,26 @@
-addin "std"
+addin "std/io"
+use std
 
 fn main -> int as
   1 5 6 9
   let int a int b int c in
-    a dump b dump c dump
+    a :println b :println c :println
     a b a
   end
-  dump dump dump dump
-  7 8 9 peek any a any b any c in a dump b dump c dump end
-  dump dump dump
+  :println :println :println :println
+  7 8 9 peek any a any b any c in a :println b :println c :println end
+  :println :println :println
   1 2 let int x in
-    x dump
-    3 let int x in x dump end
-    x dump
-    let int y in y dump end
+    x :println
+    3 let int x in x :println end
+    x :println
+    let int y in y :println end
   end
   0 during dup 3 < go
-    dup let int i in i i * dump end
+    dup let int i in i i * :println end
     1 +
   end _
-  true peek bool flag in flag ! @int dump end _
-  7 @ptr let ptr p in p @int dump end
+  true peek bool flag in flag ! @int :println end _
+  7 @ptr let ptr p in p @int :println end
   0
 end

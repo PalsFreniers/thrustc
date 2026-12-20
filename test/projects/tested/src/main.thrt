@@ -1,4 +1,5 @@
-addin "std"
+addin "std/io"
+use std
 addin "./numbers"
 
-fn main -> int as 3 numbers::double dump 0 end
+fn main -> int as 3 numbers::double :println 0 end

@@ -1,9 +1,10 @@
-addin "io"
+addin "std/io"
+use std
 
-fn shout str text as text puts "!\n" puts end
+fn shout str text as text :print "!\n" :print end
 
 fn main -> int as
   "hello" shout
-  "hello" let str s in s.len @int print s.data ,8 print end
+  "hello" let str s in s.len @int :println s.data ,8 :println end
   0
 end

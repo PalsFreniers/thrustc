@@ -89,9 +89,9 @@ fn void lsp_completes_the_paths_of_addin() @test
 	// The files of the library of `shapes`, after `shapes/`.
 	String inside = answers[2];
 	test::@check(inside.contains(`"label":"circle"`) && inside.contains(`"label":"shapes"`) && !inside.contains(`"label":"math"`), "%s", inside);
-	test::@check(inside.contains(`"range":{"start":{"line":1,"character":14},"end":{"line":1,"character":14}}`), "%s", inside);
+	test::@check(inside.contains(`"range":{"start":{"line":2,"character":14},"end":{"line":2,"character":14}}`), "%s", inside);
 	// The dependencies of the project and the files of its directories, before a `/`.
 	String top = answers[3];
 	test::@check(top.contains(`"label":"shapes","kind":9`) && top.contains(`"label":"std"`) && top.contains(`"label":"main"`) && !top.contains(`"label":"math","kind":9`), "%s", top);
-	test::@check(top.contains(`"range":{"start":{"line":2,"character":7},"end":{"line":2,"character":9}}`), "%s", top);
+	test::@check(top.contains(`"range":{"start":{"line":3,"character":7},"end":{"line":3,"character":9}}`), "%s", top);
 }

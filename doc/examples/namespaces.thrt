@@ -1,4 +1,5 @@
-addin "io"
+addin "std/io"
+use std
 
 namespace geo
   struct Point int x int y end
@@ -19,8 +20,8 @@ fn norm int n -> int as if n 0 < go 0 n - else n end end
 use geo::grid as g
 
 fn main -> int as
-  3 4 geo::norm print
-  -7 norm print
-  2 5 g::cells print
+  3 4 geo::norm :println
+  -7 norm :println
+  2 5 g::cells :println
   0
 end
