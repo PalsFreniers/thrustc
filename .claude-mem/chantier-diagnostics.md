@@ -254,3 +254,18 @@ Puis : --lsp.
   SipHash avec graine, graine = getrandom au premier hachage, sinon horloge + adresse de pile ; :hash avec un Hasher
   (`fn K:hash ptr hash::Hasher h K self`, comme Rust) ; clés str COPIÉES dans la mémoire de la map ; Set[T] avec opérations d ensemble ;
   noms insert / get / remove (insert rend l ancienne valeur en Option[V]).
+- S6 fs (décisions 2026-12-20) :
+  - familles : fichier entier (dans une String), dossiers (créer avec parents, retirer, parcourir), gestion (supprimer, renommer, copier, existe, stat), chemins (fs::path).
+  - ouverture par réglages comme fmt : fs::options (rien par défaut ; sans lecture ni écriture = INVALID_ARGUMENT) + fs::reading/writing/creating/
+    truncating/appending, et trois réglages tout faits fs::to_read, fs::to_write (crée et vide), fs::to_append (crée et ajoute) ; `path fs::to_read fs::open`.
+  - fs::File = descripteur brut, SANS tampon ; tampons à part : io::Writer (existe) et nouveau io::Reader public (:init :read :read_line :read_line_to) ;
+    l entrée standard devient le global io::stdin de ce type, io::read/read_line/read_line_to restent.
+  - chemins C : copiés sur le TAS, rendus après l appel.
+  - dossier : itérateur `:next` → fs::Entry (nom str valable jusqu au prochain :next, type), sans . ni .., ordre du système.
+  - fs::remove, fs::remove_dir (vide), fs::remove_all (récursif, sans suivre les liens).
+  - fs::copy écrase la cible et garde les droits de la source ; fs::stat suit les liens, fs::link_stat non ; fs::exists → Result[bool,Error].
+  - fs::path::join ajoute à une str::String, sans doubler le / ; un nom absolu remplace tout.
+  - S6 en trois commits : S6a io::Reader ; S6b fichiers (File, réglages, read_file/write_file/append_file, remove, rename, copy, exists, stat) ; S6c dossiers + fs::path.
+  - choix validés : copy sur soi-même = INVALID_ARGUMENT ; droits 0666/0777 & umask ; O_CLOEXEC ; EINTR relancé sauf :close ; mémoire refusée pour un
+    chemin = erreur OUT_OF_MEMORY ; create_dirs réussit si le dossier existe, create_dir = ALREADY_EXISTS ; path : .bashrc sans extension, / final ignoré,
+    / sans parent ni nom ; stat par statx (Linux 4.11) ; Dir:next → Result[Option[Entry],Error]. Pas de seek, chmod, liens.

@@ -1,0 +1,30 @@
+// `io::Reader`: its own buffer on the standard input, next to the one of `io::stdin`, lines across two reads of the
+// system, the end and the errors. The input is a line of 5000 bytes, then `two`, an empty line and `last`.
+addin "std/io"
+use std
+
+alloc uint8 bytes 4099 end
+alloc io::Reader reader end
+
+fn main -> int as
+  0 reader :init
+  // The line is longer than the buffer of the reader and than `bytes`: it comes in two parts.
+  0 @uint bytes reader :read_line :or :println
+  0 @uint bytes reader :read_line :or :println
+  str::new let str::String line in
+    0 @uint addrof line reader :read_line_to :or :println
+    addrof line :view :print
+    0 @uint bytes reader :read_line :or :println
+    // The reader has taken the rest of the input: `io::stdin` sees its end.
+    0 @uint addrof line io::stdin :read_line_to :or :println
+    0 @uint bytes reader :read :or let uint n in n bytes.data let str text in text :println end end
+    0 @uint bytes reader :read :or :println
+    0 @uint bytes reader :read_line :or :println
+    0 @uint addrof line reader :read_line_to :or :println
+    addrof line :free
+  end
+  99 reader :init
+  bytes reader :read :error :name :println
+  bytes reader :read_line :error :name :println
+  0
+end

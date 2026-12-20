@@ -23,7 +23,7 @@ Une écriture qui échoue n'arrête pas le programme : ses octets sont perdus, e
 | `std::io::read_line` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Lit une ligne avec son `\n` : le nombre d'octets lus, 0 à la fin. Une ligne plus longue que `buffer` donne ce qui tient, sans `\n`, et l'appel suivant donne la suite. |
 | `std::io::read_line_to` | `ptr std::str::String line -> Result[uint,std::sys::Error]` | Ajoute toute une ligne avec son `\n` à `line`, qui grandit : le nombre d'octets lus, 0 à la fin. |
 
-`io::read`, `io::read_line` et `io::read_line_to` partagent un tampon de l'entrée standard, et peuvent donc se mélanger. Une ligne vide donne 1, son `\n`, et seule la fin de l'entrée donne 0 :
+`io::read`, `io::read_line` et `io::read_line_to` partagent le tampon de `io::stdin`, un reader, et peuvent donc se mélanger. Une ligne vide donne 1, son `\n`, et seule la fin de l'entrée donne 0 :
 
 ```thrust
 addin "std/io"
@@ -54,3 +54,14 @@ Un `std::io::Writer` est un descripteur de fichier avec un tampon de 4 Kio. `std
 | `std::io::Writer:init` | `int fd ptr Writer ->` | Donne au writer le descripteur `fd`, un tampon vide et aucune erreur. |
 | `std::io::Writer:write` | `str text ptr Writer ->` | Écrit les octets de `text`. |
 | `std::io::Writer:flush` | `ptr Writer -> Result[bool,std::sys::Error]` | Donne le tampon au système : la première erreur depuis le dernier flush, qu'il oublie. |
+
+## Readers
+
+Un `std::io::Reader` est un descripteur de fichier avec un tampon de 4 Kio. `std::io::stdin` est le reader de l'entrée standard. Un reader prend au système plus qu'il ne donne : un descripteur se lit donc par un seul reader.
+
+| Mot | Pile | Effet |
+| --- | --- | --- |
+| `std::io::Reader:init` | `int fd ptr Reader ->` | Donne au reader le descripteur `fd` et un tampon vide. |
+| `std::io::Reader:read` | `array uint8 buffer ptr Reader -> Result[uint,std::sys::Error]` | Comme `io::read`. |
+| `std::io::Reader:read_line` | `array uint8 buffer ptr Reader -> Result[uint,std::sys::Error]` | Comme `io::read_line`. |
+| `std::io::Reader:read_line_to` | `ptr std::str::String line ptr Reader -> Result[uint,std::sys::Error]` | Comme `io::read_line_to`. |

@@ -133,6 +133,17 @@ fn void input_and_output_on_every_linux() @test
 	}
 }
 
+fn void readers_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("reader", target, "-O2", input: read_text(string::tformat("%s/reader.in", PROGRAMS)));
+		if (!outcome.ran) continue;
+		test::eq(outcome.run.out, read_text(string::tformat("%s/reader.out", PROGRAMS)));
+		test::eq(outcome.run.code, 0);
+	}
+}
+
 fn void output_is_given_by_line_on_a_terminal() @test
 {
 	// `script` runs the program on a terminal of its own.

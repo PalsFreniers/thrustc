@@ -1,76 +1,106 @@
-// Input from the standard input, through a buffer of 4 KiB that `io::read` and `io::read_line` share.
+// Input through a buffer: `std::io::Reader`, and the reader of the standard input.
 addin "std/sys"
 addin "std/mem/bytes"
 addin "std/str/string"
 
 namespace std
 namespace io
-  private struct Input uint first uint last alloc uint8 bytes 4096 end end
+  // A file descriptor with a buffer of 4 KiB: the bytes read and not given yet go from `first` to `last`.
+  struct Reader int fd uint first uint last alloc uint8 buffer 4096 end end
 
-  // The bytes read from the standard input and not given yet, from `first` to `last`.
-  private alloc Input input end
+  // Gives the reader the file descriptor `fd` and an empty buffer.
+  fn Reader:init int fd ptr Reader self as
+    fd self .Reader.fd
+    0 @uint self .Reader.first
+    0 @uint self .Reader.last
+  end
 
-  // Reads the standard input into the buffer when it is empty: false at the end of the input.
-  private fn fill -> result::Result[bool,std::sys::Error] as
-    if input.first input.last < go true result::ok[bool,std::sys::Error] ret end
-    input.bytes 0 sys::read try let uint count in
-      0 @uint input .Input.first
-      count input .Input.last
+  // Reads into the buffer when it is empty: false at the end of the input.
+  private fn Reader:fill ptr Reader self -> result::Result[bool,std::sys::Error] as
+    if self.first self.last < go true result::ok[bool,std::sys::Error] ret end
+    self.buffer self.fd sys::read try let uint count in
+      0 @uint self .Reader.first
+      count self .Reader.last
       count 0 @uint > result::ok[bool,std::sys::Error]
     end
   end
 
-  // Reads at most `buffer.len` bytes of the standard input: the number of bytes read, 0 at the end of the input.
-  fn read array uint8 buffer -> result::Result[uint,std::sys::Error] as
-    if buffer.len 0 @uint = go 0 @uint result::ok[uint,std::sys::Error] ret end
-    if fill try ! go 0 @uint result::ok[uint,std::sys::Error] ret end
-    input.last input.first - buffer.len [-] let uint count in
-      input.bytes let array uint8 bytes in bytes.data input.first + buffer.data count mem::copy end
-      input.first count + input .Input.first
-      count result::ok[uint,std::sys::Error]
+  // The bytes of the buffer from `first` to `stop`, which are given.
+  private fn Reader:taken uint stop ptr Reader self -> str as
+    self.buffer let array uint8 bytes in stop self.first - bytes.data self.first + end
+    stop self .Reader.first
+  end
+
+  // Reads at most `target.len` bytes: the number of bytes read, 0 at the end of the input.
+  fn Reader:read array uint8 target ptr Reader self -> result::Result[uint,std::sys::Error] as
+    if target.len 0 @uint = go 0 @uint result::ok[uint,std::sys::Error] ret end
+    if self :fill try ! go 0 @uint result::ok[uint,std::sys::Error] ret end
+    self.first target.len self.last self.first - [-] + self :taken let str bytes in
+      bytes.data target.data bytes.len mem::copy
+      bytes.len result::ok[uint,std::sys::Error]
     end
   end
 
-  // Reads a line of the standard input, with its `\n`: the number of bytes read, 0 at the end of the input.
-  // A line longer than `buffer` gives what fits, without `\n`, and the next call gives the rest.
-  fn read_line array uint8 buffer -> result::Result[uint,std::sys::Error] as
-    0 @uint during dup buffer.len < go
-      let uint count in
-        if fill try ! go count result::ok[uint,std::sys::Error] ret end
-        input.bytes let array uint8 bytes in bytes.data input.first + ,8 end let uint8 byte in
-          byte buffer.data count + .8
-          input.first 1 + input .Input.first
-          if byte '\n' @uint8 = go count 1 + result::ok[uint,std::sys::Error] ret end
-        end
-        count 1 +
-      end
-    end
-    result::ok[uint,std::sys::Error]
-  end
-
-  // Adds a line of the standard input to `line`, with its `\n`, however long it is: the number of bytes read, 0 at
-  // the end of the input.
-  fn read_line_to ptr std::str::String line -> result::Result[uint,std::sys::Error] as
-    0 @uint during true go
-      let uint count in
-        if fill try ! go count result::ok[uint,std::sys::Error] ret end
-        // The bytes of the buffer before the first `\n`.
-        input.first during dup let uint i in
-          if i input.last < go input.bytes let array uint8 bytes in bytes.data i + ,8 end '\n' @uint8 != else false end
-        end go 1 + end
-        let uint stop in
-          stop input.last < let bool found in
-            if found go stop 1 + else stop end let uint stop in
-              input.bytes let array uint8 bytes in stop input.first - bytes.data input.first + end line :append
-              count stop + input.first -
-              stop input .Input.first
-            end
-            if found go result::ok[uint,std::sys::Error] ret end
+  // Where the next line stops in the buffer, with its `\n`, at most `limit` bytes away, and whether it ends there.
+  private fn Reader:line_stop uint limit ptr Reader self -> uint bool as
+    self.first limit self.last self.first - [-] + let uint last in
+      self.buffer let array uint8 bytes in
+        self.first during dup last < go
+          let uint i in
+            if bytes.data i + ,8 '\n' @uint8 = go i 1 + true ret end
+            i 1 +
           end
         end
       end
+      false
+    end
+  end
+
+  // Reads a line with its `\n`: the number of bytes read, 0 at the end of the input. A line longer than `target` gives
+  // what fits, without `\n`, and the next call gives the rest.
+  fn Reader:read_line array uint8 target ptr Reader self -> result::Result[uint,std::sys::Error] as
+    0 @uint during dup target.len < go
+      let uint count in
+        if self :fill try ! go count result::ok[uint,std::sys::Error] ret end
+        target.len count - self :line_stop let uint stop bool ended in
+          stop self :taken let str bytes in
+            bytes.data target.data count + bytes.len mem::copy
+            count bytes.len +
+          end
+          if ended go result::ok[uint,std::sys::Error] ret end
+        end
+      end
     end
     result::ok[uint,std::sys::Error]
   end
+
+  // Adds a line to `line`, with its `\n`, however long it is: the number of bytes read, 0 at the end of the input.
+  fn Reader:read_line_to ptr std::str::String line ptr Reader self -> result::Result[uint,std::sys::Error] as
+    0 @uint during true go
+      let uint count in
+        if self :fill try ! go count result::ok[uint,std::sys::Error] ret end
+        self.last self.first - self :line_stop let uint stop bool ended in
+          stop self :taken let str bytes in
+            bytes line :append
+            count bytes.len +
+          end
+          if ended go result::ok[uint,std::sys::Error] ret end
+        end
+      end
+    end
+    result::ok[uint,std::sys::Error]
+  end
+
+  // The standard input: its file descriptor is 0 and its buffer is empty, like all the global memory at the start.
+  alloc Reader stdin end
+
+  // Reads at most `target.len` bytes of the standard input: the number of bytes read, 0 at the end of the input.
+  fn read array uint8 target -> result::Result[uint,std::sys::Error] as target stdin :read end
+
+  // Reads a line of the standard input, as `Reader:read_line`.
+  fn read_line array uint8 target -> result::Result[uint,std::sys::Error] as target stdin :read_line end
+
+  // Adds a line of the standard input to `line`, as `Reader:read_line_to`.
+  fn read_line_to ptr std::str::String line -> result::Result[uint,std::sys::Error] as line stdin :read_line_to end
 end
 end
