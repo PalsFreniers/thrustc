@@ -27,6 +27,9 @@ La donnée vient d'abord et le descripteur de fichier en dernier, au sommet de l
 | `std::sys::linux::fchmod` | `int fd uint mode -> int` | L'appel brut, `fchmod` en C. |
 | `std::sys::linux::mkdirat` | `int dir ptr path uint mode -> int` | L'appel brut, `mkdirat` en C. |
 | `std::sys::linux::getdents64` | `ptr target uint len int fd -> int` | L'appel brut, `getdents64` en C. |
+| `std::sys::linux::getpid` | `-> int` | L'appel brut, `getpid` en C. |
+| `std::sys::linux::getcwd` | `ptr target uint len -> int` | L'appel brut, `getcwd` en C. |
+| `std::sys::linux::chdir` | `ptr path -> int` | L'appel brut, `chdir` en C. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | L'appel brut. |
 | `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | L'appel brut, `getrandom` en C : le nombre d'octets écrits. |
 | `std::sys::linux::clock_gettime` | `int clock ptr target -> int` | Écrit l'heure de `clock` dans `target` : ses secondes, puis ses nanosecondes, deux `int64` sur toutes les architectures. |

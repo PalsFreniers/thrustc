@@ -1,0 +1,41 @@
+[1]
+[]
+[x=y]
+none
+none
+none
+false
+FIRST=1 EMPTY= FIRST=2 FIR=x=y 
+true
+[a b]
+true
+[]
+true
+[10]
+true
+[x=y]
+FIRST=10 EMPTY= FIRST=2 FIR=x=y NEW= 
+true
+none
+false
+EMPTY= FIR=x=y NEW= 
+EINVAL
+EINVAL
+EINVAL
+EINVAL
+EMPTY= FIR=x=y NEW= MANY=a longer value 
+true
+true
+true
+kept /
+ENOENT
+ENOENT
+true
+true
+true
+true
+true
+true
+false
+before
+at the exit

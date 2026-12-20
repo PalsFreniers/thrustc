@@ -1,0 +1,71 @@
+// `std::os` with an environment of its own, as the emulators change the order of the one they get: the variables, the
+// current directory, the number of the process, random bytes, and the exit after the functions of `atexit`.
+addin "std/io"
+addin "std/str"
+addin "std/os"
+use std
+
+alloc uint8 bytes 1000 end
+alloc uint8 others 1000 end
+alloc str given 4 end
+
+fn show result::Result[bool,sys::Error] r as if r.ok go r.value :println else r.error :name :println end end
+fn show_env str variable as
+  variable os::env let option::Option[str] v in
+    if v.present go "[" :print v.value :print "]" :println else "none" :println end
+  end
+end
+fn show_all as
+  #e let array str all in
+    0 @uint during dup all.len < go let uint i in at all i end , :print " " :print i 1 + end end _ "" :println
+  end
+end
+
+fn variables as
+  "FIRST" show_env "EMPTY" show_env "FIR" show_env "FIRS" show_env "" show_env "FIR=x" show_env
+  "NONE" os::unset_env show
+  show_all
+  "NEW" "a b" os::set_env show "NEW" show_env
+  "NEW" "" os::set_env show "NEW" show_env
+  "FIRST" "10" os::set_env show "FIRST" show_env
+  // A value that is a part of the variable it replaces.
+  "FIR" "FIR" os::env unwrap os::set_env show "FIR" show_env
+  show_all
+  "FIRST" os::unset_env show "FIRST" show_env
+  "FIRST" os::unset_env show
+  show_all
+  "" "x" os::set_env show "A=B" "x" os::set_env show "A" "x\0y" os::set_env show "A\0" os::unset_env show
+  0 during dup 1000 < go let int i in "MANY" "a longer value" os::set_env :is_ok _ i 1 + end end _
+  show_all
+end
+
+fn directories as
+  str::new str::new let str::String start str::String now in
+    "kept " addrof now :append
+    addrof start os::current_dir show
+    "/" os::set_current_dir show
+    addrof now os::current_dir show addrof now :view :println
+    "/proc/self/none" os::set_current_dir show
+    "" os::set_current_dir show
+    addrof start :view os::set_current_dir show
+    addrof now :clear addrof now os::current_dir show
+    addrof now :view addrof start :view str::equal :println
+    addrof start :free addrof now :free
+  end
+end
+
+fn last as "at the exit" :println end
+#pragma atexit last
+
+fn main -> int as
+  "FIRST=1" at given 0 end . "EMPTY=" at given 1 end . "FIRST=2" at given 2 end . "FIR=x=y" at given 3 end .
+  given thrust::envp .
+  variables directories
+  os::pid 0 > os::pid os::pid = & :println
+  bytes os::random show others os::random show
+  bytes let array uint8 a in others let array uint8 b in 1000 @uint a.data 1000 @uint b.data str::equal :println end end
+  "before" :println
+  7 os::exit
+  "never" :println
+  0
+end

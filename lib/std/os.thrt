@@ -1,0 +1,3 @@
+// The program and what surrounds it: its exit, its process, its current directory, random bytes, the environment.
+addin "std/os/process"
+addin "std/os/environment"

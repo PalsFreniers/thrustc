@@ -1,0 +1,47 @@
+// The process: its exit, its number, its current directory, and the random bytes of the system.
+addin "std/sys"
+addin "std/sys/path"
+addin "std/str/string"
+
+namespace std
+namespace os
+  // Stops the program with the status `code`, after the functions of `#pragma atexit`. The system keeps the 8 low bits.
+  fn exit int code as thrust::fini code sys::exit end
+
+  // The number of the process.
+  fn pid -> int as sys::linux::getpid end
+
+  // Fills `buffer` with random bytes of the system, good for keys and passwords.
+  fn random array uint8 buffer -> result::Result[bool,sys::Error] as
+    0 @uint during dup buffer.len < go
+      let uint start in
+        // The system can give fewer bytes than asked; -4 is EINTR, a signal before any.
+        buffer.data @ptr start + buffer.len start - 0 @uint sys::linux::getrandom let int count in
+          if count -4 = go start else count sys::checked try @uint start + end
+        end
+      end
+    end _
+    true result::ok[bool,sys::Error]
+  end
+
+  // Adds the path of the current directory to `target`.
+  fn current_dir ptr str::String target -> result::Result[bool,sys::Error] as
+    4096 @uint target :reserve // The longest path of Linux.
+    target.data target.len + 4096 @uint sys::linux::getcwd sys::checked try let int size in
+      // A directory out of the root of the process has a path that does not start with `/`.
+      if target.data target.len + ,8 '/' @uint8 != go sys::Error::NOT_FOUND result::err[bool,sys::Error] ret end
+      target.len size @uint + 1 - target .str::String.len
+    end
+    true result::ok[bool,sys::Error]
+  end
+
+  // Makes the directory at `file_path` the current one, where the paths without a `/` at their start begin.
+  fn set_current_dir str file_path -> result::Result[bool,sys::Error] as
+    file_path c_path try let ptr text in
+      text sys::linux::chdir sys::checked
+      text mem::release
+    end
+    try _ true result::ok[bool,sys::Error]
+  end
+end
+end

@@ -1,0 +1,22 @@
+addin "std/io"
+addin "std/os"
+use std
+
+fn main -> int as
+  "/tmp" os::set_current_dir unwrap _
+  str::new let str::String here in
+    addrof here os::current_dir unwrap _
+    addrof here :view :println
+    addrof here :free
+  end
+
+  "COLOR" "blue" os::set_env unwrap _
+  "none" "COLOR" os::env :or :println
+  "COLOR" os::unset_env unwrap _
+  "none" "COLOR" os::env :or :println
+
+  alloc uint8 key 16 end
+  key os::random unwrap _
+  0 os::exit
+  0
+end

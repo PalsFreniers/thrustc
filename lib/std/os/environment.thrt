@@ -1,0 +1,112 @@
+// The environment: the variables of the program, read in `#e` and changed there.
+addin "std/sys"
+addin "std/list"
+addin "std/mem/heap"
+addin "std/mem/bytes"
+addin "std/str/search"
+addin "std/str/cut"
+
+namespace std
+namespace os
+  // The variables once one has changed, and whether the bytes of each are ours, on the heap. `#e` is their view.
+  private alloc list::List[str] variables end
+  private alloc list::List[bool] ours end
+
+  private fn is_name str text -> bool as
+    text.len 0 @uint > text "=" str::contains ! & text "\0" str::contains ! &
+  end
+
+  // Where the variable is in `#e`, its length when it is not there.
+  private fn place_of str variable -> uint as
+    thrust::envp , let array str all in
+      0 @uint during dup all.len < go
+        let uint i in
+          at all i end , let str entry in
+            if entry variable str::starts_with entry.len variable.len > & go
+              if entry.data variable.len + ,8 '=' @uint8 = go i ret end
+            end
+          end
+          i 1 +
+        end
+      end
+    end
+  end
+
+  // The value of the variable `variable`, valid until the environment changes.
+  fn env str variable -> option::Option[str] as
+    if variable is_name ! go option::none[str] ret end
+    thrust::envp , let array str all in
+      variable place_of let uint i in
+        if i all.len = go option::none[str] ret end
+        at all i end , let str entry in entry variable.len 1 + entry.len str::slice end
+      end
+    end
+    option::some[str]
+  end
+
+  // The environment that the system gave is copied before the first change.
+  private fn take_environment as
+    if variables.data null = go
+      thrust::envp , variables :extend
+      thrust::envp , let array str all in
+        0 @uint during dup all.len < go let uint i in false ours :push i 1 + end end _
+      end
+    end
+  end
+
+  private fn release_variable uint i as
+    if i ours :get go i variables :get let str entry in entry.data @ptr mem::release end end
+  end
+
+  // Gives the variable `variable` the value `value`, in `#e` and for the programs started from now on. A name that is
+  // empty or has a `=`, and a zero in either, are the error INVALID_ARGUMENT.
+  fn set_env str variable str value -> result::Result[bool,sys::Error] as
+    if variable is_name ! value "\0" str::contains | go sys::Error::INVALID_ARGUMENT result::err[bool,sys::Error] ret end
+    take_environment
+    variable.len value.len + 1 + let uint size in
+      // With a zero at its end, for the programs started.
+      size 1 + mem::allocate let ptr bytes in
+        if bytes null = go sys::Error::OUT_OF_MEMORY result::err[bool,sys::Error] ret end
+        variable.data @ptr bytes variable.len mem::copy
+        '=' @uint8 bytes variable.len + .8
+        value.data @ptr bytes variable.len + 1 + value.len mem::copy
+        0 @uint8 bytes size + .8
+        variable place_of let uint i in
+          if i variables.len = go
+            size bytes @ptr(uint8) variables :push
+            true ours :push
+          else
+            i release_variable
+            size bytes @ptr(uint8) i variables :set
+            true i ours :set
+          end
+        end
+      end
+    end
+    variables :view thrust::envp .
+    true result::ok[bool,sys::Error]
+  end
+
+  // Removes the variable `variable`: true when it was there. The names that `set_env` refuses are the same error.
+  fn unset_env str variable -> result::Result[bool,sys::Error] as
+    if variable is_name ! go sys::Error::INVALID_ARGUMENT result::err[bool,sys::Error] ret end
+    take_environment
+    // The system can give a name twice.
+    false true during go
+      let bool found in
+        variable place_of let uint i in
+          if i variables.len = go found false
+          else
+            i release_variable
+            i variables :remove let str entry in end
+            i ours :remove _
+            variables :view thrust::envp .
+            true true
+          end
+        end
+      end
+    end
+    result::ok[bool,sys::Error]
+  end
+end
+end

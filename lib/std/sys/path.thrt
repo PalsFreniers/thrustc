@@ -1,0 +1,22 @@
+// The strings given to the system, which wants a zero at their end.
+addin "std/sys/calls"
+addin "std/mem/heap"
+addin "std/mem/bytes"
+
+namespace std
+  // A copy of `text` on the heap with a zero at its end, for the system; the caller releases it.
+  private fn c_path str text -> result::Result[ptr,sys::Error] as
+    0 @uint during dup text.len < go
+      let uint i in
+        if text.data i + ,8 0 @uint8 = go sys::Error::INVALID_ARGUMENT result::err[ptr,sys::Error] ret end
+        i 1 +
+      end
+    end _
+    text.len 1 + mem::allocate let ptr bytes in
+      if bytes null = go sys::Error::OUT_OF_MEMORY result::err[ptr,sys::Error] ret end
+      text.data @ptr bytes text.len mem::copy
+      0 @uint8 bytes text.len + .8
+      bytes result::ok[ptr,sys::Error]
+    end
+  end
+end

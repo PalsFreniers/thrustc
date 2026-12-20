@@ -259,6 +259,17 @@ fn void durations_stop_past_their_range() @test
 	}
 }
 
+fn void the_process_and_its_environment_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("os", target, "-O2");
+		if (!outcome.ran) continue;
+		test::eq(outcome.run.out, read_text(string::tformat("%s/os.out", PROGRAMS)));
+		test::eq(outcome.run.code, 7);
+	}
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

@@ -23,6 +23,9 @@ namespace linux
   private const SYS_FCHMOD 91 end
   private const SYS_MKDIRAT 258 end
   private const SYS_GETDENTS64 217 end
+  private const SYS_GETPID 39 end
+  private const SYS_GETCWD 79 end
+  private const SYS_CHDIR 80 end
   #elif ARCH "x86" =
   private const SYS_READ 3 end
   private const SYS_WRITE 4 end
@@ -39,6 +42,9 @@ namespace linux
   private const SYS_FCHMOD 94 end
   private const SYS_MKDIRAT 296 end
   private const SYS_GETDENTS64 220 end
+  private const SYS_GETPID 20 end
+  private const SYS_GETCWD 183 end
+  private const SYS_CHDIR 12 end
   #else
   private const SYS_READ 63 end
   private const SYS_WRITE 64 end
@@ -55,6 +61,9 @@ namespace linux
   private const SYS_FCHMOD 52 end
   private const SYS_MKDIRAT 34 end
   private const SYS_GETDENTS64 61 end
+  private const SYS_GETPID 172 end
+  private const SYS_GETCWD 17 end
+  private const SYS_CHDIR 49 end
   #end
 
   // On 32 bits, clock_gettime64 and its kin (Linux 5.1), the only ones of riscv32: their times are 64 bits too.
@@ -101,6 +110,16 @@ namespace linux
   // Writes the next entries of the directory `fd` to `target`, several `struct linux_dirent64` in at most `len`
   // bytes: the number of bytes written, 0 at the end.
   fn getdents64 ptr target uint len int fd -> int as len target fd SYS_GETDENTS64 call3 end
+
+  // The number of the process.
+  fn getpid -> int as SYS_GETPID call0 end
+
+  // Writes the path of the current directory to `target`, with a zero at its end, in at most `len` bytes: the number of
+  // bytes written.
+  fn getcwd ptr target uint len -> int as len target SYS_GETCWD call2 end
+
+  // Makes the directory at `path`, a C string, the current one.
+  fn chdir ptr path -> int as path SYS_CHDIR call1 end
 
   // Controls the device of the file descriptor `fd`, as `ioctl` in C.
   fn ioctl int fd uint request ptr argument -> int as argument request fd SYS_IOCTL call3 end

@@ -27,6 +27,9 @@ The data comes first and the file descriptor last, on top of the stack:
 | `std::sys::linux::fchmod` | `int fd uint mode -> int` | The raw call, `fchmod` in C. |
 | `std::sys::linux::mkdirat` | `int dir ptr path uint mode -> int` | The raw call, `mkdirat` in C. |
 | `std::sys::linux::getdents64` | `ptr target uint len int fd -> int` | The raw call, `getdents64` in C. |
+| `std::sys::linux::getpid` | `-> int` | The raw call, `getpid` in C. |
+| `std::sys::linux::getcwd` | `ptr target uint len -> int` | The raw call, `getcwd` in C. |
+| `std::sys::linux::chdir` | `ptr path -> int` | The raw call, `chdir` in C. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | The raw call. |
 | `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | The raw call, `getrandom` in C: the number of bytes written. |
 | `std::sys::linux::clock_gettime` | `int clock ptr target -> int` | Writes the time of `clock` to `target`: its seconds, then its nanoseconds, two `int64` on every architecture. |
