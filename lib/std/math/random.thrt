@@ -1,0 +1,86 @@
+// Random numbers from a seed: the same seed gives the same numbers, on every target. They are not for passwords nor
+// keys, which need `std::os::random`.
+addin "std/option/option"
+
+namespace std
+namespace math
+  // The state of the generator xoshiro256**, by David Blackman and Sebastiano Vigna; not all zeros.
+  struct Random uint64 s0 uint64 s1 uint64 s2 uint64 s3 end
+
+  // Literals have 32 bits on some targets.
+  private fn joined uint high uint low -> uint64 as high @uint64 32 @uint64 << low @uint64 | end
+
+  // The generator SplitMix64: its next state and its number, to make a whole state from a seed.
+  private fn split uint64 state -> uint64 uint64 as
+    state 2654435769 @uint 2135587861 @uint joined + let uint64 z in
+      z
+      z z 30 @uint64 >> ^ 3210233709 @uint 484763065 @uint joined *
+      let uint64 y in y y 27 @uint64 >> ^ end 2496678331 @uint 321982955 @uint joined *
+      let uint64 y in y y 31 @uint64 >> ^ end
+    end
+  end
+
+  // A generator that starts from `seed`.
+  fn random uint64 seed -> Random as
+    seed split let uint64 state uint64 a in
+      state split let uint64 state uint64 b in
+        state split let uint64 state uint64 c in
+          state split let uint64 state uint64 d in a b c d end
+        end
+      end
+    end
+  end
+
+  // The next 64 random bits.
+  fn Random:bits ptr Random self -> uint64 as
+    self.s1 5 @uint64 * let uint64 x in x 7 @uint64 << x 57 @uint64 >> | end 9 @uint64 *
+    self.s1 17 @uint64 << let uint64 shifted in
+      self.s2 self.s0 ^ self .Random.s2
+      self.s3 self.s1 ^ self .Random.s3
+      self.s1 self.s2 ^ self .Random.s1
+      self.s0 self.s3 ^ self .Random.s0
+      self.s2 shifted ^ self .Random.s2
+      self.s3 let uint64 x in x 45 @uint64 << x 19 @uint64 >> | end self .Random.s3
+    end
+  end
+
+  // A number below `count`, each as likely; `count` is not 0.
+  private fn Random:pick uint64 count ptr Random self -> uint64 as
+    // The first numbers, which would make some results more likely, are drawn again.
+    0 @uint64 count - count % let uint64 extra in
+      self :bits during dup extra < go _ self :bits end count %
+    end
+  end
+
+  // A number from 0 to `count`, `count` excluded, each as likely: an index. 0 stops the program.
+  fn Random:below uint count ptr Random self -> uint as
+    if count 0 @uint = go "std::math::Random:below" "there is no number below 0" option::fail end
+    count @uint64 self :pick @uint
+  end
+
+  // A number from `low` to `high`, both included, each as likely. `low` after `high` stops the program.
+  fn Random:between int64 low int64 high ptr Random self -> int64 as
+    if low high > go "std::math::Random:between" "the lower bound is after the upper one" option::fail end
+    high low - @uint64 1 @uint64 + let uint64 count in
+      // All the integers: their number does not fit.
+      if count 0 @uint64 = go self :bits else count self :pick end @int64 low +
+    end
+  end
+
+  // A float from 0 to 1, 1 excluded, among 2 to the power 53 at the same distance.
+  fn Random:float ptr Random self -> float64 as self :bits 11 @uint64 >> @float64 9007199254740992.0 / end
+
+  // Puts the elements of `values` in a random order, each order as likely.
+  fn shuffle[T] array T values ptr Random source as
+    values.len during dup 1 @uint > go
+      let uint left in
+        left source :below let uint i in
+          at values i end , at values left 1 - end ,
+          at values i end . at values left 1 - end .
+        end
+        left 1 -
+      end
+    end _
+  end
+end
+end

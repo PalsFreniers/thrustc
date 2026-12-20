@@ -30,3 +30,39 @@ These functions work on every integer type, written between brackets: `12 18 mat
 | `math::rotate_left[T]`, `math::rotate_right[T]` | `T a int count -> T` | Moves the bits by `count` places; those that leave come back at the other end. A negative `count` goes the other way. |
 | `math::swap_bytes[T]` | `T a -> T` | The bytes in the other order. |
 | `math::next_power_of_two[T]` | `T a -> Option[T]` | The smallest power of two that is at least `a`. |
+
+## Floats
+
+@example math_floats
+
+These functions work on `float64`; a `float32` converts by itself, and `@float32` converts the result back. A result that does not exist is NaN, and nothing stops: `-1.0 math::sqrt` is NaN. The same values give the same bits on the five Linux targets.
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `math::PI`, `math::E` | `-> float64` | The constants. |
+| `math::sqrt` | `float64 x -> float64` | The square root, the nearest float to the exact one. |
+| `math::fabs` | `float64 x -> float64` | The absolute value. `math::abs[T]` is for integers. |
+| `math::trunc`, `math::floor`, `math::ceil` | `float64 x -> float64` | The whole number next to `x`: toward zero, below, above. |
+| `math::round`, `math::round_even` | `float64 x -> float64` | The nearest whole number. Between two, `round` goes away from zero and `round_even` takes the even one: 2.5 gives 3 and 2. |
+| `math::fmod` | `float64 x float64 y -> float64` | The remainder of `x` by `y`, exact, with the sign of `x`. |
+| `math::copy_sign` | `float64 x float64 from -> float64` | `x` with the sign of `from`, also the one of a zero. |
+| `math::is_nan`, `math::is_inf` | `float64 x -> bool` | Whether `x` is NaN, or one of the two infinities. |
+| `math::lerp` | `float64 a float64 b float64 t -> float64` | The value on the way from `a`, for `t` 0, to `b`, for `t` 1. |
+| `math::to_radians`, `math::to_degrees` | `float64 x -> float64` | Converts an angle. |
+
+## Random numbers
+
+@example math_random
+
+`math::random` makes a `math::Random` from a seed: the same seed gives the same numbers, on every target. These numbers can be guessed: for keys and passwords, use `os::random` of [os](library/os), which can also give a seed.
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `math::random` | `uint64 seed -> math::Random` | A generator, xoshiro256**. |
+| `:between` | `int64 low int64 high ptr math::Random -> int64` | A number from `low` to `high`, both included. `low` after `high` stops the program. |
+| `:below` | `uint count ptr math::Random -> uint` | A number from 0 to `count`, `count` excluded: an index. 0 stops the program. |
+| `:float` | `ptr math::Random -> float64` | A float from 0 to 1, 1 excluded. |
+| `:bits` | `ptr math::Random -> uint64` | 64 random bits. |
+| `math::shuffle[T]` | `array T values ptr math::Random source ->` | Puts the elements in a random order. |
+
+Each result of `:between` and `:below` is as likely as the others.

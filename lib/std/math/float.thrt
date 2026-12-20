@@ -1,0 +1,98 @@
+// The floats: their roots, roundings and remainders. A result that does not exist is NaN, as in C.
+
+namespace std
+namespace math
+  const PI 3.141592653589793 end
+  const E 2.718281828459045 end
+
+  private fn to_bits float64 x -> uint64 as alloc float64 cell 1 end x cell . cell @ptr ,uint64 end
+  private fn from_bits uint64 x -> float64 as alloc uint64 cell 1 end x cell . cell @ptr ,float64 end
+
+  private const SIGN 63 end
+  private const TO_WHOLE 4503599627370496.0 end // 2 to the power 52: the floats from there on are whole.
+
+  fn is_nan float64 x -> bool as x x != end
+  fn is_inf float64 x -> bool as x +inf = x -inf = | end
+
+  // The size of `x` with the sign of `from`, also those of zeros and NaN.
+  fn copy_sign float64 x float64 from -> float64 as
+    1 @uint64 SIGN @uint64 << let uint64 mask in x to_bits mask ~ & from to_bits mask & | from_bits end
+  end
+
+  // The absolute value.
+  fn fabs float64 x -> float64 as x 1.0 copy_sign end
+
+  // The square root, the nearest float to the exact one; NaN for a negative value.
+  fn sqrt float64 x -> float64 as
+    alloc float64 cell 1 end
+    x cell .
+    #if ARCH "x64" = ARCH "x86" = |
+    cell @ptr asm ptr p uses xmm0 as "sqrtsd xmm0, [{p}]" "movsd [{p}], xmm0" end
+    #elif ARCH "aarch64" =
+    cell @ptr asm ptr p uses d0 as "ldr d0, [{p}]" "fsqrt d0, d0" "str d0, [{p}]" end
+    #else
+    cell @ptr asm ptr p uses ft0 as "fld ft0, 0({p})" "fsqrt.d ft0, ft0" "fsd ft0, 0({p})" end
+    #end
+    cell ,
+  end
+
+  // `x` without its fraction, toward zero.
+  fn trunc float64 x -> float64 as if x fabs TO_WHOLE < go x @int64 @float64 x copy_sign else x end end
+
+  // The largest whole number that is not above `x`.
+  fn floor float64 x -> float64 as x trunc let float64 whole in if whole x > go whole 1.0 - else whole end end end
+
+  // The smallest whole number that is not below `x`.
+  fn ceil float64 x -> float64 as x trunc let float64 whole in if whole x < go whole 1.0 + else whole end end end
+
+  // The nearest whole number, away from zero when there are two: 3 for 2.5.
+  fn round float64 x -> float64 as
+    x trunc let float64 whole in if x whole - fabs 0.5 >= go whole 1.0 x copy_sign + else whole end end
+  end
+
+  // The nearest whole number, the even one when there are two: 2 for 2.5.
+  fn round_even float64 x -> float64 as
+    // The sum has no bit left for the fraction: it rounds as every sum.
+    if x fabs TO_WHOLE < go x fabs TO_WHOLE + TO_WHOLE - x copy_sign else x end
+  end
+
+  // The exponent of a positive float and its 53 bits: it is the bits times 2 to the power `exponent - 1075`.
+  private fn parts float64 x -> int uint64 as
+    x to_bits 52 @uint64 >> @int x to_bits 1 @uint64 52 @uint64 << 1 @uint64 - & let int exponent uint64 fraction in
+      if exponent 0 = go 1 fraction else exponent fraction 1 @uint64 52 @uint64 << | end
+    end
+  end
+
+  // The remainder of the division of `x` by `y` rounded toward zero, exact, with the sign of `x`.
+  fn fmod float64 x float64 y -> float64 as
+    if x fabs +inf < ! y is_nan | y 0.0 = | go nan ret end
+    if x fabs y fabs < go x ret end
+    x fabs parts y fabs parts let int ex uint64 mx int ey uint64 my in
+      // 11 bits of the quotient at a time: the remainder has 53 bits at most.
+      mx my % ex ey - during dup 0 > go
+        let uint64 rest int left in
+          left 11 [-] let int step in rest step @uint64 << my % left step - end
+        end
+      end _
+      // 2 to the power `ey - 1075`, with its own form when it is below the normal floats.
+      @float64 if ey 52 > go ey 52 - @uint64 52 @uint64 << else 1 @uint64 ey 1 - @uint64 << end from_bits *
+    end
+    x copy_sign
+  end
+
+  // The value at `t` on the way from `a`, for 0, to `b`, for 1; the ends are exact, and it never goes back.
+  fn lerp float64 a float64 b float64 t -> float64 as
+    // Of two signs, the difference could be too large.
+    if a 0.0 <= b 0.0 >= & a 0.0 >= b 0.0 <= & | go t b * 1.0 t - a * + ret end
+    if t 1.0 = go b ret end
+    b a - t * a + let float64 x in
+      // The rounding can go past `b`.
+      if t 1.0 > b a > ^ ! go x b [+] else x b [-] end
+    end
+  end
+
+  // Angles, from degrees to radians and back.
+  fn to_radians float64 x -> float64 as x 0.017453292519943295 * end
+  fn to_degrees float64 x -> float64 as x 57.29577951308232 * end
+end
+end

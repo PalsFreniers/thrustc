@@ -1,0 +1,17 @@
+addin "std/io"
+addin "std/math"
+use std
+
+alloc int cards 5 end
+
+fn main -> int as
+  2026 math::random let math::Random r in
+    // Two dice.
+    1 6 addrof r :between :print " " :print 1 6 addrof r :between :println
+
+    0 during dup 5 < go let int i in i at cards i end . i 1 + end end _
+    cards addrof r math::shuffle[int]
+    0 during dup 5 < go let int i in at cards i end , :print " " :print i 1 + end end _ "" :println
+  end
+  0
+end

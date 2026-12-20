@@ -306,6 +306,21 @@ fn void integers_are_computed_on_every_linux() @test
 	test::eq(outcome.run.err, "std::math::clamp: the lower bound is after the upper one\n");
 }
 
+fn void math_on_floats_and_random_numbers_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		expect_output("math_floats", target, "-O2");
+		expect_output("math_random", target, "-O2");
+	}
+	Outcome below = build_and_run("math_below");
+	test::eq(below.run.code, 101);
+	test::eq(below.run.err, "std::math::Random:below: there is no number below 0\n");
+	Outcome between = build_and_run("math_between");
+	test::eq(between.run.code, 101);
+	test::eq(between.run.err, "std::math::Random:between: the lower bound is after the upper one\n");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

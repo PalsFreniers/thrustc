@@ -1,3 +1,5 @@
-// Computations: the integers and their bits.
+// Computations: the integers and their bits, the floats, random numbers from a seed.
 addin "std/math/integer"
 addin "std/math/bits"
+addin "std/math/float"
+addin "std/math/random"

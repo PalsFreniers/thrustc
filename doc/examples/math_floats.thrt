@@ -1,0 +1,13 @@
+addin "std/io"
+addin "std/math"
+use std
+
+fn main -> int as
+  2.0 math::sqrt :println
+  2.5 math::round :println
+  -7.5 math::floor :println
+  7.5 2.0 math::fmod :println
+  -1.0 math::sqrt math::is_nan :println
+  180.0 math::to_radians :println
+  0
+end

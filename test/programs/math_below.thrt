@@ -1,0 +1,5 @@
+// No number is below 0.
+addin "std/math"
+use std
+
+fn main -> int as 1 math::random let math::Random r in 0 @uint addrof r :below @int end end

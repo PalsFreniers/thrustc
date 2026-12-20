@@ -1,0 +1,5 @@
+// Bounds in the wrong order stop the program.
+addin "std/math"
+use std
+
+fn main -> int as 1 math::random let math::Random r in 2 1 addrof r :between @int end end

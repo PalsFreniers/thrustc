@@ -1,0 +1,63 @@
+// `std::math` on floats: the special values and the halves, then one number made from the results on 5000 pairs of
+// floats, which were compared bit for bit with those of the C library.
+addin "std/io"
+addin "std/math"
+use std
+
+alloc uint64 natural 1 end
+alloc float64 cell 1 end
+alloc uint64 total 1 end
+
+// The float of these bits, unknown to the compiler.
+fn known uint64 x -> float64 as x natural . natural @ptr asm ptr p as "nop" end natural @ptr ,float64 end
+
+fn add float64 x as
+  total , 31 @uint64 * if x math::is_nan go 1 @uint64 else x cell . cell @ptr ,uint64 end + total .
+end
+
+fn show float64 x as
+  if 1.0 x math::copy_sign 0.0 < x math::is_nan ! & go "-" else "" end :print x math::fabs :print " " :print
+end
+
+fn roundings float64 x as
+  x show x math::trunc show x math::floor show x math::ceil show x math::round show x math::round_even show "" :println
+end
+
+// Floats of every size, or near the whole numbers, the halves and the special values.
+fn draw ptr math::Random r -> uint64 as
+  6 @uint r :below let uint k in
+    if k 0 @uint = go r :bits
+    else if k 1 @uint = go -2000 2000 r :between @float64 2.0 / cell . cell @ptr ,uint64
+    else if k 2 @uint = go -2000 2000 r :between @float64 2.0 / cell . cell @ptr ,uint64 1 @uint64 -
+    else if k 3 @uint = go r :bits 1 @uint64 63 @uint64 << 1 @uint64 52 @uint64 << 1 @uint64 - | & 1015 60 @uint r :below @int + @uint64 52 @uint64 << |
+    else if k 4 @uint = go 2047 @uint64 52 @uint64 << 3 @uint r :below @uint64 1 @uint64 - + r :bits 63 @uint64 >> 63 @uint64 << |
+    else r :bits 63 @uint64 >> 63 @uint64 << 20 @uint r :below @uint64 |
+    end end end end end
+  end
+end
+fn main -> int as
+  0.0 roundings -0.0 roundings 0.5 roundings -0.5 roundings 1.5 roundings 2.5 roundings -2.5 roundings
+  0.49999999999999994 roundings 4503599627370495.5 roundings 1e300 roundings -inf roundings nan roundings
+  2.0 math::sqrt show -0.0 math::sqrt show -1.0 math::sqrt show +inf math::sqrt show 5e-324 math::sqrt show "" :println
+  7.5 2.0 math::fmod show -7.5 2.0 math::fmod show -4.0 2.0 math::fmod show 1e300 3.0 math::fmod show 1.0 0.0 math::fmod show
+  1.0 +inf math::fmod show +inf 1.0 math::fmod show 1.0 5e-324 math::fmod show "" :println
+  nan math::is_nan :print " " :print +inf math::is_nan :print " " :print -inf math::is_inf :print " " :print nan math::is_inf :println
+  10.0 20.0 0.25 math::lerp show 0.1 0.7 1.0 math::lerp show -1e308 1e308 0.5 math::lerp show 10.0 20.0 2.0 math::lerp show "" :println
+  180.0 math::to_radians math::PI = :println math::PI math::to_degrees show math::E show "" :println
+  0 @uint64 total .
+  7 math::random let math::Random r in
+    0 during dup 5000 < go
+      let int i in
+        addrof r draw addrof r draw let uint64 a uint64 b in
+          a known b known let float64 x float64 y in
+            x math::sqrt add x math::trunc add x math::floor add x math::ceil add x math::round add x math::round_even add
+            x math::fabs add x y math::fmod add x y math::copy_sign add
+          end
+        end
+        i 1 +
+      end
+    end _
+  end
+  total , :println
+  0
+end
