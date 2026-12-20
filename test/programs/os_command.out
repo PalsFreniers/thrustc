@@ -1,0 +1,39 @@
+0 0 true
+1 0 false
+[] [] 3 0 false
+[] [] 255 0 false
+[] [] 137 9 false
+[] [] 143 15 false
+ENOENT
+ENOENT
+ENOENT
+EACCES
+EACCES
+ENOENT
+EINVAL
+[out] [err] 0 0 true
+0 0 true
+0 0 true
+kept <a b><><*><$HOME><é'"><a b><><*><$HOME><é'">
+0 0 true
+400000
+600000
+0 0 true
+ENOENT
+0 0 true
+EINVAL
+/
+/dev
+[dark blue] [] 0 0 true
+[none] [] 0 0 true
+0 0 true
+ENOENT
+0 0 true
+0 0 true
+0 0 true
+5 0 false
+4 0 false
+ECHILD
+before
+from the program
+0 0 true

@@ -1,0 +1,101 @@
+// `std::os::Command` with the programs that every system has: how they end, what they write, where they run, how
+// they are found, and the errors.
+addin "std/io"
+addin "std/str"
+addin "std/os"
+use std
+
+fn show result::Result[os::Status,sys::Error] r as
+  if r.ok go
+    r.value let os::Status s in s.code :print " " :print s.signal :print " " :print s :success :println end
+  else r.error :name :println end
+end
+
+// Runs `script` in a shell, and shows what it writes between brackets.
+fn shell str script as
+  "sh" os::command str::new str::new let os::Command c str::String out str::String err in
+    "-c" addrof c :arg script addrof c :arg
+    addrof out addrof err addrof c :capture let result::Result[os::Status,sys::Error] r in
+      "[" :print addrof out :view :print "] [" :print addrof err :view :print "] " :print r show
+    end
+    addrof c :free addrof out :free addrof err :free
+  end
+end
+
+fn run_alone str program as
+  program os::command let os::Command c in addrof c :run show addrof c :free end
+end
+
+fn endings as
+  "true" run_alone "false" run_alone
+  "exit 3" shell "exit 255" shell "kill -9 $$" shell "kill -15 $$" shell
+  "nowhere-to-be-found" run_alone "/nowhere/to/be/found" run_alone "" run_alone
+  "/dev/null" run_alone "/" run_alone "/dev/null/x" run_alone
+  "tr\0ue" run_alone
+end
+
+fn texts as
+  "printf out; printf err >&2" shell
+  // The arguments arrive as they are, also empty ones.
+  "printf" os::command str::new str::new let os::Command c str::String out str::String err in
+    "<%s>" addrof c :arg "a b" addrof c :arg "" addrof c :arg "*" addrof c :arg "$HOME" addrof c :arg "é'\"" addrof c :arg
+    "kept " addrof out :append
+    addrof out addrof err addrof c :capture show
+    // A command can start again.
+    addrof out addrof err addrof c :capture show
+    addrof out :view :println
+    addrof c :free addrof out :free addrof err :free
+  end
+  // More than a pipe holds, in one then in the other.
+  "sh" os::command str::new str::new let os::Command c str::String out str::String err in
+    "-c" addrof c :arg "head -c 300000 /dev/zero >&2; head -c 400000 /dev/zero; head -c 300000 /dev/zero >&2" addrof c :arg
+    addrof out addrof err addrof c :capture show
+    out.len :println err.len :println
+    addrof c :free addrof out :free addrof err :free
+  end
+end
+
+fn places as
+  "pwd" os::command str::new str::new let os::Command c str::String out str::String err in
+    "/" addrof c :dir addrof out addrof err addrof c :capture show
+    "/nowhere" addrof c :dir addrof out addrof err addrof c :capture show
+    "/dev" addrof c :dir addrof out addrof err addrof c :capture show
+    "/d\0ev" addrof c :dir addrof out addrof err addrof c :capture show
+    addrof out :view :print addrof err :view :print
+    addrof c :free addrof out :free addrof err :free
+  end
+end
+
+fn surroundings as
+  "COLOR" "dark blue" os::set_env unwrap _
+  "printf %s \"$COLOR\"" shell
+  "COLOR" os::unset_env unwrap _
+  "printf %s \"${COLOR-none}\"" shell
+  "PATH" "/nowhere:/dev/null:/usr/bin/:/bin" os::set_env unwrap _ "true" run_alone
+  "PATH" "/nowhere" os::set_env unwrap _ "true" run_alone "/bin/true" run_alone
+  // An empty folder of PATH is the directory where the program runs.
+  "PATH" "/nowhere:" os::set_env unwrap _
+  "true" os::command let os::Command c in "/bin" addrof c :dir addrof c :run show addrof c :free end
+  "PATH" os::unset_env unwrap _ "true" run_alone
+end
+
+fn processes as
+  "sh" os::command "sh" os::command let os::Command a os::Command b in
+    "-c" addrof a :arg "exit 4" addrof a :arg
+    "-c" addrof b :arg "exit 5" addrof b :arg
+    addrof a :spawn unwrap addrof b :spawn unwrap let os::Process first os::Process second in
+      addrof a :free addrof b :free
+      second :wait show first :wait show
+      first :wait show
+    end
+  end
+end
+
+fn inherited as
+  "before" :println io::flush :is_ok _
+  "echo" os::command let os::Command c in
+    "from the program" addrof c :arg addrof c :run show addrof c :free
+  end
+end
+
+fn main -> int as endings texts places surroundings processes inherited 0 end

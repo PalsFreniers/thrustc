@@ -26,6 +26,12 @@ namespace linux
   private const SYS_GETPID 39 end
   private const SYS_GETCWD 79 end
   private const SYS_CHDIR 80 end
+  private const SYS_CLONE 56 end
+  private const SYS_EXECVE 59 end
+  private const SYS_WAITID 247 end
+  private const SYS_PIPE2 293 end
+  private const SYS_DUP3 292 end
+  private const SYS_FCNTL 72 end
   #elif ARCH "x86" =
   private const SYS_READ 3 end
   private const SYS_WRITE 4 end
@@ -45,6 +51,12 @@ namespace linux
   private const SYS_GETPID 20 end
   private const SYS_GETCWD 183 end
   private const SYS_CHDIR 12 end
+  private const SYS_CLONE 120 end
+  private const SYS_EXECVE 11 end
+  private const SYS_WAITID 284 end
+  private const SYS_PIPE2 331 end
+  private const SYS_DUP3 330 end
+  private const SYS_FCNTL 221 end
   #else
   private const SYS_READ 63 end
   private const SYS_WRITE 64 end
@@ -64,18 +76,27 @@ namespace linux
   private const SYS_GETPID 172 end
   private const SYS_GETCWD 17 end
   private const SYS_CHDIR 49 end
+  private const SYS_CLONE 220 end
+  private const SYS_EXECVE 221 end
+  private const SYS_WAITID 95 end
+  private const SYS_PIPE2 59 end
+  private const SYS_DUP3 24 end
+  private const SYS_FCNTL 25 end
   #end
 
   // On 32 bits, clock_gettime64 and its kin (Linux 5.1), the only ones of riscv32: their times are 64 bits too.
   #if BITS 32 =
   private const SYS_CLOCK_GETTIME 403 end
   private const SYS_CLOCK_NANOSLEEP 407 end
+  private const SYS_PPOLL 414 end
   #elif ARCH "x64" =
   private const SYS_CLOCK_GETTIME 228 end
   private const SYS_CLOCK_NANOSLEEP 230 end
+  private const SYS_PPOLL 271 end
   #else
   private const SYS_CLOCK_GETTIME 113 end
   private const SYS_CLOCK_NANOSLEEP 115 end
+  private const SYS_PPOLL 73 end
   #end
 
   // Reads at most `len` bytes from the file descriptor `fd` to `data`: the number of bytes read, 0 at the end.
@@ -120,6 +141,29 @@ namespace linux
 
   // Makes the directory at `path`, a C string, the current one.
   fn chdir ptr path -> int as path SYS_CHDIR call1 end
+
+  // Makes a copy of the process, as `fork` in C: the number of the copy, and 0 in the copy.
+  fn fork -> int as 0 0 0 0 17 SYS_CLONE call5 end // SIGCHLD when the copy stops.
+
+  // Replaces the program of the process by the one at `path`, as `execve` in C: it only comes back on a failure.
+  // `words` and `variables` are addresses of C strings, with a null at the end.
+  fn execve ptr path ptr words ptr variables -> int as variables words path SYS_EXECVE call3 end
+
+  // Waits for a child, as `waitid` in C, and writes the 128 bytes of its `siginfo_t` to `target`.
+  fn waitid int kind int id ptr target int flags -> int as null flags target id kind SYS_WAITID call5 end
+
+  // Makes a pipe, as `pipe2` in C: its end to read, then its end to write, two `int32` in `target`.
+  fn pipe2 ptr target int flags -> int as flags target SYS_PIPE2 call2 end
+
+  // Makes `target` the same file as the file descriptor `fd`, as `dup3` in C.
+  fn dup3 int fd int target int flags -> int as flags target fd SYS_DUP3 call3 end
+
+  // Acts on the file descriptor `fd`, as `fcntl` in C.
+  fn fcntl int fd int command int argument -> int as argument command fd SYS_FCNTL call3 end
+
+  // Waits until one of the `count` `struct pollfd` at `files` is ready, as `ppoll` in C without a signal mask;
+  // `target` is the longest wait, like the time of `clock_gettime`, or null.
+  fn ppoll ptr files uint count ptr target -> int as 0 null target count files SYS_PPOLL call5 end
 
   // Controls the device of the file descriptor `fd`, as `ioctl` in C.
   fn ioctl int fd uint request ptr argument -> int as argument request fd SYS_IOCTL call3 end

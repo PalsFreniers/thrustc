@@ -30,6 +30,13 @@ La donnée vient d'abord et le descripteur de fichier en dernier, au sommet de l
 | `std::sys::linux::getpid` | `-> int` | L'appel brut, `getpid` en C. |
 | `std::sys::linux::getcwd` | `ptr target uint len -> int` | L'appel brut, `getcwd` en C. |
 | `std::sys::linux::chdir` | `ptr path -> int` | L'appel brut, `chdir` en C. |
+| `std::sys::linux::fork` | `-> int` | L'appel brut, `fork` en C. |
+| `std::sys::linux::execve` | `ptr path ptr words ptr variables -> int` | L'appel brut, `execve` en C. |
+| `std::sys::linux::waitid` | `int kind int id ptr target int flags -> int` | L'appel brut, `waitid` en C. |
+| `std::sys::linux::pipe2` | `ptr target int flags -> int` | L'appel brut, `pipe2` en C. |
+| `std::sys::linux::dup3` | `int fd int target int flags -> int` | L'appel brut, `dup3` en C. |
+| `std::sys::linux::fcntl` | `int fd int command int argument -> int` | L'appel brut, `fcntl` en C. |
+| `std::sys::linux::ppoll` | `ptr files uint count ptr target -> int` | L'appel brut, `ppoll` en C. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | L'appel brut. |
 | `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | L'appel brut, `getrandom` en C : le nombre d'octets écrits. |
 | `std::sys::linux::clock_gettime` | `int clock ptr target -> int` | Écrit l'heure de `clock` dans `target` : ses secondes, puis ses nanosecondes, deux `int64` sur toutes les architectures. |

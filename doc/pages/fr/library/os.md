@@ -81,3 +81,31 @@ Un `os::Arg` a un `text` et un `kind`, un `os::ArgKind` :
 | `UNEXPECTED` | La valeur de `--verbose=value`, quand le programme ne l'a pas prise avec `:value`. | `value` |
 
 La valeur d'une option est dans son propre argument, `--output=file` et `-ofile`, ou c'est l'argument suivant, quel qu'il soit : dans `--output -v`, la valeur est `-v`. Seul le programme sait quelles options prennent une valeur : il appelle `:value` pour elles, avant le prochain `:next`. C'est lui qui écrit les erreurs et l'aide.
+
+## Lancer des programmes
+
+@example command
+
+`os::command` donne un `os::Command`, dont les textes sont copiés. Aucun shell ne les lit : un argument avec une espace ou une `*` arrive tel quel.
+
+| Mot | Pile | Effet |
+| --- | --- | --- |
+| `os::command` | `str program -> os::Command` | Le programme à lancer. Sans `/` dans son nom, il est cherché dans les dossiers de la variable `PATH`. |
+| `:arg` | `str text ptr os::Command ->` | Ajoute un argument. |
+| `:dir` | `str path ptr os::Command ->` | Lance le programme dans un autre dossier. Un nom comme `./tool` est alors cherché là. |
+| `:run` | `ptr os::Command -> Result[os::Status,Error]` | Lance le programme et attend sa fin. |
+| `:capture` | `ptr str::String output ptr str::String errors ptr os::Command -> Result[os::Status,Error]` | Pareil, et ajoute aux deux chaînes ce que le programme écrit sur sa sortie standard et sur sa sortie d'erreur. |
+| `:spawn` | `ptr os::Command -> Result[os::Process,Error]` | Lance le programme sans attendre. |
+| `os::Process:wait` | `os::Process -> Result[os::Status,Error]` | Attend la fin du programme, une seule fois. |
+| `os::Command:free` | `ptr os::Command ->` | Rend la mémoire de la commande. Une commande peut être lancée plusieurs fois avant. |
+
+Le programme a l'entrée, la sortie et l'erreur standard de celui-ci, son dossier courant, et son environnement avec les changements de `os::set_env`. Ce que celui-ci a écrit est encore dans son tampon : appeler `io::flush` avant, pour que cela sorte en premier. Les autres fichiers que ce programme a ouverts avec [fs](library/fs) ne sont pas donnés.
+
+Un `os::Status` a deux `int`, et `:success` vaut `true` quand `code` vaut 0 :
+
+| Membre | Valeur |
+| --- | --- |
+| `code` | Le statut du programme, de 0 à 255, ou 128 plus le signal quand un signal l'a arrêté, comme dans un shell. |
+| `signal` | Le signal qui l'a arrêté, sinon 0. |
+
+Un programme qui ne démarre pas est une erreur, pas un statut : `NOT_FOUND` quand lui ou son dossier n'existe pas, `PERMISSION_DENIED` quand il ne peut pas être lancé, `INVALID_ARGUMENT` quand un texte contient un octet nul. Un script a besoin d'une première ligne comme `#!/bin/sh`.

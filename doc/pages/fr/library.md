@@ -16,7 +16,7 @@ Un module s'inclut en entier, comme `addin "std/mem"`, ou un fichier à la fois,
 | [set](library/set) | `Set[T]`, des éléments présents une seule fois : union, intersection, différence. |
 | [hash](library/hash) | Les hachages des clés, et la méthode `:hash` d'un type du programme. |
 | [time](library/time) | Les durées, les horloges du système, les dates en UTC et leur texte. |
-| [os](library/os) | La sortie du programme, le dossier courant, les octets aléatoires, l'environnement, les options de la ligne de commande. |
+| [os](library/os) | La sortie du programme, le dossier courant, les octets aléatoires, l'environnement, les options de la ligne de commande, lancer des programmes. |
 | [sys](library/sys) | Les appels du système, bruts ou avec leurs erreurs, et les erreurs du système. |
 | [mem](library/mem) | La mémoire dynamique : le tas et les arènes. |
 | [option](options) | `Option` et `Result`, pour `try` et `unwrap`. |

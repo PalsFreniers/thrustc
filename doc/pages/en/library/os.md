@@ -81,3 +81,31 @@ A `os::Arg` has a `text` and a `kind`, a `os::ArgKind`:
 | `UNEXPECTED` | The value of `--verbose=value`, when the program has not taken it with `:value`. | `value` |
 
 The value of an option is in its own argument, `--output=file` and `-ofile`, or is the next argument, whatever it is: in `--output -v`, the value is `-v`. Only the program knows which options take a value: it calls `:value` for them, before the next `:next`. It writes the errors and the help.
+
+## Starting programs
+
+@example command
+
+`os::command` gives a `os::Command`, whose texts are copied. No shell reads them: an argument with a space or a `*` arrives as it is.
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `os::command` | `str program -> os::Command` | The program to start. Without a `/` in its name, it is looked for in the folders of the variable `PATH`. |
+| `:arg` | `str text ptr os::Command ->` | Adds an argument. |
+| `:dir` | `str path ptr os::Command ->` | Runs the program in another directory. A name such as `./tool` is then looked for there. |
+| `:run` | `ptr os::Command -> Result[os::Status,Error]` | Starts the program and waits for its end. |
+| `:capture` | `ptr str::String output ptr str::String errors ptr os::Command -> Result[os::Status,Error]` | The same, and adds what the program writes to its standard output and to its standard error to the two strings. |
+| `:spawn` | `ptr os::Command -> Result[os::Process,Error]` | Starts the program without waiting. |
+| `os::Process:wait` | `os::Process -> Result[os::Status,Error]` | Waits for the end of the program, once. |
+| `os::Command:free` | `ptr os::Command ->` | Gives the memory of the command back. A command can start several times before. |
+
+The program has the standard input, output and error of this one, its current directory, and its environment with the changes of `os::set_env`. What this one wrote is still in its buffer: call `io::flush` before, so that it comes first. The other files that this program opened with [fs](library/fs) are not given.
+
+A `os::Status` has two `int`, and `:success` is `true` when `code` is 0:
+
+| Member | Value |
+| --- | --- |
+| `code` | The status of the program, from 0 to 255, or 128 and the signal when a signal stopped it, as in a shell. |
+| `signal` | The signal that stopped it, else 0. |
+
+A program that does not start is an error, not a status: `NOT_FOUND` when it or its directory does not exist, `PERMISSION_DENIED` when it cannot be run, `INVALID_ARGUMENT` when a text has a zero byte. A script needs a first line such as `#!/bin/sh`.

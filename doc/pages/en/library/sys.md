@@ -30,6 +30,13 @@ The data comes first and the file descriptor last, on top of the stack:
 | `std::sys::linux::getpid` | `-> int` | The raw call, `getpid` in C. |
 | `std::sys::linux::getcwd` | `ptr target uint len -> int` | The raw call, `getcwd` in C. |
 | `std::sys::linux::chdir` | `ptr path -> int` | The raw call, `chdir` in C. |
+| `std::sys::linux::fork` | `-> int` | The raw call, `fork` in C. |
+| `std::sys::linux::execve` | `ptr path ptr words ptr variables -> int` | The raw call, `execve` in C. |
+| `std::sys::linux::waitid` | `int kind int id ptr target int flags -> int` | The raw call, `waitid` in C. |
+| `std::sys::linux::pipe2` | `ptr target int flags -> int` | The raw call, `pipe2` in C. |
+| `std::sys::linux::dup3` | `int fd int target int flags -> int` | The raw call, `dup3` in C. |
+| `std::sys::linux::fcntl` | `int fd int command int argument -> int` | The raw call, `fcntl` in C. |
+| `std::sys::linux::ppoll` | `ptr files uint count ptr target -> int` | The raw call, `ppoll` in C. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | The raw call. |
 | `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | The raw call, `getrandom` in C: the number of bytes written. |
 | `std::sys::linux::clock_gettime` | `int clock ptr target -> int` | Writes the time of `clock` to `target`: its seconds, then its nanoseconds, two `int64` on every architecture. |

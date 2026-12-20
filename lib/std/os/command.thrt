@@ -1,0 +1,248 @@
+// The programs that this one starts: `os::Command`, `os::Process`, `os::Status`.
+addin "std/sys"
+addin "std/list"
+addin "std/str/string"
+addin "std/str/search"
+addin "std/str/cut"
+addin "std/os/environment"
+
+namespace std
+namespace os
+  private const CLOSE_ON_EXEC 524288 end // O_CLOEXEC: the program started does not get the file.
+
+  // How a program ended. `signal` is the signal that stopped it, 0 when it stopped by itself; `code` is then its
+  // status, else 128 and the signal, as in a shell.
+  struct Status int code int signal end
+
+  fn Status:success Status self -> bool as self.code 0 = end
+
+  // A program that runs.
+  struct Process int pid end
+
+  // Waits for the end of the program, once: the number of the process may then be the one of another.
+  fn Process:wait Process self -> result::Result[Status,sys::Error] as
+    alloc uint64 about 16 end // A `siginfo_t`.
+    // P_PID and WEXITED; -4 is EINTR, a signal of this program.
+    0 during _ 1 self.pid about.data @ptr 4 sys::linux::waitid dup -4 = go end sys::checked try _
+    about.data @ptr let ptr answer in
+      #if BITS 32 =
+      answer 20 + ,int32 @int
+      #else
+      answer 24 + ,int32 @int
+      #end
+      let int value in
+        if answer 8 + ,int32 @int 1 = go value 0 else 128 value + value end // CLD_EXITED
+      end
+    end
+    result::ok[Status,sys::Error]
+  end
+
+  // A program to start, with its arguments.
+  struct Command
+    str::String words  // The program, then its arguments, each with a zero at its end.
+    str::String folder // Where it runs, with a zero at its end; empty for the current directory.
+    bool broken        // Whether a text has a zero, which the system does not take.
+  end
+
+  private fn Command:put str text ptr str::String target ptr Command self as
+    if text "\0" str::contains go true self .Command.broken end
+    text target :append
+    0 @uint8 target :push
+  end
+
+  // Adds an argument, given as it is: no shell reads it.
+  fn Command:arg str text ptr Command self as text addrof self.words self :put end
+
+  // Runs the program in the directory `file_path`, where a name of program with a `/` and a relative PATH then start.
+  fn Command:dir str file_path ptr Command self as
+    addrof self.folder :clear
+    file_path addrof self.folder self :put
+  end
+
+  // Gives back the memory of the command; the programs that it started go on.
+  fn Command:free ptr Command self as addrof self.words :free addrof self.folder :free end
+
+  // The program `program`, looked for in PATH when its name has no `/`. Its texts are copied.
+  fn command str program -> Command as
+    str::new str::new false let Command made in
+      program addrof made :arg
+      made
+    end
+  end
+
+  // Adds to `target` the paths where the program can be, each with a zero at its end.
+  private fn candidates str program ptr str::String target as
+    if program "/" str::contains program.len 0 @uint = | go
+      program target :append 0 @uint8 target :push ret
+    end
+    "/bin:/usr/bin" "PATH" env :or ":" str::split let str::Split folders in
+      true during go
+        addrof folders :next let option::Option[str] found in
+          if found.present go
+            found.value let str folder in
+              // An empty one is the current directory.
+              if folder.len 0 @uint > go folder target :append '/' @uint8 target :push end
+            end
+            program target :append 0 @uint8 target :push
+          end
+          found.present
+        end
+      end
+    end
+  end
+
+  // Where the string that starts at `start`, with a zero at its end, stops: after the zero.
+  private fn after ptr data uint start -> uint as
+    start during dup data + ,8 0 @uint8 != go 1 + end 1 +
+  end
+
+  // Adds to `target` the address of each string of `text`, then a null.
+  private fn addresses ptr str::String text ptr list::List[ptr] target as
+    0 @uint during dup text.len < go
+      let uint start in text.data start + target :push text.data start after end
+    end _
+    null target :push
+  end
+
+  // In the new process: gives a failed call to the first one through the pipe `report`, and stops.
+  private fn needed int value int report -> int as
+    if value 0 < go
+      alloc int32 failure 1 end
+      0 value - @int32 failure .
+      failure @ptr 4 @uint report sys::linux::write _
+      127 sys::exit
+    end
+    value
+  end
+
+  // A copy of `fd` from 3 on, so that the standard files do not replace it: F_DUPFD_CLOEXEC.
+  private fn above int fd -> int as fd 1030 3 sys::linux::fcntl end
+
+  // In the new process: becomes the program, or stops. It takes no memory, as another thread may have been doing it.
+  private fn become str paths ptr words ptr variables ptr folder int output int errors int first_report as
+    first_report above first_report needed let int report in
+      if output 0 >= go
+        output above report needed errors above report needed let int o int e in
+          o 1 0 sys::linux::dup3 report needed _
+          e 2 0 sys::linux::dup3 report needed _
+        end
+      end
+      if folder null != go folder sys::linux::chdir report needed _ end
+      // The next folder of PATH when the file is not there (ENOENT, ENOTDIR) or cannot be run (EACCES), the error
+      // that stays when there is nothing better.
+      -2 0 @uint during dup paths.len < go
+        let int failure uint start in
+          paths.data @ptr start + words variables sys::linux::execve let int status in
+            if status -2 = status -20 = | go failure
+            else if status -13 = go status
+            else status report needed end end
+          end
+          paths.data @ptr start after
+        end
+      end _
+      report needed _
+    end
+  end
+
+  // Starts the program with `output` and `errors` as its standard outputs, or those of this program when they are -1.
+  private fn Command:start int output int errors ptr Command self -> result::Result[Process,sys::Error] as
+    if self.broken go sys::Error::INVALID_ARGUMENT result::err[Process,sys::Error] ret end
+    // The pipe closes by itself when the program starts: it only gives something on a failure.
+    alloc int32 report 2 end
+    report.data @ptr CLOSE_ON_EXEC sys::linux::pipe2 sys::checked try _
+    str::new list::new[ptr] list::new[ptr]
+    let str::String paths list::List[ptr] words list::List[ptr] variables in
+      self.words.data @ptr 0 @uint after 1 - self.words.data @ptr(uint8) addrof paths candidates
+      addrof self.words addrof words addresses
+      thrust::envp , let array str all in
+        0 @uint during dup all.len < go
+          let uint i in at all i end , let str entry in entry.data @ptr addrof variables :push end i 1 + end
+        end _
+      end
+      null addrof variables :push
+      sys::linux::fork let int child in
+        if child 0 = go
+          addrof paths :view words.data variables.data
+          if self.folder.len 0 @uint = go null else self.folder.data end
+          output errors at report 1 end , @int become
+        end
+        addrof paths :free addrof words :free addrof variables :free
+        at report 1 end , @int sys::linux::close _
+        alloc uint8 failure 4 end
+        // Nothing when the process does not exist: its end of the pipe was the last one.
+        0 @uint failure at report 0 end , @int sys::read :or let uint size in
+          at report 0 end , @int sys::linux::close _
+          child sys::checked try _
+          if size 4 @uint = go
+            child let Process dead in dead :wait :is_ok _ end
+            failure.data @ptr ,int32 @sys::Error result::err[Process,sys::Error] ret
+          end
+        end
+        child result::ok[Process,sys::Error]
+      end
+    end
+  end
+
+  // Starts the program and does not wait: call `:wait` on the process. It has the standard files of this one.
+  fn Command:spawn ptr Command self -> result::Result[Process,sys::Error] as -1 -1 self :start end
+
+  // Starts the program and waits for its end.
+  fn Command:run ptr Command self -> result::Result[Status,sys::Error] as self :spawn try :wait end
+
+  // Reads what is there in `fd`: false at the end.
+  private fn take int fd ptr str::String target -> result::Result[bool,sys::Error] as
+    4096 @uint target :reserve
+    target.capacity target.len - target.data target.len + @ptr(uint8) fd sys::read try let uint count in
+      target.len count + target .str::String.len
+      count 0 @uint !=
+    end
+    result::ok[bool,sys::Error]
+  end
+
+  // Reads the two pipes until their end, each as soon as it has something: the program never waits for the other one.
+  private fn take_both int first int second ptr str::String output ptr str::String errors -> result::Result[bool,sys::Error] as
+    // Two `struct pollfd`: the file, then what is awaited (POLLIN) and what came, 16 bits each. -1 is no file.
+    alloc int32 polled 4 end
+    first @int32 at polled 0 end .
+    second @int32 at polled 2 end .
+    during at polled 0 end , @int 0 >= at polled 2 end , @int 0 >= | go
+      1 @int32 at polled 1 end .
+      1 @int32 at polled 3 end .
+      0 during _ polled.data @ptr 2 @uint null sys::linux::ppoll dup -4 = go end sys::checked try _
+      if at polled 1 end , @int 65536 >= at polled 1 end , @int 0 < | go
+        if first output take try ! go -1 @int32 at polled 0 end . end
+      end
+      if at polled 3 end , @int 65536 >= at polled 3 end , @int 0 < | go
+        if second errors take try ! go -1 @int32 at polled 2 end . end
+      end
+    end
+    true result::ok[bool,sys::Error]
+  end
+
+  // Starts the program, adds what it writes to the standard output to `output` and to the standard error to `errors`,
+  // and waits for its end.
+  fn Command:capture ptr str::String output ptr str::String errors ptr Command self -> result::Result[Status,sys::Error] as
+    alloc int32 one 2 end
+    alloc int32 two 2 end
+    one.data @ptr CLOSE_ON_EXEC sys::linux::pipe2 sys::checked try _
+    two.data @ptr CLOSE_ON_EXEC sys::linux::pipe2 sys::checked let result::Result[int,sys::Error] made in
+      if made.ok ! go
+        at one 0 end , @int sys::linux::close _ at one 1 end , @int sys::linux::close _
+        made.error result::err[Status,sys::Error] ret
+      end
+    end
+    at one 1 end , @int at two 1 end , @int self :start let result::Result[Process,sys::Error] started in
+      at one 1 end , @int sys::linux::close _ at two 1 end , @int sys::linux::close _
+      if started.ok go at one 0 end , @int at two 0 end , @int output errors take_both
+      else started.error result::err[bool,sys::Error] end
+      let result::Result[bool,sys::Error] taken in
+        at one 0 end , @int sys::linux::close _ at two 0 end , @int sys::linux::close _
+        if started.ok ! go started.error result::err[Status,sys::Error] ret end
+        started.value :wait let result::Result[Status,sys::Error] ended in
+          if taken.ok go ended else taken.error result::err[Status,sys::Error] end
+        end
+      end
+    end
+  end
+end
+end

@@ -1,0 +1,30 @@
+addin "std/io"
+addin "std/str"
+addin "std/os"
+use std
+
+fn main -> int as
+  // What a program writes.
+  "seq" os::command str::new str::new let os::Command count str::String out str::String err in
+    "1" addrof count :arg "3" addrof count :arg
+    addrof out addrof err addrof count :capture unwrap let os::Status status in
+      if status :success go addrof out :view else addrof err :view end :print
+    end
+    addrof count :free addrof out :free addrof err :free
+  end
+
+  // A program that writes where this one does, after what this one wrote.
+  "the program says:" :println
+  io::flush unwrap _
+  "sh" os::command let os::Command shell in
+    "-c" addrof shell :arg "echo hello; exit 3" addrof shell :arg
+    addrof shell :run unwrap let os::Status status in status.code :println end
+    addrof shell :free
+  end
+
+  "no-such-program" os::command let os::Command missing in
+    addrof missing :run let result::Result[os::Status,sys::Error] r in r.error :name :println end
+    addrof missing :free
+  end
+  0
+end
