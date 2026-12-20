@@ -1,0 +1,1 @@
+fn main -> int as va_init 5 end let va_list args in args :len[int] _ end 0 end

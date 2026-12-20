@@ -65,6 +65,12 @@ fn void Parser.method(&self, Token* keyword, Token* name, sz colon, Pending* pen
 	}
 	Symbol* owner = self.method_owner(owner_token, owner_text, false);
 	String key = string::tformat("%s:%s", owner.name, method);
+	if (owner.type == VA_LIST && is_va_method(method))
+	{
+		report(name, REDEFINITION, "the method `%s` is built into the language", key);
+		help("choose another name: `va_list` has `:len`, `:type`, `:type_name`, `:get[T]` and `:is[T]`");
+		abort_compilation();
+	}
 	self.new_method(name, key);
 	self.reject_pragmas(pending, keyword, true, true);
 	Function* function = self.open_function(keyword, name, pending);
@@ -192,13 +198,23 @@ fn void Parser.no_method(&self, Token* token, String type_name, DataType type, S
 fn void Parser.method_call(&self, Token* token)
 {
 	String method = token.text[1..];
+	// `:get[int]`: the methods of `va_list` that read a type.
+	DataType argument = NO_TYPE;
+	if (try open = method.index_of_char('['))
+	{
+		if (!method.ends_with("]")) bad_type_arguments(token, string::tformat("`%s` does not end with `]`", token.text));
+		Symbol*[] types = self.type_arguments(token, open + 2, method[open + 1:method.len - open - 2]);
+		if (types.len != 1) bad_va_method(token, string::tformat("`%s` takes one type between brackets", token.text));
+		argument = types[0].type;
+		method = method[:open];
+	}
 	if (!is_identifier(method))
 	{
 		report(token, FUNCTION_NAME, "`%s` is not a method name", method);
 		help("a method call is `:` and the name of the method, for example `:norm`");
 		abort_compilation();
 	}
-	self.program.ops.push({ .kind = METHOD, .token = token, .text = method, .space = self.here_space() });
+	self.program.ops.push({ .kind = METHOD, .token = token, .text = method, .space = self.here_space(), .type = argument, .operand = argument != NO_TYPE ? 1 : 0 });
 }
 
 <*
@@ -220,6 +236,12 @@ fn void Lowerer.call_method(&self, Op* op)
 	// A struct whose last member is a pointer is the receiver, not that pointer.
 	bool pointer = !top.group && top.type.is_typed_pointer();
 	DataType type = top.group ? (DataType)(top.group - 1) : pointer ? top.type.pointee() : top.type;
+	if (type == VA_LIST && !pointer && is_va_method(call.text))
+	{
+		self.va_method(op);
+		return;
+	}
+	if (call.operand) bad_va_method(call.token, string::tformat("only `:get` and `:is` of `va_list` take a type between brackets, not `:%s` of `%s`", call.text, type.label()));
 	Method* method = program.find_method(type, call.text);
 	if (!method)
 	{

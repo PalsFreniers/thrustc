@@ -151,6 +151,7 @@ fn void Parser.eval_keyword(&self, Token* token, Stack* stack)
 		case NULL:     self.put(stack, known_cell(PTR, 0, token, self.bits));
 		case SIZEOF:   self.put(stack, known_cell(INT, self.type_expr(self.expect_type(token)).size, token, self.bits));
 		case ALIGNOF:  self.put(stack, known_cell(INT, self.type_expr(self.expect_type(token)).align, token, self.bits));
+		case TYPEID:   self.put(stack, known_cell(int_type(64, false, self.bits), type_id(self.type_expr(self.expect_type(token)).type), token, self.bits));
 		case OFFSETOF: self.put(stack, known_cell(INT, self.offset_of(token), token, self.bits));
 		case ISTYPE:   self.istype_value(token, stack);
 		case RESET:
@@ -520,7 +521,7 @@ fn bool opens_block(Keyword keyword)
 {
 	switch (keyword)
 	{
-		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: case TEST: case ASSERTION: case ASM: return true;
+		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: case TEST: case ASSERTION: case ASM: case VA_INIT: return true;
 		default: return false;
 	}
 }

@@ -2,7 +2,7 @@ module thrust;
 import std::io::file;
 
 const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
-const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics" };
 
 fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
 {
@@ -60,6 +60,29 @@ fn void indices_are_checked_when_the_program_runs() @test
 			test::eq(outside.run.code, 101);
 		}
 	}
+}
+
+fn void va_lists_check_their_values_when_the_program_runs() @test
+{
+	String[] cases = { "type", "index", "negative" };
+	String[] errors = { "11:35: value 0 of the va_list is a float64, not an int", "12:38: index 2 out of the bounds of 2 elements", "13:42: index -1 out of the bounds of 2 elements" };
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome inside = build_and_run("variadics_fail", target, "-O2");
+		if (!inside.ran) continue;
+		test::eq(inside.run.out, "1\ntwo\n2\n");
+		foreach (i, which : cases)
+		{
+			Outcome outside = build_and_run("variadics_fail", target, "-O2", { which }, which);
+			test::eq(outside.run.out, "1\n");
+			test::eq(outside.run.err, string::tformat("test/programs/variadics_fail.thrt:%s\n", errors[i]));
+			test::eq(outside.run.code, 101);
+		}
+	}
+	// Without the start of the standard library, as without a system, a wrong type is an invalid instruction.
+	String source = "fn main -> int as va_init 1 end let va_list a in 0 a :get[bool] _ end 0 end";
+	test::@check(ir_of(source).contains("llvm.trap"), "a trap without std/crt");
+	test::@check(ir_of(source, crt: true).contains("call void @\"std::crt::va_wrong_type\""), "the function of std/crt");
 }
 
 fn void unsafe_arrays_skip_the_checks() @test
@@ -416,6 +439,19 @@ fn void static_libraries_link_through_extern() @test
 	compile(&program, string::tformat("%s/library/use_extern.thrt", PROGRAMS), {});
 	Run run = execute({ string::tformat("%s/use_extern", BUILD) });
 	test::eq(run.out, read_text(string::tformat("%s/library/use_extern.out", PROGRAMS)));
+	test::eq(run.code, 0);
+}
+
+fn void libraries_read_the_va_list_of_a_program() @test
+{
+	Options library = test_options(string::tformat("%s/va_list", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/va_list.thrt", PROGRAMS), {});
+	Options program = test_options(string::tformat("%s/use_va_list", BUILD));
+	program.link_args.push(string::tformat("%s/va_list.a", BUILD));
+	compile(&program, string::tformat("%s/library/use_va_list.thrt", PROGRAMS), {});
+	Run run = execute({ string::tformat("%s/use_va_list", BUILD) });
+	test::eq(run.out, read_text(string::tformat("%s/library/use_va_list.out", PROGRAMS)));
 	test::eq(run.code, 0);
 }
 

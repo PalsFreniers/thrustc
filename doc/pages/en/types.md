@@ -50,4 +50,4 @@ On the other targets, floats need a floating point unit: without one, as on `elf
 
 ## Pointers
 
-`ptr` is an address of bytes, `ptr T` an address of `T` values, see [Memory](memory). Pointers of the same type compare. `array T` is a view of elements, see [Structs, unions and arrays](aggregates), and `fn … end` a function pointer, see [Function pointers](function-pointers).
+`ptr` is an address of bytes, `ptr T` an address of `T` values, see [Memory](memory). Pointers of the same type compare. `array T` is a view of elements, see [Structs, unions and arrays](aggregates), and `fn … end` a function pointer, see [Function pointers](function-pointers). `va_list` holds values of any types with their types, see [Variadic functions](variadics).

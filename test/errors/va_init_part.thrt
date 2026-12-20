@@ -1,0 +1,2 @@
+struct Pair int a int b end
+fn main -> int as 1 2 let Pair p in p va_init dup end _ _ _ end 0 end

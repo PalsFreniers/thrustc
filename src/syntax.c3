@@ -24,9 +24,10 @@ const DataType UINT64  = (DataType)12;
 const DataType STR_TYPE = (DataType)13;
 const DataType FLOAT32  = (DataType)14;
 const DataType FLOAT64  = (DataType)15;
+const DataType VA_LIST  = (DataType)16;
 const DataType NO_TYPE = (DataType)0xFFFFFFFF;
 
-const uint BUILTIN_TYPES = 16;
+const uint BUILTIN_TYPES = 17;
 const uint MAX_TYPES = 2048;
 
 enum TypeKind : char
@@ -77,6 +78,8 @@ fn void reset_types()
 	type_table[(uint)STR_TYPE] = { .kind = STRUCTURE, .pointee = NO_TYPE, .name = "str" };
 	type_table[(uint)FLOAT32] = { .kind = FLOAT, .bits = 32, .pointee = NO_TYPE, .name = "float32" };
 	type_table[(uint)FLOAT64] = { .kind = FLOAT, .bits = 64, .pointee = NO_TYPE, .name = "float64" };
+	// An address that only the methods of `va_list` read: as a `type ptr as va_list`, it only compares.
+	type_table[(uint)VA_LIST] = { .kind = NOMINAL, .pointee = PTR, .name = "va_list" };
 }
 
 fn TypeInfo* DataType.info(self)
@@ -310,6 +313,8 @@ enum Keyword : char (String word)
 	TEST     { "test" },
 	ASSERTION { "assert" },
 	ASM      { "asm" },
+	VA_INIT  { "va_init" },
+	TYPEID   { "typeid" },
 }
 
 enum TokenKind : char (String label)

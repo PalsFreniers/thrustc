@@ -2,7 +2,7 @@
 
 ## Compile time expressions
 
-Constants, sizes of `alloc`, values of enumerators, `static_assert` and `#if` are evaluated while compiling. They can use literals, constants, enumerators, the stack words, the arithmetic and comparison operators, casts, `sizeof`, `alignof`, `offsetof`, `istype` and `offset`/`reset`. Floats are evaluated as at run time, and strings only compare with `=` and `!=`. An operator defined by the program cannot be used.
+Constants, sizes of `alloc`, values of enumerators, `static_assert` and `#if` are evaluated while compiling. They can use literals, constants, enumerators, the stack words, the arithmetic and comparison operators, casts, `sizeof`, `alignof`, `offsetof`, `typeid`, `istype` and `offset`/`reset`. Floats are evaluated as at run time, and strings only compare with `=` and `!=`. An operator defined by the program cannot be used.
 
 ## Layout queries
 

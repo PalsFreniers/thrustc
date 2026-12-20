@@ -50,4 +50,4 @@ Sur les autres cibles, les flottants ont besoin d'une unité de calcul flottant 
 
 ## Pointeurs
 
-`ptr` est une adresse d'octets, `ptr T` une adresse de valeurs `T`, voir [Mémoire](memory). Les pointeurs de même type se comparent. `array T` est une vue sur des éléments, voir [Structs, unions et tableaux](aggregates), et `fn … end` un pointeur de fonction, voir [Pointeurs de fonction](function-pointers).
+`ptr` est une adresse d'octets, `ptr T` une adresse de valeurs `T`, voir [Mémoire](memory). Les pointeurs de même type se comparent. `array T` est une vue sur des éléments, voir [Structs, unions et tableaux](aggregates), et `fn … end` un pointeur de fonction, voir [Pointeurs de fonction](function-pointers). `va_list` contient des valeurs de tous types avec leurs types, voir [Fonctions variadiques](variadics).

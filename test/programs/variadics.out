@@ -1,0 +1,28 @@
+int8 -5
+uint64 18446744073709551615
+int 42
+float32 1.500000
+float64 2.250000
+bool true
+str text
+ptr int 7
+geo::Point 2 3
+Line 2 3
+Word 1065353216
+Color 2
+other Meters
+Unary 42
+va_list of 3
+15 values, then 9
+int 11
+10
+int 0
+int 1
+int 4
+0
+8
+2.500000
+3
+before the defer
+str deferred
+2

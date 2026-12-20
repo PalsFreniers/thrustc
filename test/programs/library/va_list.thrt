@@ -1,0 +1,19 @@
+// A library built apart from `use_va_list.thrt`: it reads the va_list of the program by the typeids, which are the
+// same in both compilations.
+namespace geo
+  struct Point int32 x int32 y end
+end
+
+// The lengths of the str, the products of the points and the ints, added; the other values count 1000.
+#pragma export "lib_total"
+fn total va_list args -> int as
+  0 0 @uint during dup args :len < go
+    let int sum uint i in
+      if i args :is[str] go i args :get[str] let str s in s.len @int end
+      elif i args :is[geo::Point] go i args :get[geo::Point] let geo::Point p in p.x p.y * @int end
+      elif i args :is[int] go i args :get[int]
+      else 1000 end
+      sum + i 1 +
+    end
+  end _
+end

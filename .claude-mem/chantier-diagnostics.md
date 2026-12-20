@@ -288,3 +288,13 @@ Puis : --lsp.
     résultat bit pour bit égal à x64. asm refuse les flottants : sqrt passe par l'adresse. Référence de calcul : mpmath (python3 -I).
 - Étape à faire juste APRÈS S8 (validé 2026-12-20) : limite E0305, les noms internes (paramètres, let) d un générique de la lib ne doivent plus se heurter aux fonctions du programme (ex. fn next ou fn before dans le programme). → Fait : liaisons qui cachent les noms extérieurs (sauf macros), avertissement W0301 hors de la lib standard.
 - S9 décisions (2026-12-20) : std::check partout, toujours actif (debug et release), code 102 ; place donnée par `#pragma caller_place` (dernier paramètre `str` écrit, rempli par le compilateur, pas d adresse) ; message obligatoire sur toutes les vérifications ; near = tolérance absolue ; `#pragma noreturn` (check::fail, os::exit…) ; `=`/`!=` sur str définis dans std/str (pas sur bool : `^ !`).
+
+## Variadiques (décidé le 2026-12-20)
+- va_list : type intégré (une cellule), paramètre placé n'importe où ; valeur thrust qui garde les types (pas l'ABI C). Un extern écrit en thrust prend un va_list tel quel.
+- Construction : `va_init … end` ; les cellules au-dessus de la hauteur du début forment les valeurs ; le bloc PEUT consommer en dessous. Une struct (ou str) = UNE valeur. Mémoire dans le cadre de la fonction (comme C), pas rendable.
+- Lecture par indice vérifiée, méthodes INTÉGRÉES (sans addin) : :len, :type (typeid), :type_name, :get[T] (101 + place si mauvais type), :is[T] (bool) ; pas de sucre istype.
+- typeid T : uint64 = hachage du nom complet (stable entre compilations) ; alias = même typeid, type = autre.
+- Cva_list (V2) : mot-clé `va_rebind` (va_list → Cva_list, mémoire dans la fonction), tous types selon l'ABI C ; opaque (thrust ne le lit pas) ; pas d'extern C à `...` (passer par vprintf…). Doc : Cva_list seulement pour les fonctions hors du langage.
+- flatout : pas maintenant (une struct est déjà ses cellules).
+- Découpage : V1 (va_list, va_init, typeid, méthodes, messages) puis V2 (Cva_list, va_rebind, 5 cibles, testé contre du C compilé par clang 19).
+- PLUS TARD (trouvé en vérifiant V1, pas lié aux variadiques) : un programme et une bibliothèque thrust compilée à part qui incluent tous deux std/io ne se lient pas (symboles en double : int:print…). Et une bibliothèque n'a pas std/crt/bounds : un indice hors bornes ou un mauvais :get y finit en trap, sans message.

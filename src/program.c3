@@ -51,6 +51,8 @@ enum OpKind : char (String label)
 	ASSERT_OPEN   { "assert" },
 	ASSERT_CHECK  { "end of assert" },
 	ASM           { "asm" },
+	VA_OPEN       { "va_init" },
+	VA_CLOSE      { "end of va_init" },
 }
 
 struct Variable

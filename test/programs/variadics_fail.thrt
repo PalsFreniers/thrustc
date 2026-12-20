@@ -1,0 +1,19 @@
+// `:get` checks the index and the type when the program runs. With `type`, `index` or `negative` one is wrong,
+// and the program stops with its place, after what it wrote.
+addin "std/io"
+addin "std/str"
+use std
+
+fn main -> int as
+  va_init 1.5 "two" end let va_list args in
+    1 :println
+    if #v.len 1 @uint = go "" else #v let array str all in at all 1 end , end end let str which in
+      if which "type" = go 0 args :get[int] :println
+      elif which "index" = go 2 args :get[str] :println
+      elif which "negative" = go -1 args :get[str] :println
+      else 1 args :get[str] :println end
+    end
+  end
+  2 :println
+  0
+end

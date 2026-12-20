@@ -230,3 +230,33 @@ use std
 fn first -> int as 5 option::some[int] unwrap end
 fn main -> int as first end
 ```
+
+## E0415: `va_init` coupe une struct
+
+Les valeurs de `va_init` sont les cellules que son bloc laisse au-dessus de la pile de départ, et une struct doit y être entière : ici le bloc copie un membre de `p`.
+
+```thrust
+struct Pair int a int b end
+fn main -> int as 1 2 let Pair p in p va_init dup end _ _ _ end 0 end
+```
+
+Poser la valeur entière dans le bloc :
+
+```thrust
+struct Pair int a int b end
+fn main -> int as 1 2 let Pair p in va_init p end _ end 0 end
+```
+
+## E0416: une méthode de `va_list` avec ou sans type
+
+`:get` et `:is` d'un `va_list` prennent le type de la valeur entre crochets ; `:len`, `:type` et `:type_name` n'en prennent pas, ni les méthodes des autres types.
+
+```thrust
+fn main -> int as va_init 5 end let va_list args in 0 args :get _ end 0 end
+```
+
+Écrire le type qu'a la valeur :
+
+```thrust
+fn main -> int as va_init 5 end let va_list args in 0 args :get[int] _ end 0 end
+```

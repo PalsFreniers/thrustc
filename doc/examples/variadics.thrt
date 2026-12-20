@@ -1,0 +1,27 @@
+addin "std/io"
+use std
+
+struct Point int x int y end
+
+// Prints each value by its type; the `va_list` can be any parameter.
+fn show va_list args str title as
+  title :println
+  0 @uint during dup args :len < go
+    peek uint i in
+      "  " :print
+      if i args :is[int] go i args :get[int] :println
+      elif i args :is[str] go i args :get[str] :println
+      elif i args :is[Point] go i args :get[Point] let Point p in p.x :print "," :print p.y :println end
+      else "a value of type " :print i args :type_name :println end
+    end
+    1 +
+  end _
+end
+
+fn main -> int as
+  1 2 let Point p in
+    va_init 42 "text" p 2.5 end "four values:" show
+  end
+  va_init end "none:" show
+  0
+end

@@ -1,0 +1,6 @@
+[ERROR E0305] test/errors/va_method_builtin.thrt:1:4 => the method `va_list:len` is built into the language
+    1 | fn va_list:len va_list self -> int as 0 end
+      |    ^~~~~~~~~~~
+[HELP] choose another name: `va_list` has `:len`, `:type`, `:type_name`, `:get[T]` and `:is[T]`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0305`.

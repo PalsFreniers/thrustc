@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/variadics.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","id":10,"result":{"contents":{"kind":"markdown","value":"```thrust\nstruct Point\n```\nsize 16, alignment 8"},"range":{"start":{"line":2,"character":14},"end":{"line":2,"character":19}}}}
+{"jsonrpc":"2.0","id":11,"result":{"contents":{"kind":"markdown","value":"```thrust\nstruct Point\n```\nsize 16, alignment 8"},"range":{"start":{"line":5,"character":9},"end":{"line":5,"character":14}}}}
+{"jsonrpc":"2.0","id":2,"result":null}

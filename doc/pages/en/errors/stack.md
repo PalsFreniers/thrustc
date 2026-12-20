@@ -230,3 +230,33 @@ use std
 fn first -> int as 5 option::some[int] unwrap end
 fn main -> int as first end
 ```
+
+## E0415: `va_init` cuts a struct
+
+The values of `va_init` are the cells that its block leaves above the stack it started from, and a struct must be there whole: here the block copies one member of `p`.
+
+```thrust
+struct Pair int a int b end
+fn main -> int as 1 2 let Pair p in p va_init dup end _ _ _ end 0 end
+```
+
+Push the whole value inside the block:
+
+```thrust
+struct Pair int a int b end
+fn main -> int as 1 2 let Pair p in va_init p end _ end 0 end
+```
+
+## E0416: a method of `va_list` with or without a type
+
+`:get` and `:is` of a `va_list` take the type of the value between brackets; `:len`, `:type` and `:type_name` take none, and the methods of the other types neither.
+
+```thrust
+fn main -> int as va_init 5 end let va_list args in 0 args :get _ end 0 end
+```
+
+Write the type that the value has:
+
+```thrust
+fn main -> int as va_init 5 end let va_list args in 0 args :get[int] _ end 0 end
+```

@@ -1,5 +1,6 @@
-// What an executable does on Linux when an index or a range is out of the bounds of an array: the compiler calls
-// these functions. Without them, without a system or on the other ones, it stops on an invalid instruction.
+// What an executable does on Linux when an index or a range is out of the bounds of an array, or when `:get` of a
+// `va_list` reads a value of another type: the compiler calls these functions. Without them, without a system or
+// on the other ones, it stops on an invalid instruction.
 #if LIBC !
 addin "std/sys/linux"
 
@@ -41,6 +42,24 @@ namespace crt
   fn range_out_of_bounds str place int low int high uint length as
     thrust::fini
     place report ": range " report low @int64 report_number ".." report high @int64 report_number length stop
+  end
+
+  // `a` or `an` before the name of a type.
+  private fn report_type str name as
+    if name.len 0 @uint > go
+      name.data ,8 let uint8 c in c 'a' = c 'e' = | c 'i' = | c 'o' = | c 'u' = | end
+    else false end
+    if go "an " else "a " end report name report
+  end
+
+  // `<place>: value <index> of the va_list is a <actual>, not a <expected>` on the standard error, and the code 101:
+  // `:get` read a value of another type.
+  #pragma noreturn
+  fn va_wrong_type str place int index str expected str actual as
+    thrust::fini
+    place report ": value " report index @int64 report_number " of the va_list is " report actual report_type
+    ", not " report expected report_type "\n" report
+    101 sys::linux::exit
   end
 end
 end

@@ -183,8 +183,8 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	begin_compilation(options.error_limit);
 	references.tinit();
 	parser.define_str(target.bits / 8);
-	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64 };
-	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64" };
+	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64, VA_LIST };
+	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64", "va_list" };
 	foreach (i, type : builtins)
 	{
 		List{Member} members;
@@ -607,6 +607,10 @@ fn void Parser.keyword(&self, Token* token)
 		case TEST:     self.test_block(token);
 		case ASSERTION: self.assertion(token);
 		case ASM:      self.asm_block(token);
+		case TYPEID:   self.emit_push(token, int_type(64, false, self.bits), type_id(self.type_expr(self.expect_type(token)).type));
+		case VA_INIT:
+			if (!self.current) self.function_only(token);
+			self.open(token, VA_OPEN);
 		case UNWRAP:
 			if (!self.current) self.function_only(token);
 			self.program.ops.push({ .kind = UNWRAP, .token = token });
@@ -738,6 +742,8 @@ fn void Parser.end(&self, Token* token)
 			self.locals.clear();
 			self.emit(RETURN, token);
 			function.last = self.here() - 1;
+		case VA_OPEN:
+			self.emit(VA_CLOSE, token, block);
 		case ASSERT_OPEN:
 			self.emit(ASSERT_CHECK, token, block);
 			self.program.ops[self.here() - 1].text = open.text;

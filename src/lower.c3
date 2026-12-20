@@ -221,6 +221,8 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case ASSERT_OPEN:   self.asserts.push(stack.len());
 		case ASSERT_CHECK:  self.assertion(op);
 		case ASM:           self.inline_asm(op);
+		case VA_OPEN:       self.va_heights.push(stack.len());
+		case VA_CLOSE:      self.va_close(op);
 		default:            break;
 	}
 }

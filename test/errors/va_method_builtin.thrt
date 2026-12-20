@@ -1,0 +1,2 @@
+fn va_list:len va_list self -> int as 0 end
+fn main -> int as 0 end

@@ -1,0 +1,16 @@
+// Gives a va_list to a function of `va_list.thrt`, built apart as a static library.
+addin "std/io"
+use std
+
+namespace geo
+  struct Point int32 x int32 y end
+end
+
+extern lib_total va_list args -> int end
+
+fn main -> int as
+  3 @int32 4 @int32 let geo::Point p in
+    va_init "from the program" p 7 2.5 end lib_total :println
+  end
+  0
+end

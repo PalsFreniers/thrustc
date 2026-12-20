@@ -1,0 +1,6 @@
+[ERROR E0416] test/errors/va_method_type.thrt:1:58 => `:len` of `va_list` takes no type between brackets
+    1 | fn main -> int as va_init 5 end let va_list args in args :len[int] _ end 0 end
+      |                                                          ^~~~~~~~~
+[HELP] `i args :get[int]` reads the value `i` of `args` as an `int`, `i args :is[int]` tells whether it is one; `:len`, `:type` and `:type_name` take no type
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0416`.

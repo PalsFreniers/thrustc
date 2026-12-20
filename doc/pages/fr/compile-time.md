@@ -2,7 +2,7 @@
 
 ## Expressions compile-time
 
-Les constantes, les tailles d'`alloc`, les valeurs des énumérateurs, `static_assert` et `#if` sont évalués pendant la compilation. Ils peuvent utiliser les littéraux, les constantes, les énumérateurs, les mots de pile, les opérateurs arithmétiques et de comparaison, les casts, `sizeof`, `alignof`, `offsetof`, `istype` et `offset`/`reset`. Les flottants sont évalués comme à l'exécution, et les chaînes ne se comparent qu'avec `=` et `!=`. Un opérateur défini par le programme ne peut pas être utilisé.
+Les constantes, les tailles d'`alloc`, les valeurs des énumérateurs, `static_assert` et `#if` sont évalués pendant la compilation. Ils peuvent utiliser les littéraux, les constantes, les énumérateurs, les mots de pile, les opérateurs arithmétiques et de comparaison, les casts, `sizeof`, `alignof`, `offsetof`, `typeid`, `istype` et `offset`/`reset`. Les flottants sont évalués comme à l'exécution, et les chaînes ne se comparent qu'avec `=` et `!=`. Un opérateur défini par le programme ne peut pas être utilisé.
 
 ## Requêtes de disposition
 

@@ -1,0 +1,108 @@
+// Values of every kind in a `va_list`, read back by their types.
+addin "std/io"
+use std
+
+namespace geo
+  struct Point int32 x int32 y end
+end
+
+struct Line geo::Point from geo::Point to end
+
+union Word uint32 bits float32 real end
+
+enum uint8 Color RED GREEN BLUE end
+
+alias int as Count
+type int as Meters
+
+alias fn int -> int end as Unary
+
+// The hash of the full name: the same in every compilation. The halves, for the 32-bit targets.
+static_assert "int" typeid int 0x2b9fff19 @uint64 32 << 0x2bd4c83e @uint64 | = end
+static_assert "geo::Point" typeid geo::Point 0xb90d5a7d @uint64 32 << 0x722f40a8 @uint64 | = end
+static_assert "ptr int" typeid ptr int 0xa8f31a64 @uint64 32 << 0x8f38c284 @uint64 | = end
+static_assert "an alias" typeid Count typeid int = end
+static_assert "a type" typeid Meters typeid int != end
+
+fn twice int n -> int as n 2 * end
+
+fn word_of float32 value -> Word as value end
+
+fn describe uint i va_list args as
+  if i args :is[int8] go "int8 " :print i args :get[int8] :println
+  elif i args :is[uint64] go "uint64 " :print i args :get[uint64] :println
+  elif i args :is[int] go "int " :print i args :get[int] :println
+  elif i args :is[float32] go "float32 " :print i args :get[float32] :println
+  elif i args :is[float64] go "float64 " :print i args :get[float64] :println
+  elif i args :is[bool] go "bool " :print i args :get[bool] :println
+  elif i args :is[str] go "str " :print i args :get[str] :println
+  elif i args :is[ptr(int)] go "ptr int " :print i args :get[ptr(int)] , :println
+  elif i args :is[geo::Point] go
+    "geo::Point " :print i args :get[geo::Point] let geo::Point p in p.x :print " " :print p.y :println end
+  elif i args :is[Line] go
+    "Line " :print i args :get[Line] let Line l in l.from.x :print " " :print l.to.y :println end
+  elif i args :is[Word] go "Word " :print i args :get[Word] let Word w in w.bits :println end
+  elif i args :is[Color] go "Color " :print i args :get[Color] @uint8 :println
+  elif i args :is[Unary] go "Unary " :print 21 i args :get[Unary] funcall :println
+  elif i args :is[va_list] go "va_list of " :print i args :get[va_list] :len :println
+  else "other " :print i args :type_name :println end
+end
+
+// The values in order, then their number; the `va_list` is not the last parameter.
+fn show va_list args int extra as
+  0 @uint during dup args :len < go
+    peek uint i in i args describe end
+    1 +
+  end _
+  args :len :print " values, then " :print extra :println
+end
+
+// In a generic function: the sum of the values of type T, the others skipped.
+fn sum[T] va_list args -> T as
+  0 @T 0 @uint during dup args :len < go
+    peek T total uint i in
+      if i args :is[T] go _ _ total i args :get[T] + i end
+    end
+    1 +
+  end _
+end
+
+// `va_init` in a generic function, a macro and a `defer`: their `end` is found past the one of `va_init`.
+fn pair_len[T] T a T b -> uint as va_init a b end :len end
+
+define THREE va_init 1 2 3 end end
+
+fn deferred as
+  defer va_init "deferred" end 0 @uint <> describe end
+  "before the defer" :println
+end
+
+alloc int cell end
+
+fn main -> int as
+  7 cell .
+  2 @int32 3 @int32 let geo::Point p in
+    va_init
+      -5 @int8 18446744073709551615 @uint64 42 1.5 @float32 2.25 true "text" cell
+      p p p let Line l in l end
+      1.0 @float32 word_of Color::BLUE 5 @Meters addrof twice
+      va_init 1 2 3 end
+    end 9 show
+  end
+  // The block takes a value from below it: only what is above its start goes in.
+  10 va_init dup 1 + end 0 @uint <> describe :println
+  // In a loop, the same memory each time.
+  0 during dup 3 < go
+    va_init dup dup * end 0 @uint <> describe
+    1 +
+  end _
+  va_init end :len :println
+  va_init 1 2.5 3 "x" 4 end let va_list args in
+    args sum[int] :println
+    args sum[float64] :println
+  end
+  THREE :len :println
+  deferred
+  5 6 pair_len[int] :println
+  0
+end

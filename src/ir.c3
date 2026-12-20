@@ -55,6 +55,7 @@ struct Lowerer
 	long                    checks;
 	List{Cell[]}            saved;
 	List{sz}                asserts; // The height of the stack at each open `assert`.
+	List{sz}                va_heights; // The height of the stack at each open `va_init`.
 }
 
 fn String Lowerer.tmp(&self) => string::tformat("%%t%d", self.temps++);
@@ -308,9 +309,9 @@ fn void Lowerer.store_cell(&self, Cell cell, String pointer, long offset)
  Reads through a typed pointer: the `,` operator of that pointer type, or the native read, which goes
  field by field so that the operators of the types of the fields apply.
 *>
-fn void Lowerer.read(&self, Cell pointer, Token* token)
+fn void Lowerer.read(&self, Cell pointer, Token* token, bool native = false)
 {
-	Operator* custom = self.unit.program.accessor(LOAD_T, pointer.type);
+	Operator* custom = native ? null : self.unit.program.accessor(LOAD_T, pointer.type);
 	if (custom)
 	{
 		Cell[] arguments = mem::talloc_array(Cell, 1);
@@ -325,7 +326,7 @@ fn void Lowerer.read(&self, Cell pointer, Token* token)
 		return;
 	}
 	long first = self.stack.len();
-	foreach (field : type.info().symbol.fields) self.read(self.field_pointer(pointer, field, token), token);
+	foreach (field : type.info().symbol.fields) self.read(self.field_pointer(pointer, field, token), token, native);
 	for (long i = first; i < self.stack.len(); i++) self.stack[i].group = (uint)type + 1;
 }
 
