@@ -1,0 +1,305 @@
+// Exponentials, logarithms, powers and roots.
+// The method and the constants are those of fdlibm, by way of FreeBSD and musl:
+//
+// Copyright (C) 1993, 2004 by Sun Microsystems, Inc. All rights reserved.
+// Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is
+// preserved.
+addin "std/math/pairs"
+
+namespace std
+namespace math
+  private const LN2_HI 0.6931471803691238 end
+  private const LN2_LO 1.9082149292705877e-10 end
+  private const INVERSE_LN2 1.4426950408889634 end
+  private const EXP_1 0.16666666666666602 end
+  private const EXP_2 -0.0027777777777015593 end
+  private const EXP_3 6.613756321437934e-05 end
+  private const EXP_4 -1.6533902205465252e-06 end
+  private const EXP_5 4.1381367970572385e-08 end
+  private const LOG_1 0.6666666666666735 end
+  private const LOG_2 0.3999999999940942 end
+  private const LOG_3 0.2857142874366239 end
+  private const LOG_4 0.22222198432149784 end
+  private const LOG_5 0.1818357216161805 end
+  private const LOG_6 0.15313837699209373 end
+  private const LOG_7 0.14798198605116586 end
+  private const TO_LOG2_HI 1.4426950407214463 end
+  private const TO_LOG2_LO 1.6751713164886512e-10 end
+  private const TO_LOG10_HI 0.4342944818781689 end
+  private const TO_LOG10_LO 2.5082946711645275e-11 end
+  private const LOG10_2_HI 0.30102999566361177 end
+  private const LOG10_2_LO 3.694239077158931e-13 end
+  private const POW_1 0.5999999999999946 end
+  private const POW_2 0.4285714285785502 end
+  private const POW_3 0.33333332981837743 end
+  private const POW_4 0.272728123808534 end
+  private const POW_5 0.23066074577556175 end
+  private const POW_6 0.20697501780033842 end
+  private const TO_POW 0.9617966939259756 end
+  private const TO_POW_HI 0.9617967009544373 end
+  private const TO_POW_LO -7.028461650952758e-09 end
+  private const POW_LN2 0.6931471805599453 end
+  private const POW_LN2_HI 0.6931471824645996 end
+  private const POW_LN2_LO -1.904654299957768e-09 end
+  private const POW_HALF_HI 0.5849624872207642 end
+  private const POW_HALF_LO 1.350039202129749e-08 end
+
+  // `r`, `s` and `k` such that the exponential of `x` is 2 to the power `k` times `1 + r + s`.
+  private fn exp_parts float64 x -> float64 float64 int as
+    x INVERSE_LN2 * 0.5 x copy_sign + @int let int k in
+      x k LN2_HI * - k LN2_LO * let float64 hi float64 lo in
+        hi lo - let float64 r in
+          r r * r cut let float64 z float64 rh in
+            z EXP_1 z EXP_2 z EXP_3 z EXP_4 z EXP_5 * + * + * + * + * let float64 w in
+              // The half of the square is the largest part of `s`: the product of the cut `r` is exact.
+              r r r w - * 2.0 w * - * 4.0 2.0 r w - * - / let float64 cube in
+                r 0.5 rh * rh * 0.5 r rh - * r rh + * cube + hi r - lo - + + k
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  // E to the power `x`.
+  fn exp float64 x -> float64 as
+    if x is_nan go x ret end
+    if x 709.782712893384 > go +inf ret end
+    if x -745.1332191019412 < go 0.0 ret end
+    x exp_parts let float64 r float64 s int k in
+      1.0 r two_sum let float64 a float64 b in a b s + + k scaled end
+    end
+  end
+
+  // `exp(x) - 1` in a pair, for `x` between -50 and 50.
+  private fn expm1_parts float64 x -> float64 float64 as
+    x exp_parts let float64 r float64 s int k in
+      if k 0 = go r s two_sum ret end
+      k two_to let float64 p in
+        p -1.0 two_sum let float64 a float64 al in
+          a p r * two_sum let float64 b float64 bl in b bl al + p s * + two_sum end
+        end
+      end
+    end
+  end
+
+  // `exp(x) - 1`, with all its digits when `x` is near 0.
+  fn expm1 float64 x -> float64 as
+    // Out of these bounds one of the two terms is too small to count, and near 0 the result is `x`.
+    if x 50.0 > go x exp ret end
+    if x -50.0 < go -1.0 ret end
+    if x fabs 5e-17 < x is_nan | go x ret end
+    x expm1_parts +
+  end
+
+  // `k` and `f` such that a positive `x` is 2 to the power `k` times `1 + f`, with `1 + f` around 1.
+  private fn log_parts float64 x -> int float64 as
+    if x 2.2250738585072014e-308 < go x 18014398509481984.0 * -54 else x 0 end let float64 x int k in
+      x top_word 0x95f62 + let uint32 word in
+        word 20 >> @int 1023 - k +
+        word 0xfffff & 0x3fe6a09e + x with_top 1.0 -
+      end
+    end
+  end
+
+  // `log(1 + f) - f + f * f / 2`.
+  private fn log_rest float64 f -> float64 as
+    f 2.0 f + / let float64 s in
+      s s * let float64 z in
+        z z * let float64 w in
+          z LOG_1 w LOG_3 w LOG_5 w LOG_7 * + * + * + * w LOG_2 w LOG_4 w LOG_6 * + * + * + let float64 r in
+            s 0.5 f * f * r + *
+          end
+        end
+      end
+    end
+  end
+
+  // The logarithm of 2 to the power `k` times `1 + f`, plus a small `c`.
+  private fn log_sum int k float64 f float64 c -> float64 as
+    f log_rest k LN2_LO * c + + 0.5 f * f * - f + k LN2_HI * +
+  end
+
+  private fn has_log float64 x -> bool as x 0.0 > x +inf < & end
+  // The logarithm of the other floats.
+  private fn log_edge float64 x -> float64 as if x 0.0 = go -inf else if x 0.0 < go nan else x end end end
+
+  // The natural logarithm, of base E: NaN for a negative value, -inf for 0.
+  fn log float64 x -> float64 as
+    if x has_log ! go x log_edge ret end
+    x log_parts 0.0 log_sum
+  end
+
+  // The logarithm of `1 + x + y`, for a pair `x` and `y`.
+  private fn log1p_parts float64 x float64 y -> float64 as
+    if x -0.2928 > x 0.4142 < & go 0 x y 1.0 x + / log_sum ret end
+    1.0 x two_sum let float64 u float64 ul in u log_parts ul y + u / log_sum end
+  end
+
+  // `log(1 + x)`, with all its digits when `x` is near 0.
+  fn log1p float64 x -> float64 as
+    if x fabs 5e-17 < go x ret end
+    if x -1.0 > x +inf < & ! go x 1.0 + log_edge ret end
+    x 0.0 log1p_parts
+  end
+
+  // `log(1 + f)` in a pair, whose first one is cut.
+  private fn log_pair float64 f -> float64 float64 as
+    f 0.5 f * f * - cut let float64 hi in hi f hi - 0.5 f * f * - f log_rest + end
+  end
+
+  // The logarithm of base 2.
+  fn log2 float64 x -> float64 as
+    if x has_log ! go x log_edge ret end
+    x log_parts let int k float64 f in
+      f log_pair let float64 hi float64 lo in
+        k @float64 hi TO_LOG2_HI * two_sum let float64 a float64 b in
+          lo hi + TO_LOG2_LO * lo TO_LOG2_HI * + b + a +
+        end
+      end
+    end
+  end
+
+  // The logarithm of base 10.
+  fn log10 float64 x -> float64 as
+    if x has_log ! go x log_edge ret end
+    x log_parts let int k float64 f in
+      f log_pair let float64 hi float64 lo in
+        k LOG10_2_HI * hi TO_LOG10_HI * two_sum let float64 a float64 b in
+          k LOG10_2_LO * lo hi + TO_LOG10_LO * + lo TO_LOG10_HI * + b + a +
+        end
+      end
+    end
+  end
+
+  // The logarithm of base 2 of a positive `x` in a pair, whose first one is cut.
+  private fn log2_parts float64 x -> float64 float64 as
+    if x 2.2250738585072014e-308 < go x 18014398509481984.0 * -54 else x 0 end let float64 x int k in
+      x top_word 0xfffff & let uint32 word in
+        // Around 1 or 1.5, the nearest one.
+        x top_word 20 >> @int 1023 - k +
+        if word 0x3988e <= go false word 0x3ff00000 |
+        else if word 0xbb67a < go true word 0x3ff00000 |
+        else 1 + false word 0x3fe00000 | end end
+      end
+      let int k bool half uint32 word in k @float64 half word x with_top end
+    end
+    let float64 k bool half float64 x in
+      if half go 1.5 POW_HALF_HI POW_HALF_LO else 1.0 0.0 0.0 end let float64 b float64 dh float64 dl in
+        x b - 1.0 x b + / let float64 u float64 v in
+          u v * u v * cut x b + cut let float64 s float64 sh float64 th in
+            v u sh th * - sh x th b - - * - * s s * let float64 sl float64 z in
+              z z * POW_1 z POW_2 z POW_3 z POW_4 z POW_5 z POW_6 * + * + * + * + * + * sl sh s + * +
+              let float64 r in
+                3.0 sh sh * + r + cut let float64 th in
+                  sh th * sl th * r th 3.0 - sh sh * - - s * + let float64 u float64 v in
+                    u v + cut let float64 p in
+                      TO_POW_HI p * TO_POW_LO p * v p u - - TO_POW * + dl + let float64 zh float64 zl in
+                        zh zl + dh + k + cut let float64 hi in
+                          hi zl hi k - dh - zh - -
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  // `x` to the power `y`, for a positive `x`.
+  private fn power_of float64 x float64 y -> float64 as
+    x log2_parts let float64 hi float64 lo in
+      y cut let float64 yh in yh hi * y yh - hi * y lo * + end
+    end
+    let float64 hi float64 lo in
+      hi lo + let float64 z in
+        if z 1100.0 > go +inf ret end
+        if z -1100.0 < go 0.0 ret end
+        z round_even
+      end
+      let float64 n in
+        // 2 to the power of what is left.
+        hi n - let float64 hi in
+          lo hi + cut let float64 t in
+            t POW_LN2_HI * lo t hi - - POW_LN2 * t POW_LN2_LO * + let float64 u float64 v in
+              u v + let float64 z in
+                v z u - - z z * let float64 w float64 t in
+                  z t EXP_1 t EXP_2 t EXP_3 t EXP_4 t EXP_5 * + * + * + * + * - let float64 c in
+                    1.0 z c * c 2.0 - / w z w * + - z - - n @int scaled
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  private fn is_whole float64 x -> bool as x trunc x = end
+
+  // `x` to the power `y`: NaN when `x` is negative and `y` is not whole; 1 when `y` is 0 or `x` is 1, also with a NaN.
+  fn powf float64 x float64 y -> float64 as
+    if y 0.0 = x 1.0 = | go 1.0 ret end
+    if x is_nan y is_nan | go nan ret end
+    if x fabs 1.0 = y is_inf & go 1.0 ret end
+    // These ones are exact, or rounded once.
+    if y 1.0 = go x ret end
+    if y -1.0 = go 1.0 x / ret end
+    if y 2.0 = go x x * ret end
+    // The sign stays when `y` is odd: whole, and not its half. The floats from 2 to the power 53 on are all even.
+    if y is_whole y 0.5 * is_whole ! & go x else 1.0 end let float64 from in
+      x fabs let float64 a in
+        if a 0.0 = a +inf = | y is_inf | go
+          if a 1.0 < y 0.0 < ^ ! go +inf else 0.0 end from copy_sign ret
+        end
+        if x 0.0 < y is_whole ! & go nan ret end
+        if a 1.0 = go a else if y 0.5 = go a sqrt else a y power_of end end from copy_sign
+      end
+    end
+  end
+
+  // The cube root, with the sign of `x`.
+  fn cbrt float64 x -> float64 as
+    if x 0.0 = x is_nan | x is_inf | go x ret end
+    x fabs let float64 a in
+      // 5 bits from the exponent, 23 from a polynomial, then all of them.
+      if a 2.2250738585072014e-308 < go a 18014398509481984.0 * top_word 3 / 696219795 +
+      else a top_word 3 / 715094163 + end
+      0.0 with_top let float64 t in
+        t t * t a / * let float64 r in
+          1.87595182427177 r -1.8849797954337717 r 1.6214297201053545 * + * +
+          r r * r * -0.758397934778766 r 0.14599619288661245 * + * + t *
+        end
+      end
+      to_bits 0x80000000 @uint64 + 30 >> 30 << from_bits let float64 t in
+        a t t * / let float64 q in t t q t - t t + q + / * + end
+      end
+    end
+    x copy_sign
+  end
+
+  // The length of the side of a right triangle in front of the right angle, `sqrt(x * x + y * y)`, where the squares
+  // cannot be too large.
+  fn hypot float64 x float64 y -> float64 as
+    if x is_inf y is_inf | go +inf ret end
+    if x is_nan y is_nan | go nan ret end
+    x fabs y fabs [+] x fabs y fabs [-] let float64 a float64 b in
+      if a 5e-19 * b >= go a b + ret end
+      a binade let int k in
+        a 0 k - scaled b 0 k - scaled let float64 a float64 b in
+          a a two_product b b two_product let float64 p float64 pl float64 q float64 ql in
+            p q two_sum let float64 s float64 sl in s sl pl + ql + pair_root + end
+          end
+        end
+        k scaled
+      end
+    end
+  end
+end
+end

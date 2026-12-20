@@ -50,6 +50,26 @@ Ces fonctions marchent sur `float64` ; un `float32` se convertit tout seul, et `
 | `math::lerp` | `float64 a float64 b float64 t -> float64` | La valeur sur le chemin de `a`, pour `t` 0, à `b`, pour `t` 1. |
 | `math::to_radians`, `math::to_degrees` | `float64 x -> float64` | Convertit un angle. |
 
+## Exponentielles, angles et puissances
+
+@example math_functions
+
+Ces fonctions marchent aussi sur `float64`, avec les mêmes bits sur les cinq cibles Linux. Leurs résultats sont à moins d'une unité du dernier chiffre de la valeur exacte : au plus 0,91, sur 200000 valeurs pour chaque fonction. Hors de leur domaine elles donnent NaN ou un infini, comme en C : `-1.0 math::log` vaut NaN et `0.0 math::log` vaut `-inf`.
+
+| Mot | Pile | Effet |
+| --- | --- | --- |
+| `math::exp`, `math::log` | `float64 x -> float64` | `E` à la puissance `x`, et le logarithme naturel, de base `E`. |
+| `math::log2`, `math::log10` | `float64 x -> float64` | Les logarithmes de base 2 et 10. |
+| `math::expm1`, `math::log1p` | `float64 x -> float64` | `exp(x) - 1` et `log(1 + x)`, qui gardent tous leurs chiffres quand `x` est proche de 0. |
+| `math::powf` | `float64 x float64 y -> float64` | `x` à la puissance `y`. `math::pow[T]` est pour les entiers. |
+| `math::cbrt` | `float64 x -> float64` | La racine cubique, aussi d'un nombre négatif. |
+| `math::hypot` | `float64 x float64 y -> float64` | `sqrt(x * x + y * y)`, où les carrés ne peuvent pas être trop grands. |
+| `math::sin`, `math::cos`, `math::tan` | `float64 x -> float64` | D'un angle en radians, aussi précis pour un angle très grand. |
+| `math::asin`, `math::acos`, `math::atan` | `float64 x -> float64` | L'angle qui a ce sinus, ce cosinus ou cette tangente. |
+| `math::atan2` | `float64 y float64 x -> float64` | L'angle du point `x`, `y`, de `-PI` à `PI`. `y` vient en premier, comme en C. |
+| `math::sinh`, `math::cosh`, `math::tanh` | `float64 x -> float64` | Les fonctions hyperboliques. |
+| `math::asinh`, `math::acosh`, `math::atanh` | `float64 x -> float64` | Leurs inverses. |
+
 ## Nombres aléatoires
 
 @example math_random

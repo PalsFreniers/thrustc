@@ -1,0 +1,15 @@
+addin "std/io"
+addin "std/math"
+use std
+
+fn main -> int as
+  1.0 math::exp :println
+  8.0 math::log2 :println
+  2.0 0.5 math::powf :println
+  -27.0 math::cbrt :println
+  3.0 4.0 math::hypot :println
+  30.0 math::to_radians math::sin :println
+  1.0 -1.0 math::atan2 math::to_degrees :println
+  -1.0 math::log :println
+  0
+end

@@ -50,6 +50,26 @@ These functions work on `float64`; a `float32` converts by itself, and `@float32
 | `math::lerp` | `float64 a float64 b float64 t -> float64` | The value on the way from `a`, for `t` 0, to `b`, for `t` 1. |
 | `math::to_radians`, `math::to_degrees` | `float64 x -> float64` | Converts an angle. |
 
+## Exponentials, angles and powers
+
+@example math_functions
+
+These functions also work on `float64`, with the same bits on the five Linux targets. Their results are less than one unit of the last digit away from the exact ones: at most 0.91, on 200000 values for each function. Out of their domain they give NaN or an infinity, as in C: `-1.0 math::log` is NaN and `0.0 math::log` is `-inf`.
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `math::exp`, `math::log` | `float64 x -> float64` | `E` to the power `x`, and the natural logarithm, of base `E`. |
+| `math::log2`, `math::log10` | `float64 x -> float64` | The logarithms of base 2 and 10. |
+| `math::expm1`, `math::log1p` | `float64 x -> float64` | `exp(x) - 1` and `log(1 + x)`, which keep all their digits when `x` is near 0. |
+| `math::powf` | `float64 x float64 y -> float64` | `x` to the power `y`. `math::pow[T]` is for integers. |
+| `math::cbrt` | `float64 x -> float64` | The cube root, also of a negative number. |
+| `math::hypot` | `float64 x float64 y -> float64` | `sqrt(x * x + y * y)`, where the squares cannot be too large. |
+| `math::sin`, `math::cos`, `math::tan` | `float64 x -> float64` | Of an angle in radians, as precise for a very large one. |
+| `math::asin`, `math::acos`, `math::atan` | `float64 x -> float64` | The angle that has this sine, cosine or tangent. |
+| `math::atan2` | `float64 y float64 x -> float64` | The angle of the point `x`, `y`, from `-PI` to `PI`. `y` comes first, as in C. |
+| `math::sinh`, `math::cosh`, `math::tanh` | `float64 x -> float64` | The hyperbolic functions. |
+| `math::asinh`, `math::acosh`, `math::atanh` | `float64 x -> float64` | Their inverses. |
+
 ## Random numbers
 
 @example math_random

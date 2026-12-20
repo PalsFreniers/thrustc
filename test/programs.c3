@@ -312,6 +312,7 @@ fn void math_on_floats_and_random_numbers_on_every_linux() @test
 	{
 		expect_output("math_floats", target, "-O2");
 		expect_output("math_random", target, "-O2");
+		expect_output("math_functions", target, "-O2");
 	}
 	Outcome below = build_and_run("math_below");
 	test::eq(below.run.code, 101);

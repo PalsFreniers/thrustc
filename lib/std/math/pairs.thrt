@@ -1,0 +1,58 @@
+// What the functions on floats are made from: pairs of floats, whose sum has twice the digits of one.
+addin "std/math/float"
+
+namespace std
+namespace math
+  // The 32 highest bits: the sign, the exponent and the first bits of the fraction.
+  private fn top_word float64 x -> uint32 as x to_bits 32 >> @uint32 end
+  private fn with_top uint32 word float64 x -> float64 as x to_bits @uint32 word @uint64 32 << | from_bits end
+  // `x` with 21 bits, so that the product of two of them is exact.
+  private fn cut float64 x -> float64 as x to_bits 32 >> 32 << from_bits end
+
+  // 2 to the power `n`, from -1022 to 1023.
+  private fn two_to int n -> float64 as n 1023 + @uint64 52 << from_bits end
+
+  // The power of two just below a positive float: 1 for 3.0.
+  private fn binade float64 x -> int as
+    if x 2.2250738585072014e-308 < go x 18014398509481984.0 * binade 54 - else x to_bits 52 >> @int 1023 - end
+  end
+
+  // `x` times 2 to the power `n`, rounded once, also when the result is below the normal floats.
+  private fn scaled float64 x int n -> float64 as
+    if n 1023 > go x 1023 two_to * n 1023 - 2000 [-] scaled ret end
+    // 53 bits stay in the normal floats until the last product, the only one that rounds.
+    if n -1022 < go x -969 two_to * n 969 + -2000 [+] scaled ret end
+    x n two_to *
+  end
+
+  // The sum and what its rounding loses.
+  private fn two_sum float64 a float64 b -> float64 float64 as
+    a b + let float64 sum in sum sum a - let float64 rest in a sum rest - - b rest - + end end
+  end
+
+  // The product and what its rounding loses.
+  private fn two_product float64 a float64 b -> float64 float64 as
+    a 134217729.0 * b 134217729.0 * a b * let float64 x float64 y float64 product in
+      x x a - - y y b - - let float64 ah float64 bh in
+        a ah - b bh - let float64 al float64 bl in
+          product ah bh * product - ah bl * + al bh * + al bl * +
+        end
+      end
+    end
+  end
+
+  // The quotient of two pairs.
+  private fn quotient float64 a float64 al float64 b float64 bl -> float64 float64 as
+    a b / let float64 q in
+      q b two_product let float64 p float64 pl in q a p - pl - al + q bl * - b / end
+    end
+  end
+
+  // The square root of a pair.
+  private fn pair_root float64 a float64 al -> float64 float64 as
+    a sqrt let float64 s in
+      s s two_product let float64 p float64 pl in s a p - pl - al + 2.0 s * / end
+    end
+  end
+end
+end

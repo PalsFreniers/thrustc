@@ -1,0 +1,325 @@
+// Sines, cosines, tangents and their inverses, in radians.
+// The method and the constants are those of fdlibm, by way of FreeBSD and musl:
+//
+// Copyright (C) 1993, 2004 by Sun Microsystems, Inc. All rights reserved.
+// Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is
+// preserved.
+addin "std/math/pairs"
+
+namespace std
+namespace math
+  private const SIN_1 -0.16666666666666632 end
+  private const SIN_2 0.00833333333332249 end
+  private const SIN_3 -0.0001984126982985795 end
+  private const SIN_4 2.7557313707070068e-06 end
+  private const SIN_5 -2.5050760253406863e-08 end
+  private const SIN_6 1.58969099521155e-10 end
+  private const COS_1 0.0416666666666666 end
+  private const COS_2 -0.001388888888887411 end
+  private const COS_3 2.480158728947673e-05 end
+  private const COS_4 -2.7557314351390663e-07 end
+  private const COS_5 2.087572321298175e-09 end
+  private const COS_6 -1.1359647557788195e-11 end
+  private const TAN_0 0.3333333333333341 end
+  private const TAN_1 0.13333333333320124 end
+  private const TAN_2 0.05396825397622605 end
+  private const TAN_3 0.021869488294859542 end
+  private const TAN_4 0.0088632398235993 end
+  private const TAN_5 0.0035920791075913124 end
+  private const TAN_6 0.0014562094543252903 end
+  private const TAN_7 0.0005880412408202641 end
+  private const TAN_8 0.0002464631348184699 end
+  private const TAN_9 7.817944429395571e-05 end
+  private const TAN_10 7.140724913826082e-05 end
+  private const TAN_11 -1.8558637485527546e-05 end
+  private const TAN_12 2.590730518636337e-05 end
+  private const ASIN_P0 0.16666666666666666 end
+  private const ASIN_P1 -0.3255658186224009 end
+  private const ASIN_P2 0.20121253213486293 end
+  private const ASIN_P3 -0.04005553450067941 end
+  private const ASIN_P4 0.0007915349942898145 end
+  private const ASIN_P5 3.479331075960212e-05 end
+  private const ASIN_Q1 -2.403394911734414 end
+  private const ASIN_Q2 2.0209457602335057 end
+  private const ASIN_Q3 -0.6882839716054533 end
+  private const ASIN_Q4 0.07703815055590194 end
+  private const ATAN_0 0.3333333333333293 end
+  private const ATAN_1 -0.19999999999876483 end
+  private const ATAN_2 0.14285714272503466 end
+  private const ATAN_3 -0.11111110405462356 end
+  private const ATAN_4 0.09090887133436507 end
+  private const ATAN_5 -0.0769187620504483 end
+  private const ATAN_6 0.06661073137387531 end
+  private const ATAN_7 -0.058335701337905735 end
+  private const ATAN_8 0.049768779946159324 end
+  private const ATAN_9 -0.036531572744216916 end
+  private const ATAN_10 0.016285820115365782 end
+  private const ATAN_HALF_HI 0.4636476090008061 end
+  private const ATAN_HALF_LO 2.2698777452961687e-17 end
+  private const ATAN_THREE_HALVES_HI 0.982793723247329 end
+  private const ATAN_THREE_HALVES_LO 1.3903311031230998e-17 end
+  // The quarter of a turn, in parts of 33 bits for the angles that are near one of its multiples.
+  private const PER_QUARTER 0.6366197723675814 end
+  private const QUARTER_1 1.5707963267341256 end
+  private const QUARTER_2 6.077100506303966e-11 end
+  private const QUARTER_3 2.0222662487111665e-21 end
+  private const QUARTER_REST 8.4784276603689e-32 end
+  private const QUARTER_HI 1.5707963267948966 end
+  private const QUARTER_LO 6.123233995736766e-17 end
+  private const EIGHTH_HI 0.7853981633974483 end
+  private const EIGHTH_LO 3.061616997868383e-17 end
+  private const HALF_LO 1.2246467991473532e-16 end
+
+  // 40 bits at 0, then the first 1200 bits of 2 / PI.
+  private const TWO_OVER_PI "\x00\x00\x00\x00\x00\xA2\xF9\x83\x6E\x4E\x44\x15\x29\xFC\x27\x57\xD1\xF5\x34\xDD\xC0\xDB\x62\x95\x99\x3C\x43\x90\x41\xFE\x51\x63\xAB\xDE\xBB\xC5\x61\xB7\x24\x6E\x3A\x42\x4D\xD2\xE0\x06\x49\x2E\xEA\x09\xD1\x92\x1C\xFE\x1D\xEB\x1C\xB1\x29\xA7\x3E\xE8\x82\x35\xF5\x2E\xBB\x44\x84\xE9\x9C\x70\x26\xB4\x5F\x7E\x41\x39\x91\xD6\x39\x83\x53\x39\xF4\x9C\x84\x5F\x8B\xBD\xF9\x28\x3B\x1F\xF8\x97\xFF\xDE\x05\x98\x0F\xEF\x2F\x11\x8B\x5A\x0A\x6D\x1F\x6D\x36\x7E\xCF\x27\xCB\x09\xB7\x4F\x46\x3F\x66\x9E\x5F\xEA\x2D\x75\x27\xBA\xC7\xEB\xE5\xF1\x7B\x3D\x07\x39\xF7\x8A\x52\x92\xEA\x6B\xFB\x5F\xB1\x1F\x8D\x5D\x08\x56\x03\x30\x46\xFC\x7B" end
+
+  // The 32 bits of the table that start at the bit `place`.
+  private fn table_bits int place -> uint64 as
+    TWO_OVER_PI let str table in
+      0 @uint64 0 during dup 5 < go
+        let uint64 done int i in done 8 << table.data place 8 / i + + ,8 | i 1 + end
+      end _
+    end
+    8 place 8 % - >> 0xffffffff @uint64 &
+  end
+
+  // The same as below for an angle from 1647099, as large as a float can be. The product of its 53 bits with 2 / PI
+  // only needs the 192 bits of the table that are after those giving whole turns.
+  private fn large_quarters float64 x -> int float64 float64 as
+    alloc uint64 limbs 6 end // Of 32 bits, the highest first: a number of quarters of a turn, times 2 to the power 190.
+    x parts let int power uint64 bits in
+      power 1075 - 38 + let int place in
+        0 @uint64 5 during dup 0 >= go
+          let uint64 carry int i in
+            place i 32 * + table_bits bits 0xffffffff @uint64 & * carry + let uint64 t in
+              t 0xffffffff @uint64 & at limbs i end . t 32 >>
+            end
+            i 1 -
+          end
+        end _ _
+        0 @uint64 4 during dup 0 >= go
+          let uint64 carry int i in
+            place i 1 + 32 * + table_bits bits 32 >> * at limbs i end , + carry + let uint64 t in
+              t 0xffffffff @uint64 & at limbs i end . t 32 >>
+            end
+            i 1 -
+          end
+        end _ _
+      end
+    end
+    at limbs 0 end , 29 >> @int let int eighths in
+      // The nearest whole number of quarters, then the fraction on either side of it.
+      eighths 1 + 2 /
+      at limbs 0 end , 0x3fffffff @uint64 & at limbs 0 end .
+      eighths 1 & 1 = let bool after in
+        // After the middle, the fraction is what is missing: the other bits.
+        if after go
+          0 during dup 6 < go
+            let int i in
+              at limbs i end , if i 0 = go 0x3fffffff @uint64 else 0xffffffff @uint64 end ^ at limbs i end .
+              i 1 +
+            end
+          end _
+        end
+        0.0 0.0 0 during dup 6 < go
+          let float64 hi float64 lo int i in
+            hi at limbs i end , @float64 2 i 1 + 32 * - two_to * two_sum
+            let float64 sum float64 rest in sum lo rest + end
+            i 1 +
+          end
+        end _
+        let float64 hi float64 lo in
+          hi QUARTER_HI two_product let float64 p float64 pl in
+            p pl hi QUARTER_LO * + lo QUARTER_HI * + two_sum
+          end
+        end
+        let float64 y float64 rest in if after go 0.0 y - 0.0 rest - else y rest end end
+      end
+    end
+  end
+
+  // The number of quarters of a turn that is the nearest to `x`, and what is left, at most an eighth, in a pair.
+  private fn quarters float64 x -> int float64 float64 as
+    if x fabs EIGHTH_HI <= go 0 x 0.0 ret end
+    if x fabs 1647099.0 >= go
+      x fabs large_quarters let int n float64 y float64 rest in
+        if x 0.0 < go 0 n - 0.0 y - 0.0 rest - else n y rest end
+      end
+      ret
+    end
+    x PER_QUARTER * round_even let float64 n in
+      n @int
+      x n QUARTER_1 * - n -1.0 * QUARTER_2 * two_sum let float64 r float64 lost in
+        r n -1.0 * QUARTER_3 * two_sum let float64 r float64 more in
+          r lost more + n QUARTER_REST * - two_sum
+        end
+      end
+    end
+  end
+
+  // The sine and the cosine of the pair `x` and `y`, at most an eighth of a turn.
+  private fn sin_near_0 float64 x float64 y -> float64 as
+    x x * let float64 z in
+      z x * SIN_2 z SIN_3 z SIN_4 * + * + z z z * * SIN_5 z SIN_6 * + * + let float64 v float64 r in
+        x z 0.5 y * v r * - * y - v SIN_1 * - -
+      end
+    end
+  end
+
+  private fn cos_near_0 float64 x float64 y -> float64 as
+    x x * let float64 z in
+      z COS_1 z COS_2 z COS_3 * + * + * z z * z z * * COS_4 z COS_5 z COS_6 * + * + * + 1.0 0.5 z * -
+      let float64 r float64 w in
+        w 1.0 w - 0.5 z * - z r * x y * - + +
+      end
+    end
+  end
+
+  // The sine `turn` quarters of a turn after the angle.
+  private fn sin_after float64 x int turn -> float64 as
+    x quarters let int n float64 y float64 rest in
+      n turn + 3 & let int side in
+        y rest if side 1 & 0 = go sin_near_0 else cos_near_0 end
+        if side 2 >= go -1.0 * end
+      end
+    end
+  end
+
+  // The sine of an angle in radians; NaN for an infinity.
+  fn sin float64 x -> float64 as
+    if x fabs 1e-8 < go x ret end
+    if x fabs +inf < ! go nan ret end
+    x 0 sin_after
+  end
+
+  // The cosine of an angle in radians; NaN for an infinity.
+  fn cos float64 x -> float64 as if x fabs +inf < ! go nan else x 1 sin_after end end
+
+  // The tangent of an angle in radians; NaN for an infinity.
+  fn tan float64 x -> float64 as
+    if x fabs 1e-8 < go x ret end
+    if x fabs +inf < ! go nan ret end
+    x quarters let int n float64 x float64 y in
+      n 1 & 1 = x fabs 0.67434 >= let bool odd bool big in
+        // Near an eighth of a turn, from what is missing to reach it.
+        if big go if x 0.0 < go -1.0 else 1.0 end else 1.0 end let float64 from in
+          if big go EIGHTH_HI from x * - EIGHTH_LO from y * - + 0.0 else x y end let float64 x float64 y in
+            x x * let float64 z in
+              z z * let float64 w in
+                TAN_1 w TAN_3 w TAN_5 w TAN_7 w TAN_9 w TAN_11 * + * + * + * + * +
+                z TAN_2 w TAN_4 w TAN_6 w TAN_8 w TAN_10 w TAN_12 * + * + * + * + * + *
+              end
+              let float64 r float64 v in y z z x * r v + * y + * + z x * TAN_0 * + end
+            end
+            let float64 r in
+              x r + let float64 w in
+                if big go
+                  if odd go -1.0 else 1.0 end let float64 s in from s 2.0 x r w w * w s + / - + * - * end ret
+                end
+                if odd ! go w ret end
+                // -1 / (x + r), with the digits that a division loses.
+                w cut -1.0 w / cut let float64 wh float64 ah in
+                  ah -1.0 w / 1.0 ah wh * + ah r wh x - - * + * +
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  // `(asin(x) - x) / x` from the square of `x`, up to 1 / 4.
+  private fn asin_rest float64 z -> float64 as
+    z ASIN_P0 z ASIN_P1 z ASIN_P2 z ASIN_P3 z ASIN_P4 z ASIN_P5 * + * + * + * + * + *
+    1.0 z ASIN_Q1 z ASIN_Q2 z ASIN_Q3 z ASIN_Q4 * + * + * + * + /
+  end
+
+  // The angle whose sine is `x`, from -PI / 2 to PI / 2; NaN out of -1 to 1.
+  fn asin float64 x -> float64 as
+    x fabs let float64 a in
+      if a 1.0 <= ! go nan ret end
+      if a 1e-8 < go x ret end
+      if a 0.5 < go x x x x * asin_rest * + ret end
+      1.0 a - 0.5 * let float64 z in
+        z sqrt z asin_rest let float64 s float64 r in
+          if a 0.975 >= go QUARTER_HI 2.0 s s r * + * QUARTER_LO - -
+          else
+            s cut let float64 f in
+              if z 0.0 = go 0.0 else z f f * - s f + / end let float64 c in
+                EIGHTH_HI 2.0 s * r * QUARTER_LO 2.0 c * - - EIGHTH_HI 2.0 f * - - -
+              end
+            end
+          end
+        end
+      end
+    end
+    x copy_sign
+  end
+
+  // The angle whose cosine is `x`, from 0 to PI; NaN out of -1 to 1.
+  fn acos float64 x -> float64 as
+    if x fabs 1.0 <= ! go nan ret end
+    if x 1.0 = go 0.0 ret end
+    if x fabs 0.5 < go QUARTER_HI x QUARTER_LO x x x * asin_rest * - - - ret end
+    1.0 x fabs - 0.5 * let float64 z in
+      z sqrt z asin_rest let float64 s float64 r in
+        if x 0.0 < go 2.0 QUARTER_HI s r s * QUARTER_LO - + - * ret end
+        s cut let float64 f in 2.0 f r s * z f f * - s f + / + + * end
+      end
+    end
+  end
+
+  // The angle of the tangent `x + y`, a pair, positive, in a pair.
+  private fn atan_parts float64 x float64 y -> float64 float64 as
+    if x 0.4375 < go 0.0 0.0 x
+    else if x 0.6875 < go ATAN_HALF_HI ATAN_HALF_LO 2.0 x * 1.0 - 2.0 x + /
+    else if x 1.1875 < go EIGHTH_HI EIGHTH_LO x 1.0 - x 1.0 + /
+    else if x 2.4375 < go ATAN_THREE_HALVES_HI ATAN_THREE_HALVES_LO x 1.5 - 1.0 1.5 x * + /
+    else QUARTER_HI QUARTER_LO -1.0 x / end end end end
+    let float64 hi float64 lo float64 t in
+      t t * let float64 z in
+        z z * let float64 w in
+          z ATAN_0 w ATAN_2 w ATAN_4 w ATAN_6 w ATAN_8 w ATAN_10 * + * + * + * + * + *
+          w ATAN_1 w ATAN_3 w ATAN_5 w ATAN_7 w ATAN_9 * + * + * + * + * +
+        end
+      end
+      let float64 r in
+        hi t two_sum let float64 a float64 b in a b lo t r * - y 1.0 x x * + / + + end
+      end
+    end
+  end
+
+  // The angle whose tangent is `x`, from -PI / 2 to PI / 2.
+  fn atan float64 x -> float64 as
+    if x is_nan x fabs 1e-8 < | go x ret end
+    if x fabs 1e17 > go QUARTER_HI else x fabs 0.0 atan_parts + end x copy_sign
+  end
+
+  // The angle of the point `x`, `y`, from -PI to PI: the tangent is `y / x`, and the signs give the side.
+  fn atan2 float64 y float64 x -> float64 as
+    if x is_nan y is_nan | go nan ret end
+    1.0 x copy_sign 0.0 < let bool behind in
+      y fabs x fabs let float64 a float64 b in
+        if a b = go if a 0.0 = go 0.0 0.0 else EIGHTH_HI EIGHTH_LO end
+        else if a +inf = b 0.0 = | go QUARTER_HI QUARTER_LO
+        else if b +inf = a 0.0 = | go 0.0 0.0
+        else
+          a binade b binade - let int apart in
+            if apart 64 > go QUARTER_HI QUARTER_LO
+            else if apart -64 < go if behind go 0.0 else a b / end 0.0
+            else
+              b binade let int k in a 0 k - scaled 0.0 b 0 k - scaled 0.0 quotient end atan_parts
+            end end
+          end
+        end end end
+      end
+      let float64 hi float64 lo in
+        if behind go PI 0.0 hi - two_sum let float64 sum float64 rest in sum rest HALF_LO lo - + + end
+        else hi lo + end
+      end
+    end
+    y copy_sign
+  end
+end
+end

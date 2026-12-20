@@ -1,0 +1,81 @@
+// `std::math` on the functions that are not exact: special values, hard ones, then one number made from the results on
+// 3000 pairs of floats. The lines were compared with mpmath, and are less than one unit of the last digit away.
+addin "std/io"
+addin "std/fmt"
+addin "std/math"
+use std
+
+alloc uint64 natural 1 end
+alloc float64 cell 1 end
+alloc uint64 total 1 end
+alloc uint8 text 16 end
+
+// The float of these bits, unknown to the compiler.
+fn known uint64 x -> float64 as x natural . natural @ptr asm ptr p as "nop" end natural @ptr ,float64 end
+fn raw float64 x -> uint64 as x cell . cell @ptr ,uint64 end
+// The same bits for every NaN.
+fn bits_of float64 x -> uint64 as if x math::is_nan go 1 @uint64 else x raw end end
+
+// The bits in hexadecimal.
+fn show float64 x as
+  if x math::is_nan go "nan" :print
+  else fmt::spec 16 fmt::base 16 fmt::width fmt::zeros let fmt::Spec hex in x raw hex text fmt::uint :print end end
+  " " :print
+end
+
+fn exponentials float64 input as
+  input raw known let float64 x in
+    "exp " :print x show ": " :print x math::exp show x math::expm1 show x math::log show x math::log1p show x math::log2 show
+    x math::log10 show x math::cbrt show x math::sinh show x math::cosh show x math::tanh show x math::asinh show
+    x math::acosh show x math::atanh show "" :println
+  end
+end
+
+fn angles float64 input as
+  input raw known let float64 x in
+    "sin " :print x show ": " :print x math::sin show x math::cos show x math::tan show x math::asin show x math::acos show
+    x math::atan show "" :println
+  end
+end
+
+fn pairs float64 first float64 second as
+  first raw known second raw known let float64 x float64 y in
+    "pow " :print x show y show ": " :print x y math::powf show x y math::hypot show x y math::atan2 show "" :println
+  end
+end
+
+fn add float64 x as total , 31 @uint64 * x bits_of + total . end
+
+fn main -> int as
+  0.0 exponentials -0.0 exponentials 1.0 exponentials -1.0 exponentials 0.5 exponentials -0.5 exponentials
+  1e-300 exponentials 1e-10 exponentials 0.34921057287873314 exponentials 2.5 exponentials 45.0 exponentials
+  710.0 exponentials -745.0 exponentials 5e-324 exponentials 1.7976931348623157e308 exponentials
+  +inf exponentials -inf exponentials nan exponentials
+  0.0 angles -0.0 angles 0.5 angles -0.6 angles 0.99 angles 1.0 angles -1.0 angles 1.5707963267948966 angles
+  3.141592653589793 angles 1e6 angles 1e22 angles 5.319372648326541e255 angles -1.7976931348623157e308 angles
+  +inf angles -inf angles nan angles
+  2.0 10.0 pairs 2.0 0.5 pairs -2.0 3.0 pairs -2.0 0.5 pairs 0.0 -1.0 pairs -0.0 -3.0 pairs -0.0 -2.0 pairs
+  nan 0.0 pairs 1.0 nan pairs -1.0 +inf pairs 0.5 -inf pairs -inf 3.0 pairs +inf nan pairs 0.0 -0.0 pairs
+  1.000000174674743 -4043767966.548504 pairs 10.0 308.0 pairs 10.0 309.0 pairs 2.0 -1074.0 pairs 3e200 4e200 pairs
+  3e-320 4e-320 pairs -1e-300 -1e300 pairs 1e300 1e-10 pairs
+  0 @uint64 total .
+  7 math::random let math::Random r in
+    0 during dup 3000 < go
+      let int i in
+        // Between -4 and 4, between -1 and 1, and of every size.
+        addrof r :float 8.0 * 4.0 - raw known addrof r :float 2.0 * 1.0 - raw known addrof r :bits known
+        let float64 x float64 small float64 any in
+          x 100.0 * math::exp add x math::expm1 add x math::log add any math::log add small math::log1p add any math::log2 add
+          any math::log10 add any math::cbrt add x math::sinh add x math::cosh add x math::tanh add x math::asinh add
+          x math::acosh add small math::atanh add x math::sin add any math::sin add x math::cos add any math::cos add
+          x math::tan add any math::tan add small math::asin add small math::acos add x math::atan add
+          x math::fabs small 100.0 * math::powf add any small math::powf add any x math::hypot add any x math::atan2 add
+          x small math::atan2 add
+        end
+        i 1 +
+      end
+    end _
+  end
+  total , :println
+  0
+end

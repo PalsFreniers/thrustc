@@ -2,4 +2,7 @@
 addin "std/math/integer"
 addin "std/math/bits"
 addin "std/math/float"
+addin "std/math/exponential"
+addin "std/math/angles"
+addin "std/math/hyperbolic"
 addin "std/math/random"
