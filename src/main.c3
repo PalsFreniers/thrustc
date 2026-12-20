@@ -23,6 +23,7 @@ struct Options
 	String       optimize;
 	List{String} defines;
 	List{String} include_paths;
+	String[]     library_paths; // Those of the standard library, whose code never warns that a binding hides a name.
 	List{String} link_args;
 	List{Token*} prelude;   // The macros of a project, `define <name> … end`, read before the root file.
 	Package*     package;   // The dependencies of a project, for `addin "<dependency>/<file>"`.
@@ -297,11 +298,13 @@ fn int command_line(String[] args)
 	{
 		// After the directories of a project, which each file may have.
 		editor_library = library;
+		options.library_paths = library;
 		if (cli.more()) usage_error(string::tformat("unknown option `%s` for `--lsp`", cli.next()));
 		if (options.target.len && !find_target(options.target)) usage_error(string::tformat("unknown target `%s`, see --target-list", options.target));
 		return serve(&options, io::stdin(), io::stdout());
 	}
 	options.include_paths.push_all(library);
+	options.library_paths = library;
 	if (options.debug) io::printn("[INFO] Debug mode is enabled");
 	if (!cli.more()) usage_error("no command is provided");
 	String subcommand = cli.next();

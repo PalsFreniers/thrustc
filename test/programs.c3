@@ -322,6 +322,8 @@ fn void math_on_floats_and_random_numbers_on_every_linux() @test
 	test::eq(between.run.err, "std::math::Random:between: the lower bound is after the upper one\n");
 }
 
+fn void bindings_hide_the_names_declared_outside() @test => expect_output("hidden_names");
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

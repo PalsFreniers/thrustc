@@ -70,7 +70,7 @@ fn main -> int as 0 end
 
 ## E0305: name defined twice
 
-A name has one definition in the whole program. A binding can hide a name declared outside of the function, but not another name of the function.
+A name has one definition in the whole program. A parameter or a binding can hide a name declared outside of the function, with the warning W0301, but not another parameter or binding declared with it.
 
 ```thrust
 const LIMIT 10 end
@@ -283,4 +283,20 @@ Take the length of `#v`:
 
 ```thrust
 fn main -> int as #v.len @int end
+```
+
+## W0301: binding that hides a name
+
+A parameter or a binding can have the name of a function, a constant or a type declared outside of the function, but not of a macro: in its scope, the name is the binding. The standard library does not give this warning.
+
+```thrust
+fn next -> int as 1 end
+fn main -> int as 5 let int next in next end end
+```
+
+Rename the binding, or put the function in a namespace and call it by its full name:
+
+```thrust
+fn next -> int as 1 end
+fn main -> int as 5 let int following in following end end
 ```

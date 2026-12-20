@@ -293,6 +293,7 @@ fn Options editor_options(Options* global, String path)
 	plain.include_paths.tinit();
 	plain.include_paths.push_all(global.include_paths.array_view());
 	plain.include_paths.push_all(editor_library);
+	plain.library_paths = editor_library;
 	String? file = find_project(canonical_path(path).path_tdirname() ?? ".");
 	if (catch file) return plain;
 	JmpBuf point;

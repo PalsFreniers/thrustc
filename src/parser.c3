@@ -357,10 +357,33 @@ fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = f
 	// A declaration hides the names of the enclosing namespaces, only its own namespace must not have it.
 	Symbol* previous = local ? self.conflict(name.text, local, shadow) : self.symbols.get_ref(self.qualified(name.text)) ?? null;
 	if (!previous || previous.predefined) return;
+	// A parameter or a binding hides the names declared outside of the function, wherever they are; not a macro, which
+	// would replace it.
+	if (shadow && previous.kind != MACRO)
+	{
+		if (self.in_library(name)) return;
+		warn(name, HIDDEN_NAME, "the binding `%s` hides %s %s of the same name", name.text, article(previous.kind.label), previous.kind.label);
+		if (previous.token) note(previous.token.loc, "declared here");
+		help("rename the binding, or reach the declaration by its full name, with its namespace");
+		return;
+	}
 	report(name, REDEFINITION, "`%s` is already defined as %s %s", name.text, article(previous.kind.label), previous.kind.label);
 	if (previous.token) note(previous.token.loc, "first defined here");
 	help("choose another name, or remove one of the definitions");
 	abort_compilation();
+}
+
+<*
+ Whether the code of `token` is in the standard library.
+*>
+fn bool Parser.in_library(&self, Token* token)
+{
+	String file = token.loc.file;
+	foreach (path : self.options.library_paths)
+	{
+		if (file.len > path.len && file.starts_with(path) && file[path.len] == '/') return true;
+	}
+	return false;
 }
 
 <*

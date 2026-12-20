@@ -357,6 +357,7 @@ fn Options Project.options(&self, Build* build, Options* global, String[] librar
 	// The directory of the root file, then the standard library.
 	options.include_paths.push(self.main(build).path_tdirname()!!);
 	options.include_paths.push_all(library);
+	options.library_paths = library;
 	options.package = self.package(global, library, offline: offline);
 	// The arguments of the linker of the target, then those of the libraries of the dependencies, once each.
 	List{Token*} links;

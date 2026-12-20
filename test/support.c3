@@ -10,6 +10,8 @@ fn Options default_options(String target = "linux-x64")
 	Options options = { .expansion_limit = DEFAULT_EXPANSION_LIMIT, .error_limit = DEFAULT_ERROR_LIMIT, .entry = "main", .optimize = "-O0", .target = target };
 	options.include_paths.push(string::tformat("%s/lib", PROGRAMS));
 	options.include_paths.push(standard_library());
+	options.library_paths = mem::talloc_array(String, 1);
+	options.library_paths[0] = standard_library();
 	return options;
 }
 

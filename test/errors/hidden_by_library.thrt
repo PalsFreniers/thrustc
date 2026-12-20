@@ -1,0 +1,6 @@
+// Names that the generics of the standard library use for their parameters and bindings.
+addin "std/math"
+use std
+fn root -> int as 1 end
+fn next -> int as 2 end
+fn main -> int as 16 math::isqrt[int] :is_some _ 2 10 @uint math::pow[int] :is_some _ root next + end

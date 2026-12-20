@@ -1,0 +1,24 @@
+// A parameter or a binding hides the names declared outside of the function, before or after it, also in a generic.
+addin "std/io"
+use std
+fn next -> int as 1 end
+namespace lib
+  fn twice[T] T value -> T as value let T next in next next + end end
+  fn step -> int as 10 end
+  fn thrice[T] T step -> T as step step step + + end
+  fn far -> int as 100 lib::step + end
+  fn pick[T] T later -> T as later end
+end
+fn early -> int as 5 let int later in later end end
+fn main -> int as
+  5 lib::twice[int] :println
+  7 lib::thrice[int] :println
+  3 let int next in next end :println
+  next :println
+  early :println
+  lib::far :println
+  4 let int step in step lib::step + end :println
+  8 lib::pick[int] :println
+  0
+end
+fn later -> int as 9 end

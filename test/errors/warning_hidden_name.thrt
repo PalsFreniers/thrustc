@@ -1,0 +1,2 @@
+fn next -> int as 1 end
+fn main -> int as 5 let int next in next end end

@@ -70,7 +70,7 @@ fn main -> int as 0 end
 
 ## E0305: nom défini deux fois
 
-Un nom a une seule définition dans tout le programme. Un binding peut masquer un nom déclaré hors de la fonction, mais pas un autre nom de la fonction.
+Un nom a une seule définition dans tout le programme. Un paramètre ou un binding peut masquer un nom déclaré hors de la fonction, avec l'avertissement W0301, mais pas un autre paramètre ou binding déclaré avec lui.
 
 ```thrust
 const LIMIT 10 end
@@ -283,4 +283,20 @@ Prendre la longueur de `#v` :
 
 ```thrust
 fn main -> int as #v.len @int end
+```
+
+## W0301: binding qui masque un nom
+
+Un paramètre ou un binding peut avoir le nom d'une fonction, d'une constante ou d'un type déclaré hors de la fonction, mais pas d'une macro : dans sa portée, le nom est le binding. La bibliothèque standard ne donne pas cet avertissement.
+
+```thrust
+fn next -> int as 1 end
+fn main -> int as 5 let int next in next end end
+```
+
+Renommez le binding, ou mettez la fonction dans un namespace et appelez-la par son nom complet :
+
+```thrust
+fn next -> int as 1 end
+fn main -> int as 5 let int following in following end end
 ```
