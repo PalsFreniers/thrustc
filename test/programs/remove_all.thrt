@@ -1,0 +1,39 @@
+// `fs::remove_all` in `build/test/dirs/tree`. The test puts next to it `outside/kept` and `link`, a symbolic link to
+// `outside`: what a link leads to stays.
+// The tests do not run it: a bug here could remove the files of the machine. Run it in a container without any
+// directory of the machine (`FROM scratch`, `--network none`), and compare with `remove_all.out`.
+addin "std/io"
+addin "std/str"
+addin "std/fmt"
+addin "std/fs"
+use std
+
+alloc uint8 digits 32 end
+
+fn show result::Result[bool,sys::Error] r as if r.ok go r.value :println else r.error :name :println end end
+
+fn main -> int as
+  "build/test/dirs/tree/a/b/c" fs::create_dirs show
+  "build/test/dirs/tree/a/b/file" "bytes" fs::write_file show
+  "build/test/dirs/link" "build/test/dirs/tree/a/link" fs::rename show
+  // More entries than one answer of the system.
+  0 during dup 1000 < go
+    let int i in
+      str::new let str::String s in
+        "build/test/dirs/tree" addrof s :append
+        i @uint64 fmt::spec 30 @uint fmt::width fmt::zeros digits fmt::uint addrof s fs::path::join
+        addrof s :view "" fs::write_file :is_ok _
+        addrof s :free
+      end
+      i 1 +
+    end
+  end _
+  "build/test/dirs/none" fs::remove_all show
+  "build/test/dirs/tree/a/link/" fs::remove_all show // A link is not a directory.
+  "build/test/dirs/tree/a/b/file" fs::remove_all show
+  "build/test/dirs/tree/a/b/file" fs::exists show
+  "build/test/dirs/tree/" fs::remove_all show
+  "build/test/dirs/tree" fs::exists show
+  "build/test/dirs/outside/kept" fs::exists show
+  0
+end

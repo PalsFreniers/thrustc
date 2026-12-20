@@ -1,0 +1,127 @@
+// Directories made, read and removed in `build/test/dirs/tree`. The test puts next to it `outside/kept` and `link`, a
+// symbolic link to `outside`.
+addin "std/io"
+addin "std/fmt"
+addin "std/str"
+addin "std/list"
+addin "std/fs"
+use std
+
+namespace std
+namespace fs
+  // The paths that `remove_all` refuses, tested on their text alone: nothing is removed here.
+  fn refused str file_path -> bool as file_path too_wide end
+end
+end
+
+alloc uint8 digits 32 end
+
+fn show result::Result[bool,sys::Error] r as if r.ok go r.value :println else r.error :name :println end end
+
+fn earlier str a str b -> bool as a b str::compare 0 < end
+
+// The entries of a directory, sorted: `/` after a directory, `@` after a link.
+fn show_entries str file_path as
+  list::new[str] let list::List[str] names in
+    file_path fs::read_dir unwrap let fs::Dir listing in
+      true during go
+        addrof listing :next unwrap let option::Option[fs::Entry] entry in
+          if entry.present go
+            entry.value let fs::Entry file in
+              str::new let str::String s in
+                file.name addrof s :append
+                if file.kind fs::Kind::DIRECTORY = go "/" addrof s :append end
+                if file.kind fs::Kind::LINK = go "@" addrof s :append end
+                addrof s :view addrof names :push
+              end
+            end
+          end
+          entry.present
+        end
+      end
+      addrof listing :close show
+    end
+    addrof earlier addrof names :sort_by
+    0 @uint during dup names.len < go let uint i in i addrof names :get :print " " :print i 1 + end end _
+    "" :println
+  end
+end
+
+fn count_entries str file_path -> int as
+  file_path fs::read_dir unwrap let fs::Dir listing in
+    0 true during go
+      let int count in
+        addrof listing :next unwrap let option::Option[fs::Entry] entry in
+          if entry.present go count 1 + else count end entry.present
+        end
+      end
+    end
+    addrof listing :close :is_ok _
+  end
+end
+
+// Does `work` on 1000 files of `tree/many`, with names of 30 bytes.
+fn each_of_many fn str -> result::Result[bool,sys::Error] end work as
+  0 during dup 1000 < go
+    let int i in
+      str::new let str::String s in
+        "build/test/dirs/tree/many" addrof s :append
+        i @uint64 fmt::spec 30 @uint fmt::width fmt::zeros digits fmt::uint addrof s fs::path::join
+        addrof s :view work funcall let result::Result[bool,sys::Error] r in end
+        addrof s :free
+      end
+      i 1 +
+    end
+  end _
+end
+
+fn make str file_path -> result::Result[bool,sys::Error] as file_path "" fs::write_file end
+
+fn main -> int as
+  "/" fs::refused :println "//" fs::refused :println "a/." fs::refused :println "a/../" fs::refused :println
+  ".a" fs::refused :println "a/b" fs::refused :println
+
+  "/proc/self/fd" count_entries let int open_files in
+    "build/test/dirs/tree" fs::create_dir show
+    "build/test/dirs/tree" fs::create_dir show
+    "build/test/dirs/none/a" fs::create_dir show
+    "build/test/dirs/tree/a/b/c" fs::create_dirs show
+    "build/test/dirs/tree/a/b/c/" fs::create_dirs show // Nothing to do.
+    "build/test/dirs/tree/x//y/../z" fs::create_dirs show
+    "build/test/dirs/tree/file" "bytes" fs::write_file show
+    "build/test/dirs/tree/file" fs::create_dirs show
+    "build/test/dirs/tree/file/a" fs::create_dirs show
+    "" fs::create_dirs show
+    "build/test/dirs/link" "build/test/dirs/tree/a/link" fs::rename show
+    "build/test/dirs/tree" show_entries
+    "build/test/dirs/tree/a" show_entries
+    "build/test/dirs/tree/x" show_entries
+    "build/test/dirs/tree/a/b/c" show_entries
+    "build/test/dirs/tree/a/link" show_entries // Reading follows the link.
+    "build/test/dirs/none" fs::read_dir :error :name :println
+    "build/test/dirs/tree/file" fs::read_dir :error :name :println
+
+    // More entries than one answer of the system.
+    "build/test/dirs/tree/many" fs::create_dir show
+    addrof make each_of_many
+    "build/test/dirs/tree/many" count_entries :println
+
+    "build/test/dirs/tree" fs::remove_dir show
+    "build/test/dirs/tree/x/z" fs::remove_dir show
+    "build/test/dirs/tree/file" fs::remove_dir show
+
+    addrof fs::remove each_of_many
+    "build/test/dirs/tree/many" count_entries :println
+    "build/test/dirs/tree/many" fs::remove_dir show
+    "build/test/dirs/tree/file" fs::remove show
+    "build/test/dirs/tree/a/link" "build/test/dirs/link" fs::rename show
+    "build/test/dirs/tree/a/b/c" fs::remove_dir show
+    "build/test/dirs/tree/a/b" fs::remove_dir show
+    "build/test/dirs/tree/a" fs::remove_dir show
+    "build/test/dirs/tree/x/y" fs::remove_dir show
+    "build/test/dirs/tree/x" fs::remove_dir show
+    "build/test/dirs/tree" fs::remove_dir show
+    "/proc/self/fd" count_entries open_files = :println // Nothing stays open.
+  end
+  0
+end

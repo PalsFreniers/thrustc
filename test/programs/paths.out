@@ -1,0 +1,21 @@
+[/a] [b.txt] [txt] 
+[] [a] none 
+[a] [b] none 
+none none none 
+none none none 
+[/] [a] none 
+[//a] [b] none 
+[] [.bashrc] none 
+[] [a.tar.gz] [gz] 
+[] [a.] [] 
+[] [..] none 
+[x.d] [y] none 
+[] [.] none 
+a/b
+a/b
+b
+/b
+a/
+/b
+dir/name/name
+/name

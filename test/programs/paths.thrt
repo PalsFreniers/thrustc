@@ -1,0 +1,17 @@
+// `std::fs::path`, only on the text.
+addin "std/io"
+addin "std/fs"
+use std
+fn show option::Option[str] o as if o.present go "[" :print o.value :print "] " :print else "none " :print end end
+fn parts str t as t fs::path::parent show t fs::path::name show t fs::path::extension show "" :println end
+fn joined str a str b as str::new let str::String s in a addrof s :append b addrof s fs::path::join addrof s :view :println addrof s :free end end
+fn main -> int as
+  "/a/b.txt" parts "a" parts "a/b/" parts "/" parts "" parts "/a" parts "//a//b//" parts ".bashrc" parts "a.tar.gz" parts "a." parts ".." parts "x.d/y" parts "." parts
+  "a" "b" joined "a/" "b" joined "" "b" joined "a" "/b" joined "a" "" joined "/" "b" joined
+  str::new let str::String s in
+    "dir/name" addrof s :append
+    addrof s :view 4 @uint 8 @uint str::slice addrof s fs::path::join addrof s :view :println
+    addrof s :view 3 @uint 8 @uint str::slice addrof s fs::path::join addrof s :view :println
+  end
+  0
+end

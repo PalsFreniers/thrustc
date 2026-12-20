@@ -1,0 +1,68 @@
+// Paths: `fs::path::join`, `parent`, `name` and `extension`. They only read the text, without the system.
+addin "std/option/option"
+addin "std/str/search"
+addin "std/str/cut"
+addin "std/str/compare"
+addin "std/str/string"
+
+namespace std
+namespace fs
+namespace path
+  // Without the `/` at the end.
+  private fn bare str text -> str as
+    text.len during dup let uint i in if i 0 @uint > go text.data i + 1 - ,8 '/' @uint8 = else false end end go 1 - end
+    text.data
+  end
+
+  // The last part, `none` for an empty path and for `/`.
+  fn name str file_path -> option::Option[str] as
+    file_path bare let str text in
+      if text.len 0 @uint = go option::none[str] ret end
+      text "/" str::rfind let option::Option[uint] slash in
+        if slash.present go text slash.value 1 + text.len str::slice else text end
+      end
+    end
+    option::some[str]
+  end
+
+  // The path without its last part: empty for a single part, `none` for an empty path and for `/`.
+  fn parent str file_path -> option::Option[str] as
+    file_path bare let str text in
+      if text.len 0 @uint = go option::none[str] ret end
+      text "/" str::rfind let option::Option[uint] slash in
+        if slash.present go
+          text 0 @uint slash.value str::slice bare let str before in
+            if before.len 0 @uint = go text 0 @uint 1 @uint str::slice else before end
+          end
+        else "" end
+      end
+    end
+    option::some[str]
+  end
+
+  // What follows the last `.` of the last part, `none` without one or when it is the first byte, as in `.bashrc`.
+  fn extension str file_path -> option::Option[str] as
+    file_path name let option::Option[str] last in
+      if last.present ! go option::none[str] ret end
+      if last.value ".." str::equal go option::none[str] ret end
+      last.value "." str::rfind let option::Option[uint] dot in
+        if 0 @uint dot :or 0 @uint = go option::none[str] ret end
+        last.value let str text in text dot.value 1 + text.len str::slice option::some[str] end
+      end
+    end
+  end
+
+  // Adds `part` to the path in `target`, with one `/` between them; a `part` that starts with `/` takes its place.
+  fn join str part ptr str::String target as
+    if part "/" str::starts_with go target :clear end
+    target.len let uint before in
+      target :view "/" str::ends_with let bool separated in
+        // The `/` goes in after, as `part` can be a view of `target`.
+        part target :append
+        if before 0 @uint > separated ! & go before "/" target :insert end
+      end
+    end
+  end
+end
+end
+end

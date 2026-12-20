@@ -1,0 +1,184 @@
+// Directories: made, removed with what they hold, and read entry by entry.
+addin "std/fs/file"
+addin "std/fs/manage"
+addin "std/fs/path"
+
+namespace std
+namespace fs
+  private const REMOVE_DIRECTORY 512 end // AT_REMOVEDIR
+  private const LISTING 4096 end
+
+  #if ARCH "aarch64" =
+  private const O_DIRECTORY 16384 end
+  private const O_NOFOLLOW 32768 end
+  #else
+  private const O_DIRECTORY 65536 end
+  private const O_NOFOLLOW 131072 end
+  #end
+
+  // A directory being read: the entries of the system not given yet, from `first` to `last`, on the heap.
+  struct Dir int fd ptr entries uint first uint last end
+
+  // A file of a directory; `name` is valid until the next `:next`.
+  struct Entry str name Kind kind end
+
+  // Makes the directory at `file_path`, with the permissions 0777 without those of the umask.
+  fn create_dir str file_path -> result::Result[bool,sys::Error] as
+    file_path c_path try let ptr text in
+      HERE text 511 @uint sys::linux::mkdirat done
+      text mem::release
+    end
+  end
+
+  // Makes the directory at `file_path` and those before it that do not exist; nothing to do is not an error.
+  fn create_dirs str file_path -> result::Result[bool,sys::Error] as
+    file_path create_dir let result::Result[bool,sys::Error] made in
+      if made.ok go made ret end
+      file_path path::parent let option::Option[str] before in
+        if before.present go made.error sys::Error::NOT_FOUND = before.value.len 0 @uint > & else false end
+        if go
+          before.value create_dirs try _
+          file_path create_dir
+        else made end
+      end
+    end
+    let result::Result[bool,sys::Error] made in
+      if made.ok go made ret end
+      // It may be there already, also as `a/..` once `a` is made.
+      file_path stat let result::Result[Stat,sys::Error] about in
+        if about.ok go about.value.kind Kind::DIRECTORY = else false end
+      end
+      if go true result::ok[bool,sys::Error] else made end
+    end
+  end
+
+  // Removes the directory at `file_path`, which must be empty.
+  fn remove_dir str file_path -> result::Result[bool,sys::Error] as
+    file_path c_path try let ptr text in
+      HERE text REMOVE_DIRECTORY sys::linux::unlinkat done
+      text mem::release
+    end
+  end
+
+  private fn dir_at int dir ptr text int flags -> result::Result[Dir,sys::Error] as
+    dir text OPENED O_DIRECTORY | flags | 0 @uint opened_at try let int fd in
+      LISTING @uint mem::allocate let ptr entries in
+        if entries null = go
+          fd sys::linux::close _
+          sys::Error::OUT_OF_MEMORY result::err[Dir,sys::Error]
+        else
+          fd entries 0 @uint 0 @uint result::ok[Dir,sys::Error]
+        end
+      end
+    end
+  end
+
+  // Starts reading the directory at `file_path`; `:close` ends it.
+  fn read_dir str file_path -> result::Result[Dir,sys::Error] as
+    file_path c_path try let ptr text in
+      HERE text 0 dir_at
+      text mem::release
+    end
+  end
+
+  private fn c_text ptr bytes -> str as
+    0 @uint during dup let uint i in bytes i + ,8 0 @uint8 != end go 1 + end
+    bytes @ptr(uint8)
+  end
+
+  // The next entry, in the order of the system and without `.` and `..`, then `none`.
+  fn Dir:next ptr Dir self -> result::Result[option::Option[Entry],sys::Error] as
+    true during go
+      if self.first self.last = go
+        self.entries LISTING @uint self.fd sys::linux::getdents64 sys::checked try @uint let uint count in
+          if count 0 @uint = go option::none[Entry] result::ok[option::Option[Entry],sys::Error] ret end
+          0 @uint self .Dir.first
+          count self .Dir.last
+        end
+      end
+      // A `struct linux_dirent64`: its size at 16, its type at 18, its name from 19.
+      self.entries self.first + let ptr entry in
+        self.first entry 16 + ,16 @uint + self .Dir.first
+        entry 19 + c_text let str text in
+          if text "." str::equal text ".." str::equal | ! go
+            entry 18 + ,8 @int32 @Kind let Kind kind in
+              // Some file systems do not give the types.
+              if kind Kind::UNKNOWN = go
+                self.fd entry 19 + NO_FOLLOW stat_at let result::Result[Stat,sys::Error] about in
+                  if about.ok go about.value.kind else Kind::UNKNOWN end
+                end
+              else kind end
+            end
+            let Kind kind in text kind option::some[Entry] result::ok[option::Option[Entry],sys::Error] ret end
+          end
+        end
+      end
+      true
+    end
+    option::none[Entry] result::ok[option::Option[Entry],sys::Error]
+  end
+
+  fn Dir:close ptr Dir self -> result::Result[bool,sys::Error] as
+    self.entries mem::release
+    null self .Dir.entries
+    self.fd sys::linux::close done
+  end
+
+  // Removes the file or the directory `text` of the directory `dir`. The directories are reached from their parent
+  // and never through a link, even when another program changes them meanwhile.
+  // shortcut: a file descriptor for each level, TOO_MANY_FILES past about 1000, to reopen the parents when it matters.
+  private fn remove_tree int dir ptr text -> result::Result[bool,sys::Error] as
+    true during go
+      dir text 0 sys::linux::unlinkat let int status in
+        if status -21 != go status done ret end // EISDIR: a directory.
+      end
+      dir text O_NOFOLLOW dir_at try let Dir listing in
+        // Each entry, up to the first error, then the directory is closed.
+        true result::ok[bool,sys::Error] 0 @uint true during go
+          let result::Result[bool,sys::Error] removed uint count in
+            addrof listing :next let result::Result[option::Option[Entry],sys::Error] entry in
+              if entry.ok ! go
+                entry.error result::err[bool,sys::Error] count false
+              else if entry.value.present ! go
+                removed count false
+              else
+                listing.fd entry.value.value.name.data @ptr remove_tree let result::Result[bool,sys::Error] gone in
+                  gone count 1 + gone.ok
+                end
+              end end
+            end
+          end
+        end
+        addrof listing :close :is_ok _
+      end
+      let result::Result[bool,sys::Error] removed uint count in
+        if removed.ok ! go removed ret end
+        dir text REMOVE_DIRECTORY sys::linux::unlinkat let int status in
+          // ENOTEMPTY: the system can skip entries while others go, so that it is read again.
+          if status -39 != count 0 @uint = | go status done ret end
+        end
+      end
+      true
+    end
+    true result::ok[bool,sys::Error]
+  end
+
+  // Whether the path is `/` or ends with `.` or `..`: the root, the current directory or a parent.
+  private fn too_wide str file_path -> bool as
+    if file_path.len 0 @uint = go false ret end
+    "/" file_path path::name :or let str last in
+      last "/" str::equal last "." str::equal | last ".." str::equal |
+    end
+  end
+
+  // Removes the file at `file_path`, or the directory with all that it holds; a symbolic link goes, not what it leads
+  // to. It stops at the first error. `/` and the paths that end with `.` or `..` are refused.
+  fn remove_all str file_path -> result::Result[bool,sys::Error] as
+    if file_path too_wide go sys::Error::INVALID_ARGUMENT result::err[bool,sys::Error] ret end
+    file_path c_path try let ptr text in
+      HERE text remove_tree
+      text mem::release
+    end
+  end
+end
+end

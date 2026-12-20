@@ -14,3 +14,4 @@ Ne pas deviner sur un choix de conception du langage.
 **Comment l'appliquer :** regrouper les questions dans une seule série (outil AskUserQuestion, en français),
 chacune compréhensible seule. Pour les détails sans impact (nom d'une variable locale), suivre le style
 existant sans demander. En cas de doute sur ce qui compte comme un détail, demander.
+- Suppression récursive (fs::remove_all et semblables) : ne JAMAIS la lancer sur la machine de l utilisateur, seulement dans un conteneur Docker sans aucun dossier monté (demandé le 2026-12-20).

@@ -222,6 +222,28 @@ fn void files_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("files", target, "-O2");
 }
 
+fn void paths_are_joined_and_cut() @test => expect_output("paths");
+
+<*
+ The directory of the tests on directories: a link to `outside`, which the programs move and nothing must empty.
+*>
+fn void make_linked_directory()
+{
+	String root = string::tformat("%s/dirs", BUILD);
+	execute({ "mkdir", "-p", string::tformat("%s/outside", root) });
+	execute({ "touch", string::tformat("%s/outside/kept", root) });
+	execute({ "ln", "-sfn", "../../outside", string::tformat("%s/link", root) });
+}
+
+fn void directories_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS)
+	{
+		make_linked_directory();
+		expect_output("directories", target, "-O2");
+	}
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

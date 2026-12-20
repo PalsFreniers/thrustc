@@ -21,6 +21,8 @@ namespace linux
   private const SYS_UNLINKAT 263 end
   private const SYS_RENAMEAT2 316 end
   private const SYS_FCHMOD 91 end
+  private const SYS_MKDIRAT 258 end
+  private const SYS_GETDENTS64 217 end
   #elif ARCH "x86" =
   private const SYS_READ 3 end
   private const SYS_WRITE 4 end
@@ -35,6 +37,8 @@ namespace linux
   private const SYS_UNLINKAT 301 end
   private const SYS_RENAMEAT2 353 end
   private const SYS_FCHMOD 94 end
+  private const SYS_MKDIRAT 296 end
+  private const SYS_GETDENTS64 220 end
   #else
   private const SYS_READ 63 end
   private const SYS_WRITE 64 end
@@ -49,6 +53,8 @@ namespace linux
   private const SYS_UNLINKAT 35 end
   private const SYS_RENAMEAT2 276 end
   private const SYS_FCHMOD 52 end
+  private const SYS_MKDIRAT 34 end
+  private const SYS_GETDENTS64 61 end
   #end
 
   // On 32 bits, clock_gettime64 (Linux 5.1), the only one of riscv32: its times are 64 bits too.
@@ -85,6 +91,13 @@ namespace linux
 
   // Changes the permissions of the file descriptor `fd`.
   fn fchmod int fd uint mode -> int as mode fd SYS_FCHMOD call2 end
+
+  // Makes the directory at `path`, as `mkdirat` in C.
+  fn mkdirat int dir ptr path uint mode -> int as mode path dir SYS_MKDIRAT call3 end
+
+  // Writes the next entries of the directory `fd` to `target`, several `struct linux_dirent64` in at most `len`
+  // bytes: the number of bytes written, 0 at the end.
+  fn getdents64 ptr target uint len int fd -> int as len target fd SYS_GETDENTS64 call3 end
 
   // Controls the device of the file descriptor `fd`, as `ioctl` in C.
   fn ioctl int fd uint request ptr argument -> int as argument request fd SYS_IOCTL call3 end

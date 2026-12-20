@@ -1,0 +1,32 @@
+addin "std/io"
+addin "std/fs"
+use std
+
+fn main -> int as
+  "/tmp/thrust_notes/2026" fs::create_dirs unwrap _
+
+  str::new let str::String file in
+    "/tmp/thrust_notes" addrof file :append
+    "2026" addrof file fs::path::join
+    "december.txt" addrof file fs::path::join
+    addrof file :view "snow\n" fs::write_file unwrap _
+
+    "/tmp/thrust_notes/2026" fs::read_dir unwrap let fs::Dir listing in
+      true during go
+        addrof listing :next unwrap let option::Option[fs::Entry] entry in
+          if entry.present go entry.value let fs::Entry found in found.name :println end end
+          entry.present
+        end
+      end
+      addrof listing :close unwrap _
+    end
+
+    "none" addrof file :view fs::path::extension :or :println
+    addrof file :view fs::remove unwrap _
+    addrof file :free
+  end
+
+  "/tmp/thrust_notes/2026" fs::remove_dir unwrap _
+  "/tmp/thrust_notes" fs::remove_dir unwrap _
+  0
+end

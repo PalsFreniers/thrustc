@@ -88,6 +88,12 @@ namespace fs
     value sys::checked try _ true result::ok[bool,sys::Error]
   end
 
+  // The file descriptor of a file opened from the directory `dir`, again when a signal comes before (EINTR).
+  private fn opened_at int dir ptr text int flags uint mode -> result::Result[int,sys::Error] as
+    0 during _ dir text flags mode sys::linux::openat dup -4 = go end
+    sys::checked
+  end
+
   private fn open_mode str file_path Options settings uint mode -> result::Result[File,sys::Error] as
     if settings.reads settings.writes | ! settings.truncates settings.writes ! & | go
       sys::Error::INVALID_ARGUMENT result::err[File,sys::Error] ret
@@ -99,11 +105,11 @@ namespace fs
     if settings.appends go 1024 | end
     let int flags in
       file_path c_path try let ptr name in
-        0 during _ HERE name flags mode sys::linux::openat dup -4 = go end // Again after EINTR.
+        HERE name flags mode opened_at
         name mem::release
       end
     end
-    sys::checked try result::ok[File,sys::Error]
+    try result::ok[File,sys::Error]
   end
 
   // Opens the file at `file_path`. A file that it creates has the permissions 0666 without those of the umask.

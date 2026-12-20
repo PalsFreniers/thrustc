@@ -51,3 +51,34 @@ A `fs::File` is a file descriptor, its member `fd`, without a buffer: each word 
 `fs::Stat` has the members `size`, `kind`, `permissions` (the 12 bits of `chmod`), `modified` and `nanoseconds` (the last change, since 1970), `device` and `inode` (the same for two paths of one file). It needs Linux 4.11. `kind` is a `fs::Kind`: `FILE`, `DIRECTORY`, `LINK`, `PIPE`, `SOCKET`, `CHARACTER_DEVICE`, `BLOCK_DEVICE` or `UNKNOWN`.
 
 A path is copied on the heap during the call, for the zero that the system wants at its end. A path with a zero inside is the error `INVALID_ARGUMENT`, and memory that the system refuses is `OUT_OF_MEMORY`.
+
+## Directories
+
+@example directories
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `fs::create_dir` | `str path -> Result[bool,Error]` | Makes a directory, with the permissions 0777 without those of the umask. One that exists is the error `ALREADY_EXISTS`. |
+| `fs::create_dirs` | `str path -> Result[bool,Error]` | Makes a directory and those before it that do not exist; nothing to do is not an error. |
+| `fs::remove_dir` | `str path -> Result[bool,Error]` | Removes an empty directory. |
+| `fs::remove_all` | `str path -> Result[bool,Error]` | Removes a file, or a directory with all that it holds. |
+| `fs::read_dir` | `str path -> Result[fs::Dir,Error]` | Starts reading a directory. |
+| `fs::Dir:next` | `ptr fs::Dir -> Result[Option[fs::Entry],Error]` | The next entry, `none` after the last one. |
+| `fs::Dir:close` | `ptr fs::Dir -> Result[bool,Error]` | Ends the reading and gives back its memory. |
+
+A `fs::Entry` has a `name`, without the path of the directory and valid until the next `:next`, and a `kind`, where a link is a `LINK`. The entries come in the order of the system, without `.` and `..`.
+
+`fs::remove_all` removes a symbolic link, never what it leads to, even when another program changes the directories meanwhile. It stops at the first error, and what it has removed is lost. `/` and the paths that end with `.` or `..` are the error `INVALID_ARGUMENT`, before anything is removed. It keeps a file descriptor for each level: about 1000 levels are the error `TOO_MANY_FILES`.
+
+## Paths
+
+The words of `std::fs::path` only read the text of a path, without the system. The `/` at the end of a path do not count.
+
+| Word | Stack | Effect |
+| --- | --- | --- |
+| `fs::path::join` | `str part ptr str::String target ->` | Adds `part` to the path in `target`, with one `/` between them. A `part` that starts with `/` takes the place of the path. |
+| `fs::path::name` | `str path -> Option[str]` | The last part: `b.txt` for `/a/b.txt`. |
+| `fs::path::parent` | `str path -> Option[str]` | The path without its last part: `/a` for `/a/b.txt`, an empty string for `b.txt`. |
+| `fs::path::extension` | `str path -> Option[str]` | What follows the last `.` of the last part: `txt` for `/a/b.txt`. `none` without one, and for `.bashrc`. |
+
+`/` and an empty path have no name and no parent. The strings given are parts of `path`.
