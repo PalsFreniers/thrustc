@@ -41,17 +41,18 @@ namespace io
   end
 
   // Gives `len` bytes at `data` to the system, as long as it takes them.
-  // shortcut: EINTR is an error, not a retry, when signal handlers come to the library.
   private fn Writer:send ptr data uint len ptr Writer self as
     data len during dup 0 > go
       let ptr place uint left in
         place left self.fd sys::linux::write let int written in
-          if written 0 < go
+          if written -4 = go // EINTR: a signal came before the write.
+            place left
+          else if written 0 < go
             0 written - @int32 @sys::Error self :fail
             place 0 @uint
           else
             place written + left written @uint -
-          end
+          end end
         end
       end
     end _ _

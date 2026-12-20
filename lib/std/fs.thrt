@@ -1,0 +1,3 @@
+// Files: `std::fs`, opened, read whole, written, copied, renamed and removed.
+addin "std/fs/file"
+addin "std/fs/manage"

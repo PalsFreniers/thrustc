@@ -15,6 +15,12 @@ namespace linux
   private const SYS_MUNMAP 11 end
   private const SYS_EXIT_GROUP 231 end
   private const SYS_GETRANDOM 318 end
+  private const SYS_OPENAT 257 end
+  private const SYS_CLOSE 3 end
+  private const SYS_STATX 332 end
+  private const SYS_UNLINKAT 263 end
+  private const SYS_RENAMEAT2 316 end
+  private const SYS_FCHMOD 91 end
   #elif ARCH "x86" =
   private const SYS_READ 3 end
   private const SYS_WRITE 4 end
@@ -23,6 +29,12 @@ namespace linux
   private const SYS_MUNMAP 91 end
   private const SYS_EXIT_GROUP 252 end
   private const SYS_GETRANDOM 355 end
+  private const SYS_OPENAT 295 end
+  private const SYS_CLOSE 6 end
+  private const SYS_STATX 383 end
+  private const SYS_UNLINKAT 301 end
+  private const SYS_RENAMEAT2 353 end
+  private const SYS_FCHMOD 94 end
   #else
   private const SYS_READ 63 end
   private const SYS_WRITE 64 end
@@ -31,6 +43,12 @@ namespace linux
   private const SYS_MUNMAP 215 end
   private const SYS_EXIT_GROUP 94 end
   private const SYS_GETRANDOM 278 end
+  private const SYS_OPENAT 56 end
+  private const SYS_CLOSE 57 end
+  private const SYS_STATX 291 end
+  private const SYS_UNLINKAT 35 end
+  private const SYS_RENAMEAT2 276 end
+  private const SYS_FCHMOD 52 end
   #end
 
   // On 32 bits, clock_gettime64 (Linux 5.1), the only one of riscv32: its times are 64 bits too.
@@ -47,6 +65,26 @@ namespace linux
 
   // Writes `len` bytes of `data` to the file descriptor `fd`: the number of bytes written.
   fn write ptr data uint len int fd -> int as len data fd SYS_WRITE call3 end
+
+  // Opens the file at `path`, a C string, from the directory `dir`, as `openat` in C: its file descriptor.
+  fn openat int dir ptr path int flags uint mode -> int as mode flags path dir SYS_OPENAT call4 end
+
+  // Closes the file descriptor `fd`.
+  fn close int fd -> int as fd SYS_CLOSE call1 end
+
+  // Writes the 256 bytes of `struct statx` about the file at `path` to `target`, as `statx` in C (Linux 4.11).
+  fn statx int dir ptr path int flags uint mask ptr target -> int as target mask flags path dir SYS_STATX call5 end
+
+  // Removes the file at `path`, as `unlinkat` in C.
+  fn unlinkat int dir ptr path int flags -> int as flags path dir SYS_UNLINKAT call3 end
+
+  // Gives the file at `from` the name `to`, as `renameat2` in C.
+  fn renameat2 int from_dir ptr from int to_dir ptr to uint flags -> int as
+    flags to to_dir from from_dir SYS_RENAMEAT2 call5
+  end
+
+  // Changes the permissions of the file descriptor `fd`.
+  fn fchmod int fd uint mode -> int as mode fd SYS_FCHMOD call2 end
 
   // Controls the device of the file descriptor `fd`, as `ioctl` in C.
   fn ioctl int fd uint request ptr argument -> int as argument request fd SYS_IOCTL call3 end

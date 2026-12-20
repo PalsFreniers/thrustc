@@ -1,0 +1,141 @@
+// `std::fs` in `build/test`, which the tests make: files opened, whole, copied, renamed and removed, and their errors. The first
+// argument gives a program to copy, which is more than a buffer and can be run.
+addin "std/io"
+addin "std/fs"
+addin "std/str"
+use std
+
+alloc uint8 bytes 4 end
+alloc io::Writer writer end
+alloc io::Reader reader end
+
+fn show result::Result[bool,sys::Error] r as if r.ok go r.value :println else r.error :name :println end end
+fn show_count result::Result[uint,sys::Error] r as if r.ok go r.value :println else r.error :name :println end end
+fn show_stat result::Result[fs::Stat,sys::Error] r as if r.ok go "found" else r.error :name end :println end
+fn show_open result::Result[fs::File,sys::Error] r as
+  if r.ok go r.value let fs::File file in file :close show end else r.error :name :println end
+end
+
+fn show_file str name as
+  str::new let str::String s in
+    name addrof s fs::read_file show_count
+    "[" :print addrof s :view :print "]" :println
+    addrof s :free
+  end
+end
+
+fn whole as
+  "build/test/t_b" fs::remove :is_ok _ // Left by a run that failed.
+  "build/test/t_a" "hello\n" fs::write_file show
+  "build/test/t_a" "more" fs::append_file show
+  "build/test/t_a" show_file
+  "build/test/t_a" "short" fs::write_file show
+  "build/test/t_a" show_file
+  "build/test/t_b" "new" fs::append_file show
+  "build/test/t_b" show_file
+  "build/test/t_empty" "" fs::write_file show
+  "build/test/t_empty" show_file
+  // What the string held stays before the file, also after an error.
+  str::new let str::String s in
+    "kept " addrof s :append
+    "build/test/t_b" addrof s fs::read_file show_count
+    "build/test/t_none" addrof s fs::read_file show_count
+    "." addrof s fs::read_file show_count
+    addrof s :view :println
+    addrof s :free
+  end
+  // A file without a size.
+  str::new let str::String s in
+    "/proc/self/status" addrof s fs::read_file :is_ok :println
+    addrof s :view "Name:" str::starts_with :println
+    addrof s :free
+  end
+end
+
+fn opened as
+  "build/test/t_a" fs::options fs::reading fs::writing fs::open unwrap let fs::File file in
+    bytes file :read show_count
+    "XY" file :write show // After the 4 bytes read.
+    file :close show
+    file :close show
+    "lost" file :write show
+    file :stat show_stat
+  end
+  "build/test/t_a" show_file
+  // The buffers of `std::io` on a file.
+  "build/test/t_a" fs::to_write fs::open unwrap let fs::File file in
+    file.fd writer :init
+    0 during dup 2000 < go let int i in "line\n" writer :write i 1 + end end _
+    writer :flush show
+    file :close show
+  end
+  "build/test/t_a" fs::to_read fs::open unwrap let fs::File file in
+    file.fd reader :init
+    0 true during go
+      let int lines in
+        str::new let str::String line in
+          addrof line reader :read_line_to unwrap let uint n in
+            if n 0 @uint > go lines 1 + else lines end n 0 @uint >
+          end
+          addrof line :free
+        end
+      end
+    end :println
+    "no" file :write show
+    file :close show
+  end
+  "build/test/t_a" fs::options fs::open show_open
+  "build/test/t_a" fs::options fs::creating fs::open show_open
+  "build/test/t_a" fs::options fs::reading fs::truncating fs::open show_open
+  "build/test/t_none" fs::to_read fs::open show_open
+  "build/test/t_none" fs::options fs::writing fs::open show_open
+  "build/test/t_a\0b" fs::to_read fs::open show_open
+  "" fs::to_read fs::open show_open
+end
+
+fn managed str program as
+  "build/test/t_a" fs::stat unwrap let fs::Stat about in
+    about.size :println
+    about.kind fs::Kind::FILE = :println
+    about.permissions 384 @uint & 384 @uint = :println // 0600, whatever the umask.
+    about.modified 1700000000 @int64 > about.nanoseconds 1000000000 @uint32 < & :println
+  end
+  "." fs::stat unwrap let fs::Stat about in about.kind fs::Kind::DIRECTORY = :println end
+  "/dev/null" fs::stat unwrap let fs::Stat about in about.kind fs::Kind::CHARACTER_DEVICE = :println end
+  "/proc/self/exe" fs::stat unwrap let fs::Stat about in about.kind fs::Kind::FILE = :println end
+  "/proc/self/exe" fs::link_stat unwrap let fs::Stat about in about.kind fs::Kind::LINK = :println end
+  "build/test/t_none" fs::stat show_stat
+  "build/test/t_a" fs::exists show
+  "build/test/t_none" fs::exists show
+  "build/test/t_a/b" fs::exists show
+
+  program "build/test/t_a" fs::copy show
+  program fs::stat unwrap "build/test/t_a" fs::stat unwrap let fs::Stat from fs::Stat target in
+    from.size target.size = :println
+    from.permissions target.permissions = :println
+  end
+  str::new str::new let str::String x str::String y in
+    program addrof x fs::read_file :is_ok _ "build/test/t_a" addrof y fs::read_file :is_ok _
+    addrof x :view addrof y :view str::equal :println
+    addrof x :free addrof y :free
+  end
+  "build/test/t_b" "./build/test/t_b" fs::copy show // Onto itself: it keeps its bytes.
+  "build/test/t_b" show_file
+  "." "build/test/t_dir" fs::copy show
+  "build/test/t_dir" fs::exists show
+  "build/test/t_none" "build/test/t_b" fs::copy show
+  "build/test/t_b" show_file
+  "build/test/t_b" "." fs::copy show
+
+  "build/test/t_b" "build/test/t_a" fs::rename show
+  "build/test/t_b" fs::exists show
+  "build/test/t_a" show_file
+  "build/test/t_none" "build/test/t_a" fs::rename show
+  "build/test/t_a" "build/test/t_\0" fs::rename show
+  "build/test/t_a" fs::remove show
+  "build/test/t_a" fs::remove show
+  "build/test/t_empty" fs::remove show
+  "." fs::remove show
+end
+
+fn main -> int as whole opened at #v 0 @uint end , managed 0 end

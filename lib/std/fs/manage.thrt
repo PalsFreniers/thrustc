@@ -1,0 +1,101 @@
+// Files by their paths: what they are, whether they exist, removed, renamed, copied.
+addin "std/fs/file"
+
+namespace std
+namespace fs
+  private fn path_stat str file_path int flags -> result::Result[Stat,sys::Error] as
+    file_path c_path try let ptr name in
+      HERE name flags stat_at
+      name mem::release
+    end
+  end
+
+  // What the system knows about the file at `file_path`; a symbolic link gives the file it leads to.
+  fn stat str file_path -> result::Result[Stat,sys::Error] as file_path 0 path_stat end
+
+  // As `stat`, with a symbolic link as itself.
+  fn link_stat str file_path -> result::Result[Stat,sys::Error] as file_path NO_FOLLOW path_stat end
+
+  // Whether `file_path` leads to a file of any type; false for a symbolic link that leads nowhere.
+  fn exists str file_path -> result::Result[bool,sys::Error] as
+    file_path stat let result::Result[Stat,sys::Error] about in
+      if about.ok go true result::ok[bool,sys::Error] ret end
+      if about.error sys::Error::NOT_FOUND = about.error sys::Error::NOT_A_DIRECTORY = | go
+        false result::ok[bool,sys::Error]
+      else
+        about.error result::err[bool,sys::Error]
+      end
+    end
+  end
+
+  // Removes the file at `file_path`, a symbolic link as itself; not a directory.
+  fn remove str file_path -> result::Result[bool,sys::Error] as
+    file_path c_path try let ptr name in
+      HERE name 0 sys::linux::unlinkat done
+      name mem::release
+    end
+  end
+
+  // Gives the file at `from` the path `target`, in place of the file that was there.
+  fn rename str from str target -> result::Result[bool,sys::Error] as
+    from c_path try let ptr old in
+      target c_path let result::Result[ptr,sys::Error] new in
+        if new.ok go
+          HERE old HERE new.value 0 @uint sys::linux::renameat2 done
+          new.value mem::release
+        else
+          new.error result::err[bool,sys::Error]
+        end
+      end
+      old mem::release
+    end
+  end
+
+  private fn pour File source File target uint permissions -> result::Result[bool,sys::Error] as
+    alloc uint8 bytes 16384 end
+    target :stat try let Stat about in
+      if about.kind Kind::FILE = go target.fd permissions sys::linux::fchmod done try _ end
+    end
+    true during go
+      bytes source :read try let uint count in
+        count bytes.data target :write try _
+        count 0 @uint !=
+      end
+    end
+    true result::ok[bool,sys::Error]
+  end
+
+  private fn copy_from File source str target -> result::Result[bool,sys::Error] as
+    source :stat try let Stat about in
+      // Checked before `target` is opened, which empties it.
+      if about.kind Kind::DIRECTORY = go sys::Error::IS_A_DIRECTORY result::err[bool,sys::Error] ret end
+      target stat let result::Result[Stat,sys::Error] other in
+        if other.ok go
+          other.value let Stat there in
+            if about.device there.device = about.inode there.inode = & go
+              sys::Error::INVALID_ARGUMENT result::err[bool,sys::Error] ret
+            end
+          end
+        end
+      end
+      about.permissions 511 @uint & let uint permissions in
+        target to_write permissions open_mode try let File file in
+          source file permissions pour file :close
+          let result::Result[bool,sys::Error] poured result::Result[bool,sys::Error] closed in
+            if poured.ok go closed else poured end
+          end
+        end
+      end
+    end
+  end
+
+  // Copies the bytes and the permissions of the file at `from` to `target`, created or replaced. A file is not copied
+  // onto itself.
+  fn copy str from str target -> result::Result[bool,sys::Error] as
+    from to_read open try let File source in
+      source target copy_from
+      source :close :is_ok _
+    end
+  end
+end
+end

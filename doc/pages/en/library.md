@@ -9,6 +9,7 @@ A module is included whole, such as `addin "std/mem"`, or one file at a time, su
 | [crt](library/crt) | The start of the program, `#v` and `#e`; every executable has it. |
 | [io](library/io) | `:print` and its kin, the buffer of the standard output, the lines of the standard input. |
 | [fmt](library/fmt) | Integers, floats and strings written with a width, a base or a precision. |
+| [fs](library/fs) | Files: opened, read whole, written, copied, renamed, removed. |
 | [str](library/str) | Searching, cutting and comparing strings, the numbers in them, their UTF-8 characters, strings that grow. |
 | [list](library/list) | `List[T]`, elements that grow: added, removed, searched, sorted. |
 | [map](library/map) | `Map[K,V]`, values found by their keys. |

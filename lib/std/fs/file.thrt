@@ -1,0 +1,193 @@
+// Files and what the system knows about them: `fs::File`, the options of `fs::open`, `fs::Stat`, whole files.
+addin "std/sys"
+addin "std/mem/heap"
+addin "std/mem/bytes"
+addin "std/str/string"
+
+namespace std
+namespace fs
+  private const HERE -100 end // AT_FDCWD: the paths start from the current directory.
+  private const NO_FOLLOW 256 end // AT_SYMLINK_NOFOLLOW
+  private const EMPTY_PATH 4096 end // AT_EMPTY_PATH: the file descriptor itself.
+
+  // O_CLOEXEC: the programs that this one starts do not get the file. And O_LARGEFILE where a file descriptor
+  // stops at 2 GiB without it.
+  #if ARCH "x86" =
+  private const OPENED 557056 end
+  #else
+  private const OPENED 524288 end
+  #end
+
+  // How `fs::open` opens a file, changed by the words below.
+  struct Options
+    bool reads
+    bool writes
+    bool creates   // When it does not exist.
+    bool truncates // Its old bytes go.
+    bool appends   // Each write goes at the end.
+  end
+
+  // Nothing: neither reading nor writing.
+  fn options -> Options as false false false false false end
+
+  fn reading Options settings -> Options as true addrof settings .Options.reads settings end
+  fn writing Options settings -> Options as true addrof settings .Options.writes settings end
+  fn creating Options settings -> Options as true addrof settings .Options.creates settings end
+  fn truncating Options settings -> Options as true addrof settings .Options.truncates settings end
+  // Writing, at the end.
+  fn appending Options settings -> Options as true addrof settings .Options.appends settings writing end
+
+  fn to_read -> Options as options reading end
+  fn to_write -> Options as options writing creating truncating end
+  fn to_append -> Options as options appending creating end
+
+  // An open file: its file descriptor, without a buffer.
+  struct File int fd end
+
+  // The types of files, the numbers of the system.
+  enum int32 Kind
+    UNKNOWN const 0 end
+    PIPE const 1 end
+    CHARACTER_DEVICE const 2 end
+    DIRECTORY const 4 end
+    BLOCK_DEVICE const 6 end
+    FILE const 8 end
+    LINK const 10 end
+    SOCKET const 12 end
+  end
+
+  // What the system knows about a file. `device` and `inode` are the same for two paths of one file.
+  struct Stat
+    uint64 size
+    Kind kind
+    uint permissions   // The 12 bits of `chmod`.
+    int64 modified     // In seconds since 1970, then the nanoseconds.
+    uint32 nanoseconds
+    uint64 device
+    uint64 inode
+  end
+
+  // A copy of `text` on the heap with a zero at its end, for the system; the caller releases it.
+  private fn c_path str text -> result::Result[ptr,sys::Error] as
+    0 @uint during dup text.len < go
+      let uint i in
+        if text.data i + ,8 0 @uint8 = go sys::Error::INVALID_ARGUMENT result::err[ptr,sys::Error] ret end
+        i 1 +
+      end
+    end _
+    text.len 1 + mem::allocate let ptr bytes in
+      if bytes null = go sys::Error::OUT_OF_MEMORY result::err[ptr,sys::Error] ret end
+      text.data @ptr bytes text.len mem::copy
+      0 @uint8 bytes text.len + .8
+      bytes result::ok[ptr,sys::Error]
+    end
+  end
+
+  // The value of a call on success, without it.
+  private fn done int value -> result::Result[bool,sys::Error] as
+    value sys::checked try _ true result::ok[bool,sys::Error]
+  end
+
+  private fn open_mode str file_path Options settings uint mode -> result::Result[File,sys::Error] as
+    if settings.reads settings.writes | ! settings.truncates settings.writes ! & | go
+      sys::Error::INVALID_ARGUMENT result::err[File,sys::Error] ret
+    end
+    OPENED
+    if settings.writes go if settings.reads go 2 else 1 end | end
+    if settings.creates go 64 | end
+    if settings.truncates go 512 | end
+    if settings.appends go 1024 | end
+    let int flags in
+      file_path c_path try let ptr name in
+        0 during _ HERE name flags mode sys::linux::openat dup -4 = go end // Again after EINTR.
+        name mem::release
+      end
+    end
+    sys::checked try result::ok[File,sys::Error]
+  end
+
+  // Opens the file at `file_path`. A file that it creates has the permissions 0666 without those of the umask.
+  fn open str file_path Options settings -> result::Result[File,sys::Error] as file_path settings 438 @uint open_mode end
+
+  // Closes the file, whose file descriptor may then become another file.
+  fn File:close File self -> result::Result[bool,sys::Error] as self.fd sys::linux::close done end
+
+  // Reads at most `buffer.len` bytes: the number of bytes read, 0 at the end of the file.
+  fn File:read array uint8 buffer File self -> result::Result[uint,sys::Error] as buffer self.fd sys::read end
+
+  // Writes all the bytes of `text`; on an error, some of them may be written.
+  fn File:write str text File self -> result::Result[bool,sys::Error] as
+    0 @uint during dup text.len < go
+      let uint start in
+        text.len start - text.data start + self.fd sys::write try let uint count in
+          if count 0 @uint = go sys::Error::INPUT_OUTPUT result::err[bool,sys::Error] ret end
+          start count +
+        end
+      end
+    end _
+    true result::ok[bool,sys::Error]
+  end
+
+  private fn stat_at int dir ptr name int flags -> result::Result[Stat,sys::Error] as
+    alloc uint64 answer 32 end // A `struct statx`.
+    dir name flags 2047 @uint answer.data @ptr sys::linux::statx done try _
+    answer.data @ptr let ptr about in
+      about 40 + ,uint64
+      about 28 + ,16 12 @uint16 >> @int32 @Kind
+      about 28 + ,16 4095 @uint16 & @uint
+      about 112 + ,int64
+      about 120 + ,uint32
+      about 136 + ,32 @uint64 32 @uint64 << about 140 + ,32 @uint64 |
+      about 32 + ,uint64
+    end
+    result::ok[Stat,sys::Error]
+  end
+
+  fn File:stat File self -> result::Result[Stat,sys::Error] as
+    alloc uint8 nothing 1 end
+    0 @uint8 nothing .
+    self.fd nothing @ptr EMPTY_PATH stat_at
+  end
+
+  private fn read_all ptr str::String target File file -> result::Result[uint,sys::Error] as
+    target.len let uint before in
+      // The size is only a guess, some files have none: one byte more, so that the end is seen without growing.
+      file :stat try let Stat about in
+        if about.size 1073741824 @uint64 < go about.size @uint 1 + target :reserve end
+      end
+      true during go
+        if target.len target.capacity = go 4096 @uint target :reserve end
+        target.capacity target.len - target.data target.len + @ptr(uint8) file :read let result::Result[uint,sys::Error] count in
+          if count.ok ! go before target .str::String.len count ret end
+          target.len count.value + target .str::String.len
+          count.value 0 @uint !=
+        end
+      end
+      target.len before - result::ok[uint,sys::Error]
+    end
+  end
+
+  // Adds the bytes of the file at `file_path` to `target`: their number. On an error, `target` stays as it was.
+  fn read_file str file_path ptr str::String target -> result::Result[uint,sys::Error] as
+    file_path to_read open try let File file in
+      target file read_all
+      file :close :is_ok _
+    end
+  end
+
+  private fn put str file_path str text Options settings -> result::Result[bool,sys::Error] as
+    file_path settings open try let File file in
+      text file :write file :close
+      let result::Result[bool,sys::Error] written result::Result[bool,sys::Error] closed in
+        if written.ok go closed else written end
+      end
+    end
+  end
+
+  // Makes the file at `file_path` hold `text`, created or replaced.
+  fn write_file str file_path str text -> result::Result[bool,sys::Error] as file_path text to_write put end
+
+  // Adds `text` at the end of the file at `file_path`, created when it does not exist.
+  fn append_file str file_path str text -> result::Result[bool,sys::Error] as file_path text to_append put end
+end
+end

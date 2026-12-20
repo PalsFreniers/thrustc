@@ -1,0 +1,33 @@
+addin "std/io"
+addin "std/fs"
+use std
+
+alloc io::Reader reader end
+
+fn main -> int as
+  "/tmp/thrust_notes.txt" let str notes in
+    notes "first\n" fs::write_file unwrap _
+    notes "second\n" fs::append_file unwrap _
+
+    // The whole file in a string.
+    str::new let str::String text in
+      notes addrof text fs::read_file unwrap :println
+      addrof text :free
+    end
+
+    // Its first line, through a buffer.
+    notes fs::to_read fs::open unwrap let fs::File file in
+      file.fd reader :init
+      str::new let str::String line in
+        addrof line reader :read_line_to unwrap _
+        addrof line :view :print
+        addrof line :free
+      end
+      file :close unwrap _
+    end
+
+    notes fs::remove unwrap _
+    notes fs::to_read fs::open :error :message :println
+  end
+  0
+end

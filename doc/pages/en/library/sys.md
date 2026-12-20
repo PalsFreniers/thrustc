@@ -13,17 +13,26 @@ The data comes first and the file descriptor last, on top of the stack:
 | --- | --- | --- |
 | `std::sys::read` | `array uint8 buffer int fd -> Result[uint,Error]` | Reads at most `buffer.len` bytes of `fd`: the number read, 0 at the end. |
 | `std::sys::write` | `str data int fd -> Result[uint,Error]` | Writes the bytes of `data` to `fd`: the number written. |
+| `std::sys::checked` | `int value -> Result[int,Error]` | The value of a raw call, or its error. |
 | `std::sys::exit` | `int code ->` | Stops the program with the status `code`, without the functions of `#pragma atexit`. |
 | `std::sys::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> Result[ptr,Error]` | Maps memory, as `mmap` in C. |
 | `std::sys::munmap` | `ptr address uint size -> Result[bool,Error]` | Unmaps memory. |
 | `std::sys::linux::read` | `ptr data uint len int fd -> int` | The raw call. |
 | `std::sys::linux::write` | `ptr data uint len int fd -> int` | The raw call. |
+| `std::sys::linux::openat` | `int dir ptr path int flags uint mode -> int` | The raw call, `openat` in C. |
+| `std::sys::linux::close` | `int fd -> int` | The raw call, `close` in C. |
+| `std::sys::linux::statx` | `int dir ptr path int flags uint mask ptr target -> int` | The raw call, `statx` in C. |
+| `std::sys::linux::unlinkat` | `int dir ptr path int flags -> int` | The raw call, `unlinkat` in C. |
+| `std::sys::linux::renameat2` | `int from_dir ptr from int to_dir ptr to uint flags -> int` | The raw call, `renameat2` in C. |
+| `std::sys::linux::fchmod` | `int fd uint mode -> int` | The raw call, `fchmod` in C. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | The raw call. |
 | `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | The raw call, `getrandom` in C: the number of bytes written. |
 | `std::sys::linux::clock_gettime` | `int clock ptr time -> int` | Writes the time of `clock` to `time`: its seconds, then its nanoseconds, two `int64` on every architecture. |
 | `std::sys::linux::exit` | `int code ->` | The raw call, `exit_group`. |
 | `std::sys::linux::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> int` | The raw call. |
 | `std::sys::linux::munmap` | `ptr address uint size -> int` | The raw call. |
+
+`std::sys::read` and `std::sys::write` make the call again when a signal stops it before it does anything (`EINTR`); the raw calls give the error.
 
 ## Errors
 
