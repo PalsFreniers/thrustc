@@ -1,0 +1,103 @@
+// The arguments of the program, read one by one: `os::args`, `-v`, `--name value` and the others.
+addin "std/option/option"
+addin "std/str/search"
+addin "std/str/cut"
+addin "std/str/compare"
+addin "std/str/utf8"
+
+namespace std
+namespace os
+  enum int32 ArgKind
+    PLAIN      // Not an option: a file, `-`, or anything after `--`.
+    SHORT      // `-v`: its text is `v`.
+    LONG       // `--verbose`: its text is `verbose`.
+    UNEXPECTED // The value of `--verbose=value` when the program did not take it.
+  end
+
+  struct Arg ArgKind kind str text end
+
+  // Whether it is the option `-short` or `--long`; an empty name is none.
+  fn Arg:is str short str long Arg self -> bool as
+    if self.text.len 0 @uint = go false ret end
+    self.kind ArgKind::SHORT = self.text short str::equal &
+    self.kind ArgKind::LONG = self.text long str::equal & |
+  end
+
+  struct Args
+    array str words
+    uint first      // The next word.
+    str rest        // What follows the option in its word: the options after `-a` in `-abc`, the value of `--a=value`.
+    ArgKind waiting // What `rest` goes with: SHORT, LONG, or PLAIN for nothing.
+    bool asked      // Whether the last argument is an option whose value is not taken yet.
+    bool ended      // Whether `--` came.
+  end
+
+  // The arguments of the program, without its name.
+  fn args -> Args as thrust::argv , 1 @uint "" ArgKind::PLAIN false false end
+
+  private fn Args:word ptr Args self -> option::Option[str] as
+    self.words let array str words in
+      if self.first words.len >= go option::none[str] ret end
+      at words self.first end , option::some[str]
+    end
+    self.first 1 + self .Args.first
+  end
+
+  // The next argument, then `none`.
+  fn Args:next ptr Args self -> option::Option[Arg] as
+    if self.waiting ArgKind::LONG = go
+      ArgKind::PLAIN self .Args.waiting
+      false self .Args.asked
+      ArgKind::UNEXPECTED self.rest option::some[Arg] ret
+    end
+    if self.waiting ArgKind::SHORT != go
+      false self .Args.asked
+      self :word let option::Option[str] taken in
+        if taken.present ! go option::none[Arg] ret end
+        taken.value
+      end
+      let str word in
+        if self.ended word.len 2 @uint < | go true else word "-" str::starts_with ! end
+        if go ArgKind::PLAIN word option::some[Arg] ret end
+        if word "--" str::equal go
+          true self .Args.ended
+          self :next ret
+        end
+        if word "--" str::starts_with go
+          true self .Args.asked
+          word 2 @uint word.len str::slice let str name in
+            name "=" str::find let option::Option[uint] equals in
+              if equals.present ! go ArgKind::LONG name option::some[Arg] ret end
+              name equals.value 1 + name.len str::slice self .Args.rest
+              ArgKind::LONG self .Args.waiting
+              ArgKind::LONG name 0 @uint equals.value str::slice option::some[Arg] ret
+            end
+          end
+        end
+        word 1 @uint word.len str::slice self .Args.rest
+      end
+    end
+    // The first character of a group of short options.
+    self.rest let str group in
+      group 0 @uint str::utf8::decode let uint32 code uint size in
+        group size group.len str::slice self .Args.rest
+        if size group.len < go ArgKind::SHORT else ArgKind::PLAIN end self .Args.waiting
+        true self .Args.asked
+        ArgKind::SHORT group 0 @uint size str::slice option::some[Arg]
+      end
+    end
+  end
+
+  // The value of the option that `:next` has just given: what follows it in its word, or the next word, whatever it
+  // is. `none` at the end of the arguments, after an argument that is not an option, and the second time.
+  fn Args:value ptr Args self -> option::Option[str] as
+    if self.asked ! go option::none[str] ret end
+    false self .Args.asked
+    if self.waiting ArgKind::PLAIN != go
+      ArgKind::PLAIN self .Args.waiting
+      self.rest option::some[str] ret
+    end
+    self :word
+  end
+end
+end

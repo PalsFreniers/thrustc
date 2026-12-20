@@ -1,0 +1,32 @@
+// `os::Args` on the arguments that the test gives: `-o` and `--output` take a value.
+addin "std/io"
+addin "std/os"
+use std
+
+fn main -> int as
+  os::args let os::Args all in
+    true during go
+      addrof all :next let option::Option[os::Arg] found in
+        if found.present go
+          found.value let os::Arg a in
+            if a.kind os::ArgKind::PLAIN = go "plain"
+            else if a.kind os::ArgKind::SHORT = go "short"
+            else if a.kind os::ArgKind::LONG = go "long" else "unexpected" end end end
+            :print " [" :print a.text :print "]" :print
+            if "o" "output" a :is go
+              addrof all :value let option::Option[str] v in
+                if v.present go " = [" :print v.value :print "]" :print else " without value" :print end
+              end
+              // A value is given once.
+              if addrof all :value :is_some go " TWICE" :print end
+            end
+            if a.kind os::ArgKind::PLAIN = go if addrof all :value :is_some go " VALUE" :print end end
+            "" :println
+          end
+        end
+        found.present
+      end
+    end
+  end
+  0
+end

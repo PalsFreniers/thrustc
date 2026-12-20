@@ -16,7 +16,7 @@ A module is included whole, such as `addin "std/mem"`, or one file at a time, su
 | [set](library/set) | `Set[T]`, elements that are there once: union, intersection, difference. |
 | [hash](library/hash) | The hashes of the keys, and the method `:hash` of a type of the program. |
 | [time](library/time) | Durations, the clocks of the system, dates in UTC and their text. |
-| [os](library/os) | The exit, the current directory, random bytes, the environment. |
+| [os](library/os) | The exit, the current directory, random bytes, the environment, the options of the command line. |
 | [sys](library/sys) | The calls of the system, raw or with their errors, and the errors of the system. |
 | [mem](library/mem) | Dynamic memory: the heap and arenas. |
 | [option](options) | `Option` and `Result`, for `try` and `unwrap`. |

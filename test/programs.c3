@@ -270,6 +270,24 @@ fn void the_process_and_its_environment_on_every_linux() @test
 	}
 }
 
+fn void os_args_are_read_on_every_linux() @test
+{
+	String[] args = { "-v", "-abc", "-ofile", "-vofile", "-o", "file2", "-o=", "-o", "--output", "--output=out", "--output", "out2",
+		"--output=", "--output=a=b", "--verbose=oops", "-", "-5", "plain", "", "-é", "--name", "--=x", "--", "--x", "--", "-y", "-o" };
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome outcome = build_and_run("os_args", target, "-O2", args: args);
+		if (!outcome.ran) continue;
+		test::eq(outcome.run.out, read_text(string::tformat("%s/os_args.out", PROGRAMS)));
+	}
+	// The ends: the value of the last option is missing, or is the `--`.
+	test::eq(build_and_run("os_args", args: { "--output" }).run.out, "long [output] without value\n");
+	test::eq(build_and_run("os_args", args: { "-vo" }).run.out, "short [v]\nshort [o] without value\n");
+	test::eq(build_and_run("os_args", args: { "-o", "--" }).run.out, "short [o] = [--]\n");
+	test::eq(build_and_run("os_args", args: { "--" }).run.out, "");
+	test::eq(build_and_run("os_args").run.out, "");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");
