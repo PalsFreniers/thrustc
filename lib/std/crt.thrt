@@ -2,4 +2,5 @@
 // executable but with `--freestanding`.
 addin "std/crt/memory"
 addin "std/crt/divide"
+addin "std/crt/convert"
 addin "std/crt/start"

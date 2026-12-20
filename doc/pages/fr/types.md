@@ -31,7 +31,9 @@ Les opérateurs des flottants sont `+ - * / [+] [-]` et les comparaisons. Un op�
 
 @example floats
 
-Sur les cibles sans unité de calcul flottant, LLVM émule les flottants quand il le peut, ce qui dépend de la cible.
+Le même calcul donne les mêmes bits sur les cinq cibles Linux, sauf pour le signe d'un NaN. Sur `linux-x86`, il faut un processeur avec SSE2, comme un Pentium 4 ou plus récent, et sur `linux-riscv32` un processeur avec les extensions F et D.
+
+Sur les autres cibles, les flottants ont besoin d'une unité de calcul flottant : sans elle, comme sur `elf-riscv32`, les opérateurs des flottants appellent des fonctions comme `__muldf3`, avec lesquelles il faut lier le programme.
 
 ## Noms de types
 

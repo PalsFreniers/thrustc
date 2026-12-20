@@ -453,3 +453,11 @@ fn void exit_order_follows_the_priorities() @test
 	sz[] order = exit_order(&hooks);
 	test::@check(order.len == 4 && order[0] == 2 && order[1] == 0 && order[2] == 3 && order[3] == 1, "order");
 }
+
+fn void only_linux_x86_asks_for_sse2() @test
+{
+	String source = "fn main -> int as 0 end";
+	test::@check(ir_of(source, find_target("linux-x86")).contains("\"target-features\"=\"+sse2\""), "linux-x86");
+	test::@check(!ir_of(source, find_target("elf-x86")).contains("target-features"), "elf-x86");
+	test::@check(!ir_of(source).contains("target-features"), "linux-x64");
+}

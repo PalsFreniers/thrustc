@@ -31,7 +31,9 @@ The operators of floats are `+ - * / [+] [-]` and the comparisons. An operator w
 
 @example floats
 
-On targets without a floating point unit, LLVM emulates floats where it can, which depends on the target.
+The same computation gives the same bits on the five Linux targets, but for the sign of a NaN. On `linux-x86` it needs a processor with SSE2, such as a Pentium 4 or a later one, and on `linux-riscv32` one with the extensions F and D.
+
+On the other targets, floats need a floating point unit: without one, as on `elf-riscv32`, the operators of floats call functions such as `__muldf3`, that the program must be linked with.
 
 ## Names for types
 

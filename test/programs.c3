@@ -293,6 +293,11 @@ fn void commands_run_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("os_command", target, "-O2");
 }
 
+fn void floats_have_the_same_bits_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("float_bits", target, "-O2");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

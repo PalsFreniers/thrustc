@@ -574,6 +574,8 @@ fn String Lowerer.assemble(&self)
 	parameters.init(tmem);
 	foreach (i, type : function.signature.ins) parameters.appendf("%s%s %%p%d", i ? ", " : "", unit.parameter_type(type), i);
 	String attribute = function.inline_mode == ALWAYS ? " alwaysinline" : (function.inline_mode == NEVER ? " noinline" : "");
+	// The floats of x87 have 80 bits: the results would not be those of the other targets.
+	if (unit.target.linux && unit.target.arch == X86) attribute = string::tformat("%s \"target-features\"=\"+sse2\"", attribute);
 	// In a library, the standard library is weak: the program that links it, or another library, has the same functions.
 	String linkage = function.internal ? "internal " : unit.options.library && function.name.starts_with("std::") ? "weak " : "";
 	out.appendf("define %s%s @%s(%s)%s !dbg !%d {\nentry:\n", linkage, unit.return_type(&function.signature), unit.symbol(function), parameters.str_view(), attribute, self.scope);

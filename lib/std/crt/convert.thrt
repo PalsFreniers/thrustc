@@ -1,0 +1,53 @@
+// The functions that riscv32 calls to convert between floats and 64-bit integers, as libgcc and compiler-rt give them
+// to a C program. They only use the conversions of 32 bits, which the processor has.
+
+namespace std
+namespace crt
+  #if LIBRARY LIBC | ! OS "linux" = & ARCH "riscv32" = &
+  // Both halves are exact: only the sum rounds.
+  #pragma export "__floatundidf"
+  private fn c_floatundidf uint64 a -> float64 as
+    a 32 @uint64 >> @uint32 @float64 4294967296.0 * a @uint32 @float64 +
+  end
+
+  #pragma export "__floatdidf"
+  private fn c_floatdidf int64 a -> float64 as
+    a 32 @int64 >> @int32 @float64 4294967296.0 * a @uint32 @float64 +
+  end
+
+  // Past 53 bits, the 11 lowest ones become one that says whether there were any: the value is then an exact
+  // `float64`, and rounds once.
+  #pragma export "__floatundisf"
+  private fn c_floatundisf uint64 a -> float32 as
+    if a 53 @uint64 >> 0 @uint64 != go
+      a 11 @uint64 >> if a 2047 @uint64 & 0 @uint64 != go 1 @uint64 | end 11 @uint64 <<
+    else a end
+    c_floatundidf @float32
+  end
+
+  #pragma export "__floatdisf"
+  private fn c_floatdisf int64 a -> float32 as
+    if a 0 @int64 < go 0 @int64 a - @uint64 c_floatundisf -1.0 @float32 * else a @uint64 c_floatundisf end
+  end
+
+  // The high half, then what stays: each step is exact.
+  #pragma export "__fixunsdfdi"
+  private fn c_fixunsdfdi float64 a -> uint64 as
+    a 4294967296.0 / @uint32 let uint32 high in
+      high @uint64 32 @uint64 << a high @float64 4294967296.0 * - @uint32 @uint64 |
+    end
+  end
+
+  #pragma export "__fixdfdi"
+  private fn c_fixdfdi float64 a -> int64 as
+    if a 0.0 < go 0 @int64 0.0 a - c_fixunsdfdi @int64 - else a c_fixunsdfdi @int64 end
+  end
+
+  #pragma export "__fixunssfdi"
+  private fn c_fixunssfdi float32 a -> uint64 as a @float64 c_fixunsdfdi end
+
+  #pragma export "__fixsfdi"
+  private fn c_fixsfdi float32 a -> int64 as a @float64 c_fixdfdi end
+  #end
+end
+end

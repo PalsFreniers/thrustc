@@ -1,0 +1,50 @@
+// The results of floats, bit for bit, on values that the compiler does not know: the same on every target.
+addin "std/io"
+use std
+
+alloc float64 cell 1 end
+alloc float32 small 1 end
+
+fn bits float64 x -> uint64 as x cell . cell @ptr ,uint64 end
+fn bits32 float32 x -> uint32 as x small . small @ptr ,32 end
+
+alloc int64 whole 1 end
+alloc uint64 natural 1 end
+
+// The value again, from memory that the assembly may have changed: the compiler cannot compute with it in advance.
+fn known float64 x -> float64 as x cell . cell @ptr asm ptr p as "nop" end cell , end
+fn known32 float32 x -> float32 as x small . small @ptr asm ptr p as "nop" end small , end
+fn known_int int64 x -> int64 as x whole . whole @ptr asm ptr p as "nop" end whole , end
+fn known_uint uint64 x -> uint64 as x natural . natural @ptr asm ptr p as "nop" end natural , end
+
+fn pair float64 a float64 b as
+  a b + bits :println a b - bits :println a b * bits :println a b / bits :println
+  a b * a + b / a b - b * - bits :println
+  a b < :println a b [+] bits :println
+end
+
+fn main -> int as
+  0.1 known 0.7 known pair
+  1e308 known 1.7 known pair
+  5e-324 known 0.3 known pair
+  -2.2250738585072014e-308 known 3.0 known pair
+  0.1 @float32 known32 0.7 @float32 known32 let float32 a float32 b in
+    a b * a + b / bits32 :println a @float64 b @float64 * bits :println
+  end
+  0.1 known @float32 bits32 :println
+  // The integers of 64 bits, both ways.
+  1 @int64 53 @int64 << 1 @int64 + known_int @float64 bits :println
+  1 @int64 63 @int64 << known_int @float64 bits :println
+  1 @int64 63 @int64 << known_int @float32 bits32 :println
+  0 @uint64 1 @uint64 - known_uint @float64 bits :println
+  0 @uint64 1 @uint64 - known_uint @float32 bits32 :println
+  -1.9 known @int64 :println 1e30 known @int64 :println -1e30 known @int64 :println nan known @int64 :println
+  1.8e19 known @uint64 :println -5.0 known @uint64 :println 1e30 known @uint64 :println
+  3.9 known @int32 :println 3e9 known @uint32 :println
+  -2.5 known @float32 @int64 :println 1.5e19 known @float32 @uint64 :println
+  // A long sum, where an error of one bit grows.
+  0.5 known 0 during dup 100000 < go
+    let float64 x int i in x 3.7 * 0.1 + x 1.3 / + x 0.9 * - x 4.1 * - 1.0 + i 1 + end
+  end _ bits :println
+  0
+end

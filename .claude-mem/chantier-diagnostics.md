@@ -279,3 +279,10 @@ Puis : --lsp.
   - S7 en quatre commits : S7a std/time ; S7b os de base ; S7c os::Args ; S7d os::Command. Choix validés : parse refuse sans fuseau, dates impossibles et
     seconde 60 ; années 0–9999 ; time::Time = secondes + ns séparées ; sleep reprend après signal, durée négative = rien ; os::env = vue jusqu au prochain
     changement, nom invalide = INVALID_ARGUMENT ; valeur d option absente = none ; programme introuvable = erreur NOT_FOUND de :run/:spawn ; enfant reçoit l env modifié.
+- S8 math (décisions 2026-12-20, plan validé : S8a compilateur ; S8b entiers et bits ; S8c flottants de base et Random ; S8d transcendantes ; choix 1 à 7 du plan) :
+  - familles : entiers, bits, flottants de base, transcendantes (< 1 ulp, type fdlibm/musl, même résultat sur les 5 architectures), hasard avec graine
+    (math::Random : intervalle sans biais, flottant 0–1, mélange). Dépassement entier = Option. float64 seulement.
+  - compléments : checked_add/sub/mul, sinh cosh tanh + inverses + cbrt, expm1 log1p, clamp, degrés/radians, interpolation.
+  - compilateur : riscv32 passe de rvimac à `--riscv-cpu=rvgc` (sinon __muldf3 introuvable) ; x86 passe à SSE2 par l'attribut
+    "target-features"="+sse2" sur chaque `define` de l'IR (les options de c3c --cpu-flags/--x86cpu/--x86vec n'ont aucun effet sur un .ll). Les deux essayés :
+    résultat bit pour bit égal à x64. asm refuse les flottants : sqrt passe par l'adresse. Référence de calcul : mpmath (python3 -I).

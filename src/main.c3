@@ -163,7 +163,8 @@ fn void build(Options* options, Target* target, String ll, String base)
 	if (options.target.len) command.push_all({ "--target", options.target });
 	foreach (arg : options.link_args) command.push_all({ "-z", arg });
 	if (!options.library) command.push("--reloc=none");
-	if (target.arch == RISCV32) command.push("--riscv-cpu=rvimac");
+	// Linux runs on chips with floats, bare metal often on chips without.
+	if (target.arch == RISCV32) command.push(target.linux ? "--riscv-cpu=rvgc" : "--riscv-cpu=rvimac");
 	if (options.library) command.push_all({ "--no-headers", "--header-output", objects });
 	String verb = options.library ? (options.shared ? "dynamic-lib" : "static-lib") : "compile";
 	command.push_all({ "-o", base, verb, ll });
