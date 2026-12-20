@@ -15,11 +15,11 @@ namespace hash
 
   // A seed from the clock and the address of the stack, for a system that gives no random bytes.
   private fn seed_from_clock -> uint64 uint64 as
-    alloc int64 time 2 end
-    0 @int64 at time 0 end . 0 @int64 at time 1 end .
-    CLOCK_REALTIME time.data @ptr sys::linux::clock_gettime _ // Zeros when it fails.
-    at time 0 end , @uint64 at time 1 end , @uint64 32 @uint64 << ^
-    time.data @ptr @uint @uint64
+    alloc int64 clock 2 end
+    0 @int64 at clock 0 end . 0 @int64 at clock 1 end .
+    CLOCK_REALTIME clock.data @ptr sys::linux::clock_gettime _ // Zeros when it fails.
+    at clock 0 end , @uint64 at clock 1 end , @uint64 32 @uint64 << ^
+    clock.data @ptr @uint @uint64
   end
 
   private fn draw_seed as

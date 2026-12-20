@@ -1,0 +1,24 @@
+addin "std/io"
+addin "std/time"
+use std
+
+alloc uint8 text 20 end
+
+fn main -> int as
+  // A moment, and the same one a day and a half later.
+  "2024-02-28T18:30:00+01:00" time::parse unwrap let time::Time start in
+    start text time::format :println
+    start 36 @int64 time::hours + let time::Time later in
+      later text time::format :println
+      later start - :as_minutes :println
+      later :date unwrap let time::Date d in d.day :println end
+    end
+  end
+
+  // How long some work takes.
+  time::instant let time::Instant before in
+    20 @int64 time::milliseconds time::sleep
+    before :elapsed 20 @int64 time::milliseconds >= :println
+  end
+  0
+end

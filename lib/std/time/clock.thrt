@@ -1,0 +1,99 @@
+// The clocks: `time::Instant` only goes forward and measures durations, `time::Time` is the time of the system.
+addin "std/time/duration"
+addin "std/sys/linux"
+
+namespace std
+namespace time
+  private const REALTIME 0 end
+  private const MONOTONIC 1 end
+
+  // A moment of the clock that only goes forward, with an origin that has no meaning.
+  struct Instant int64 count end // In nanoseconds.
+
+  // A moment since 1970-01-01T00:00:00Z: `nanoseconds`, below 1000000000, come after `seconds`, also before 1970.
+  struct Time int64 seconds uint32 nanoseconds end
+
+  private fn read_clock int clock -> int64 int64 as
+    alloc int64 parts 2 end
+    0 @int64 at parts 0 end . 0 @int64 at parts 1 end .
+    clock parts.data @ptr sys::linux::clock_gettime _
+    at parts 0 end , at parts 1 end ,
+  end
+
+  fn instant -> Instant as
+    MONOTONIC read_clock let int64 whole int64 rest in whole 1000000000 @int64 * rest + end
+  end
+
+  fn now -> Time as REALTIME read_clock @uint32 end
+
+  operator strict - Instant a Instant b -> Duration as a.count nanoseconds b.count nanoseconds - end
+  operator + Instant a Duration b -> Instant as a.count b.count sum end
+  operator strict - Instant a Duration b -> Instant as a.count nanoseconds b - let Duration r in r.count end end
+  operator = Instant a Instant b -> bool as a.count b.count = end
+  operator != Instant a Instant b -> bool as a.count b.count != end
+  operator < Instant a Instant b -> bool as a.count b.count < end
+  operator > Instant a Instant b -> bool as a.count b.count > end
+  operator <= Instant a Instant b -> bool as a.count b.count <= end
+  operator >= Instant a Instant b -> bool as a.count b.count >= end
+
+  // The time since the instant.
+  fn Instant:elapsed Instant self -> Duration as instant self - end
+
+  operator + Time a Duration b -> Time as
+    b.count 1000000000 @int64 / b.count 1000000000 @int64 % let int64 whole int64 rest in
+      // The rest has the sign of the duration: the sum goes from -999999999 to 1999999998.
+      a.nanoseconds @int64 rest + let int64 nanos in
+        if nanos 0 @int64 < go -1 nanos 1000000000 @int64 +
+        else if nanos 1000000000 @int64 >= go 1 nanos 1000000000 @int64 -
+        else 0 nanos end end
+      end
+      let int carry int64 nanos in a.seconds whole carry @int64 + sum nanos @uint32 end
+    end
+  end
+
+  // `b` goes in two halves, as the opposite of the shortest duration does not exist.
+  operator strict - Time a Duration b -> Time as
+    b.count 2 @int64 / let int64 half in
+      a 0 @int64 half - nanoseconds + half b.count - nanoseconds +
+    end
+  end
+
+  operator strict - Time a Time b -> Duration as
+    a.seconds nanoseconds b.seconds nanoseconds - let Duration whole in
+      // Toward zero, so that the two parts have the same sign and only the result can be too long.
+      whole.count a.nanoseconds @int64 b.nanoseconds @int64 - let int64 s int64 n in
+        if s 0 @int64 > n 0 @int64 < & go s 1 @int64 - n 1000000000 @int64 +
+        else if s 0 @int64 < n 0 @int64 > & go s 1 @int64 + n 1000000000 @int64 -
+        else s n end end
+      end
+    end
+    let int64 s int64 n in s seconds n nanoseconds + end
+  end
+
+  private fn order Time a Time b -> int as
+    if a.seconds b.seconds != go if a.seconds b.seconds < go -1 else 1 end ret end
+    if a.nanoseconds b.nanoseconds < go -1 else if a.nanoseconds b.nanoseconds > go 1 else 0 end end
+  end
+
+  operator = Time a Time b -> bool as a b order 0 = end
+  operator != Time a Time b -> bool as a b order 0 != end
+  operator < Time a Time b -> bool as a b order 0 < end
+  operator > Time a Time b -> bool as a b order 0 > end
+  operator <= Time a Time b -> bool as a b order 0 <= end
+  operator >= Time a Time b -> bool as a b order 0 >= end
+
+  // Stops the program for `length`, also when signals come meanwhile; a negative one does nothing.
+  fn sleep Duration length as
+    if length.count 0 @int64 <= go ret end
+    alloc int64 last 2 end
+    // The end of the wait on the clock, so that a wait made again after a signal is not longer.
+    MONOTONIC read_clock let int64 whole int64 rest in
+      rest length.count 1000000000 @int64 % + let int64 nanos in
+        whole length.count 1000000000 @int64 / + nanos 1000000000 @int64 / + at last 0 end .
+        nanos 1000000000 @int64 % at last 1 end .
+      end
+    end
+    during MONOTONIC 1 last.data @ptr null sys::linux::clock_nanosleep -4 = go end // EINTR
+  end
+end
+end

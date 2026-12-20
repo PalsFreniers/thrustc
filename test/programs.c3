@@ -244,6 +244,21 @@ fn void directories_on_every_linux() @test
 	}
 }
 
+fn void times_and_dates_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("times", target, "-O2");
+}
+
+fn void durations_stop_past_their_range() @test
+{
+	foreach (String name : { "time_too_long", "time_sum" })
+	{
+		Outcome outcome = build_and_run(name);
+		test::eq(outcome.run.code, 101);
+		test::eq(outcome.run.err, "std::time::Duration: the duration is out of range\n");
+	}
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

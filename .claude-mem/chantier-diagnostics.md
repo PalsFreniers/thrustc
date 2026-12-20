@@ -269,3 +269,13 @@ Puis : --lsp.
   - choix validés : copy sur soi-même = INVALID_ARGUMENT ; droits 0666/0777 & umask ; O_CLOEXEC ; EINTR relancé sauf :close ; mémoire refusée pour un
     chemin = erreur OUT_OF_MEMORY ; create_dirs réussit si le dossier existe, create_dir = ALREADY_EXISTS ; path : .bashrc sans extension, / final ignoré,
     / sans parent ni nom ; stat par statx (Linux 4.11) ; Dir:next → Result[Option[Entry],Error]. Pas de seek, chmod, liens.
+- S7 os + time (décisions 2026-12-20) :
+  - familles : os::exit, environnement (lire ET changer : env/set_env/unset_env, #e change aussi), dossier courant, pid, aléatoire, aide aux arguments, lancer un programme, temps.
+  - temps : type time::Duration (int64 ns, opérateurs + - <…), time::Instant (monotone), dates UTC ; ISO 8601 écrit (2026-12-20T18:50:03Z) et lu
+    (fractions et décalage +01:00 ramené à UTC) ; pas de fuseaux ; dépassement de durée = ARRÊT code 101.
+  - arguments : itérateur os::Args `:next` (option courte / longue / argument simple), `:value` ; accepte --name=value, -abc groupées et -ofile, -- termine. Pas d aide auto.
+  - programme : type os::Command (os::command, :arg, réglages, :run / :spawn) ; entrées/sorties héritées, capture stdout/stderr dans des String ; pas de tubes ni
+    fichiers ; nom sans / cherché dans PATH ; fin = struct os::Status (code, signal, :success).
+  - S7 en quatre commits : S7a std/time ; S7b os de base ; S7c os::Args ; S7d os::Command. Choix validés : parse refuse sans fuseau, dates impossibles et
+    seconde 60 ; années 0–9999 ; time::Time = secondes + ns séparées ; sleep reprend après signal, durée négative = rien ; os::env = vue jusqu au prochain
+    changement, nom invalide = INVALID_ARGUMENT ; valeur d option absente = none ; programme introuvable = erreur NOT_FOUND de :run/:spawn ; enfant reçoit l env modifié.

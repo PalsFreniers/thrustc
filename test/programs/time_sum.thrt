@@ -1,0 +1,5 @@
+// A duration past the longest one stops the program.
+addin "std/time"
+use std
+
+fn main -> int as 1 @int64 63 @int64 << ~ time::nanoseconds 1 @int64 time::nanoseconds + :as_hours @int end

@@ -1,0 +1,88 @@
+// `std::time`: durations, instants, moments around 1970, the dates and their text.
+addin "std/io"
+addin "std/time"
+use std
+
+alloc uint8 text 20 end
+alloc uint8 short 10 end
+
+fn show_time time::Time t as t.seconds :print " " :print t.nanoseconds :println end
+fn show_text option::Option[time::Time] t as if t.present go t.value text time::format else "none" end :println end
+fn show_date time::Date d as d :time show_text end
+
+fn durations as
+  90 @int64 time::minutes let time::Duration d in
+    d :as_hours :println d :as_minutes :println d :as_seconds :println d :as_milliseconds :println
+    d :as_microseconds :println d :as_nanoseconds :println
+    d 2 @int64 * :as_hours :println 2 @int64 d * :as_hours :println d 4 @int64 / :as_seconds :println
+    d 1 @int64 time::hours - :as_minutes :println
+    1 @int64 time::hours d - :as_minutes :println
+    d 5400 @int64 time::seconds = :println d 1 @int64 time::hours > :println d 1 @int64 time::hours <= :println
+  end
+  1500 @int64 time::microseconds :as_milliseconds :println
+  -1500 @int64 time::milliseconds :as_seconds :println
+  // The shortest and the longest durations.
+  1 @int64 63 @int64 << time::nanoseconds :as_seconds :println
+  1 @int64 63 @int64 << ~ time::nanoseconds -1 @int64 / :as_seconds :println
+end
+
+fn moments as
+  0 @int64 250000000 @uint32 let time::Time t in
+    t 500 @int64 time::milliseconds - show_time
+    t 250 @int64 time::milliseconds - show_time
+    t 750 @int64 time::milliseconds + show_time
+    t 1 @int64 63 @int64 << time::nanoseconds - show_time
+    t 1 @int64 63 @int64 << time::nanoseconds + show_time
+    t t 1500 @int64 time::milliseconds + - :as_milliseconds :println
+    t 1500 @int64 time::milliseconds + t - :as_milliseconds :println
+    t t 1 @int64 time::nanoseconds + < :println t t >= :println
+    t t 1 @int64 time::nanoseconds - != :println
+  end
+end
+
+fn dates as
+  "2024-02-29T23:59:59.5Z" time::parse unwrap let time::Time t in
+    t 1 @int64 time::seconds + text time::format :println
+    t :date unwrap let time::Date d in
+      d.year :println d.month :println d.day :println d.hour :println d.minute :println d.second :println
+      d.nanoseconds :println
+    end
+    t short time::format :println
+  end
+  0 1 1 0 0 0 0 @uint32 show_date
+  9999 12 31 23 59 59 0 @uint32 show_date
+  10000 1 1 0 0 0 0 @uint32 show_date
+  2023 2 29 0 0 0 0 @uint32 show_date
+  2000 2 29 0 0 0 0 @uint32 show_date
+  1900 2 29 0 0 0 0 @uint32 show_date
+  2023 4 31 0 0 0 0 @uint32 show_date
+  2023 4 30 24 0 0 0 @uint32 show_date
+  2023 4 30 0 0 0 1000000000 @uint32 show_date
+  9999 12 31 23 59 59 0 @uint32 let time::Date d in d :time unwrap 1 @int64 time::seconds + :date :is_none :println end
+  "2026-12-20T18:50:03+01:00" time::parse show_text
+  "2026-12-20T18:50:03.25-05:30" time::parse show_text
+  "9999-12-31T23:59:59-00:01" time::parse show_text
+  "2026-12-20T18:50:03" time::parse show_text
+  "2026-12-20T18:50:60Z" time::parse show_text
+  "2026-12-20T18:50:03.Z" time::parse show_text
+  "2026-12-20T18:50:03+24:00" time::parse show_text
+  "2026-02-30T00:00:00Z" time::parse show_text
+  "" time::parse show_text
+end
+
+fn clocks as
+  time::instant let time::Instant start in
+    30 @int64 time::milliseconds time::sleep
+    -5 @int64 time::hours time::sleep
+    0 @int64 time::seconds time::sleep
+    start :elapsed let time::Duration d in
+      d 30 @int64 time::milliseconds >= d 1 @int64 time::minutes < & :println
+    end
+    time::instant start >= :println
+    start 1 @int64 time::seconds + start - :as_milliseconds :println
+    start 1 @int64 time::seconds - start < :println
+  end
+  time::now :date unwrap let time::Date d in d.year 2025 > :println end
+end
+
+fn main -> int as durations moments dates clocks 0 end

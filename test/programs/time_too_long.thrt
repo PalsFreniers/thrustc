@@ -1,0 +1,5 @@
+// A duration past the longest one stops the program.
+addin "std/time"
+use std
+
+fn main -> int as 3000000 @int64 time::hours :as_hours @int end

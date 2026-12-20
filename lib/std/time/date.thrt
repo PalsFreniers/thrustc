@@ -1,0 +1,178 @@
+// Dates of the calendar in UTC, for the years 0 to 9999, and their text in ISO 8601.
+addin "std/time/clock"
+addin "std/option/option"
+
+namespace std
+namespace time
+  struct Date
+    int year
+    int month // From 1 to 12.
+    int day   // From 1.
+    int hour
+    int minute
+    int second
+    uint32 nanoseconds
+  end
+
+  private const DAY 86400 end
+  // The days are counted from the 1st of March of the year -400, so that they are positive and the 29th of February
+  // ends a year. 146097 is the days of 400 years.
+  private const ORIGIN 865565 end
+  private const CYCLE 146097 end
+
+  private fn month_days int year int month -> int as
+    if month 2 = go
+      if year 4 % 0 = year 100 % 0 != & year 400 % 0 = | go 29 else 28 end
+    else
+      if month 4 = month 6 = | month 9 = | month 11 = | go 30 else 31 end
+    end
+  end
+
+  // The days from 1970-01-01 to a date.
+  private fn days_of int year int month int day -> int as
+    year 400 + if month 2 <= go 1 else 0 end - if month 2 > go month 3 - else month 9 + end let int y int m in
+      y 400 / CYCLE * y 400 % let int c in c 365 * c 4 / + c 100 / - end + m 153 * 2 + 5 / + day + 1 - ORIGIN -
+    end
+  end
+
+  // The date, `none` out of the years 0 to 9999.
+  fn Time:date Time self -> option::Option[Date] as
+    self.seconds DAY @int64 / self.seconds DAY @int64 % let int64 d int64 s in
+      if s 0 @int64 < go d 1 @int64 - s DAY @int64 + else d s end
+    end
+    let int64 d int64 s in
+      if d -719528 @int64 < d 2932897 @int64 >= | go option::none[Date] ret end
+      d @int ORIGIN + let int z in
+        z CYCLE / z CYCLE % let int cycle int e in
+          e e 1460 / - e 36524 / + e 146096 / - 365 / let int y in
+            e y 365 * y 4 / + y 100 / - - let int n in
+              n 5 * 2 + 153 / let int m in
+                if m 10 < go m 3 + else m 9 - end let int month in
+                  y cycle 400 * + 400 - if month 2 <= go 1 else 0 end +
+                  month
+                  n m 153 * 2 + 5 / - 1 +
+                end
+              end
+            end
+          end
+        end
+      end
+      s @int let int s in s 3600 / s 60 / 60 % s 60 % end
+      self.nanoseconds
+    end
+    option::some[Date]
+  end
+
+  // The moment of the date, `none` when a member is out of its range, such as the 30th of February.
+  fn Date:time Date self -> option::Option[Time] as
+    if self.year 0 < self.year 9999 > | self.month 1 < | self.month 12 > | go option::none[Time] ret end
+    if self.day 1 < self.day self.year self.month month_days > | self.hour 0 < | self.hour 23 > |
+       self.minute 0 < | self.minute 59 > | self.second 0 < | self.second 59 > |
+       self.nanoseconds 1000000000 @uint32 >= | go option::none[Time] ret end
+    self.year self.month self.day days_of @int64 DAY @int64 *
+    self.hour 3600 * self.minute 60 * + self.second + @int64 +
+    self.nanoseconds option::some[Time]
+  end
+
+  // Writes `value` in `places` digits at `start`.
+  private fn put int value uint places uint start array uint8 target as
+    value places during dup 0 @uint > go
+      let int v uint n in
+        v 10 % '0' + @uint8 target.data start + n + 1 - .8
+        v 10 / n 1 -
+      end
+    end _ _
+  end
+
+  // Writes `2026-12-20T18:50:03Z`, the moment without its nanoseconds, in `buffer`: 20 bytes, or the first ones when
+  // `buffer` is shorter. A moment out of the years 0 to 9999 stops the program.
+  fn format Time moment array uint8 buffer -> str as
+    alloc uint8 text 20 end
+    moment :date let option::Option[Date] found in
+      if found.present ! go "std::time::format" "the year is out of 0 to 9999" option::fail end
+      found.value let Date d in
+        d.year 4 @uint 0 @uint text put
+        d.month 2 @uint 5 @uint text put
+        d.day 2 @uint 8 @uint text put
+        d.hour 2 @uint 11 @uint text put
+        d.minute 2 @uint 14 @uint text put
+        d.second 2 @uint 17 @uint text put
+      end
+    end
+    '-' @uint8 at text 4 end . '-' @uint8 at text 7 end . 'T' @uint8 at text 10 end .
+    ':' @uint8 at text 13 end . ':' @uint8 at text 16 end . 'Z' @uint8 at text 19 end .
+    buffer.len 20 @uint [-] let uint size in
+      0 @uint during dup size < go let uint i in text.data i + ,8 buffer.data i + .8 i 1 + end end _
+      size buffer.data
+    end
+  end
+
+  private fn digit_at str text uint i -> bool as text.data i + ,8 let uint8 b in b '0' @uint8 >= b '9' @uint8 <= & end end
+
+  // The number in `places` digits at `start`, which is in the text, or -1.
+  private fn number_at str text uint start uint places -> int as
+    0 0 @uint during dup places < go
+      let int value uint i in
+        if text start i + digit_at ! go -1 ret end
+        value 10 * text.data start + i + ,8 '0' @uint8 - @int +
+        i 1 +
+      end
+    end _
+  end
+
+  // The moment of a text in ISO 8601: `2026-12-20T18:50:03Z`, with a fraction of a second after a `.` whose digits past
+  // the ninth are lost, and an offset such as `+01:00` in place of `Z`. `none` for any other text.
+  fn parse str text -> option::Option[Time] as
+    if text.len 20 @uint < go option::none[Time] ret end
+    if text.data 4 + ,8 '-' @uint8 != text.data 7 + ,8 '-' @uint8 != | text.data 10 + ,8 'T' @uint8 != |
+       text.data 13 + ,8 ':' @uint8 != | text.data 16 + ,8 ':' @uint8 != | go option::none[Time] ret end
+    if text.data 19 + ,8 '.' @uint8 = go
+      0 100000000 20 @uint during dup let uint i in if i text.len < go text i digit_at else false end end go
+        let int nanos int unit uint i in
+          nanos text.data i + ,8 '0' @uint8 - @int unit * + unit 10 / i 1 +
+        end
+      end
+      let int nanos int unit uint i in
+        if i 20 @uint = go option::none[Time] ret end
+        nanos i
+      end
+    else 0 19 @uint end
+    let int nanos uint zone in
+      // The seconds between the local time and UTC.
+      text.len zone - let uint left in
+        if left 1 @uint = go
+          if text.data zone + ,8 'Z' @uint8 != go option::none[Time] ret end
+          0
+        else
+          if left 6 @uint != go option::none[Time] ret end
+          if text.data zone + 3 + ,8 ':' @uint8 != go option::none[Time] ret end
+          text zone 1 + 2 @uint number_at text zone 4 + 2 @uint number_at let int hour int minute in
+            if hour 0 < hour 23 > | minute 0 < | minute 59 > | go option::none[Time] ret end
+            hour 3600 * minute 60 * + let int ahead in
+              if text.data zone + ,8 '+' @uint8 = go ahead
+              else
+                if text.data zone + ,8 '-' @uint8 != go option::none[Time] ret end
+                0 ahead -
+              end
+            end
+          end
+        end
+      end
+      let int ahead in
+        text 0 @uint 4 @uint number_at text 5 @uint 2 @uint number_at text 8 @uint 2 @uint number_at
+        text 11 @uint 2 @uint number_at text 14 @uint 2 @uint number_at text 17 @uint 2 @uint number_at
+        nanos @uint32
+        let Date local in local :time end
+        let option::Option[Time] found in
+          if found.present ! go found ret end
+          found.value let Time moment in moment.seconds ahead @int64 - moment.nanoseconds end
+        end
+        let Time moment in
+          // The offset can leave the years 0 to 9999.
+          if moment :date :is_none go option::none[Time] else moment option::some[Time] end
+        end
+      end
+    end
+  end
+end
+end

@@ -57,13 +57,16 @@ namespace linux
   private const SYS_GETDENTS64 61 end
   #end
 
-  // On 32 bits, clock_gettime64 (Linux 5.1), the only one of riscv32: its times are 64 bits too.
+  // On 32 bits, clock_gettime64 and its kin (Linux 5.1), the only ones of riscv32: their times are 64 bits too.
   #if BITS 32 =
   private const SYS_CLOCK_GETTIME 403 end
+  private const SYS_CLOCK_NANOSLEEP 407 end
   #elif ARCH "x64" =
   private const SYS_CLOCK_GETTIME 228 end
+  private const SYS_CLOCK_NANOSLEEP 230 end
   #else
   private const SYS_CLOCK_GETTIME 113 end
+  private const SYS_CLOCK_NANOSLEEP 115 end
   #end
 
   // Reads at most `len` bytes from the file descriptor `fd` to `data`: the number of bytes read, 0 at the end.
@@ -105,8 +108,14 @@ namespace linux
   // Fills `len` bytes of `data` with random bytes, as `getrandom` in C: the number of bytes written.
   fn getrandom ptr data uint len uint flags -> int as flags len data SYS_GETRANDOM call3 end
 
-  // Writes the time of the clock `clock` to `time`: its seconds, then its nanoseconds, two `int64`.
-  fn clock_gettime int clock ptr time -> int as time clock SYS_CLOCK_GETTIME call2 end
+  // Writes the time of the clock `clock` to `target`: its seconds, then its nanoseconds, two `int64`.
+  fn clock_gettime int clock ptr target -> int as target clock SYS_CLOCK_GETTIME call2 end
+
+  // Waits on the clock `clock` as `clock_nanosleep` in C: `target` is like the one of `clock_gettime`, the end of the
+  // wait when `flags` is 1 and its length when it is 0; `left` gets what is left after a signal, or is null.
+  fn clock_nanosleep int clock int flags ptr target ptr left -> int as
+    left target flags clock SYS_CLOCK_NANOSLEEP call4
+  end
 
   // Stops the program, all of its threads, with the status `code`.
   fn exit int code as code SYS_EXIT_GROUP call1 _ end

@@ -1,0 +1,65 @@
+// Durations: `time::Duration`, in nanoseconds. A result past about 292 years stops the program.
+addin "std/option/option"
+
+namespace std
+namespace time
+  struct Duration int64 count end // In nanoseconds.
+
+  private fn too_long as "std::time::Duration" "the duration is out of range" option::fail end
+
+  private fn sum int64 a int64 b -> int64 as
+    a b + let int64 r in
+      if a r ^ b r ^ & 0 @int64 < go too_long end // The sign of both, and not of the sum.
+      r
+    end
+  end
+
+  private fn negated int64 a -> int64 as
+    if a 1 @int64 63 @int64 << = go too_long end
+    0 @int64 a -
+  end
+
+  private fn product int64 a int64 b -> int64 as
+    if b 0 @int64 = go 0 @int64 ret end
+    if b -1 @int64 = go a negated ret end
+    a b * let int64 r in
+      if r b / a != go too_long end
+      r
+    end
+  end
+
+  fn nanoseconds int64 n -> Duration as n end
+  fn microseconds int64 n -> Duration as n 1000 @int64 product end
+  fn milliseconds int64 n -> Duration as n 1000000 @int64 product end
+  fn seconds int64 n -> Duration as n 1000000000 @int64 product end
+  fn minutes int64 n -> Duration as n 60 @int64 product seconds end
+  fn hours int64 n -> Duration as n 3600 @int64 product seconds end
+
+  // The whole units in the duration, without the rest.
+  fn Duration:as_nanoseconds Duration self -> int64 as self.count end
+  fn Duration:as_microseconds Duration self -> int64 as self.count 1000 @int64 / end
+  fn Duration:as_milliseconds Duration self -> int64 as self.count 1000000 @int64 / end
+  fn Duration:as_seconds Duration self -> int64 as self.count 1000000000 @int64 / end
+  fn Duration:as_minutes Duration self -> int64 as self :as_seconds 60 @int64 / end
+  fn Duration:as_hours Duration self -> int64 as self :as_seconds 3600 @int64 / end
+
+  operator + Duration a Duration b -> Duration as a.count b.count sum end
+  operator - Duration a Duration b -> Duration as
+    a.count b.count - let int64 r in
+      if a.count b.count ^ a.count r ^ & 0 @int64 < go too_long end
+      r
+    end
+  end
+  operator * Duration a int64 n -> Duration as a.count n product end
+  operator strict / Duration a int64 n -> Duration as
+    if n 0 @int64 = go "std::time::Duration" "a duration is divided by zero" option::fail end
+    if n -1 @int64 = go a.count negated else a.count n / end
+  end
+  operator = Duration a Duration b -> bool as a.count b.count = end
+  operator != Duration a Duration b -> bool as a.count b.count != end
+  operator < Duration a Duration b -> bool as a.count b.count < end
+  operator > Duration a Duration b -> bool as a.count b.count > end
+  operator <= Duration a Duration b -> bool as a.count b.count <= end
+  operator >= Duration a Duration b -> bool as a.count b.count >= end
+end
+end
