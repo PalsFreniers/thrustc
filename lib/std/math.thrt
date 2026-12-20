@@ -1,0 +1,3 @@
+// Computations: the integers and their bits.
+addin "std/math/integer"
+addin "std/math/bits"

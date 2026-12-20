@@ -1,0 +1,71 @@
+// The bits of the integers of any type.
+addin "std/math/integer"
+
+namespace std
+namespace math
+  private fn width[T] -> int as sizeof T 8 * @int end
+
+  // The bits of the value alone, without those of its sign in a wider type.
+  private fn raw[T] T a -> uint64 as a @uint64 0 @uint64 1 @uint64 - 64 width[T] - @uint64 >> & end
+
+  // `byte` in each of the 8 bytes.
+  private fn bytes_of int byte -> uint64 as
+    0 @uint64 1 @uint64 - 255 @uint64 / byte @uint64 *
+  end
+
+  private fn ones uint64 a -> int as
+    // The count of each 2 bits, of each 4, of each 8, then the sum of the bytes in the highest one.
+    85 bytes_of 51 bytes_of 15 bytes_of let uint64 twos uint64 fours uint64 eights in
+      a a 1 @uint64 >> twos & -
+      let uint64 x in x fours & x 2 @uint64 >> fours & + end
+      let uint64 x in x x 4 @uint64 >> + eights & end
+    end
+    1 bytes_of * 56 @uint64 >> @int
+  end
+
+  // The number of bits that are 1.
+  fn count_ones[T] T a -> int as a raw[T] ones end
+
+  // The number of bits that are 0 before the first 1, from the highest bit: all of them for 0.
+  fn leading_zeros[T] T a -> int as
+    width[T] a raw[T] 1 @uint64 during dup 64 @uint64 < go
+      let uint64 x uint64 step in x x step >> | step 2 @uint64 * end
+    end _
+    ones -
+  end
+
+  // The number of bits that are 0 before the first 1, from the lowest bit: all of them for 0.
+  fn trailing_zeros[T] T a -> int as
+    a raw[T] let uint64 x in if x 0 @uint64 = go width[T] else x ~ x 1 @uint64 - & ones end end
+  end
+
+  // The bits moved by `count` places toward the highest one, those that leave come back at the other end; a negative
+  // `count` goes the other way.
+  fn rotate_left[T] T a int count -> T as
+    a raw[T] let uint64 x in
+      x count width[T] 1 - & @uint64 << x 0 count - width[T] 1 - & @uint64 >> | @T
+    end
+  end
+
+  fn rotate_right[T] T a int count -> T as a 0 count - rotate_left[T] end
+
+  // The bytes in the other order.
+  fn swap_bytes[T] T a -> T as
+    0 @uint64 a raw[T] 0 during dup sizeof T @int < go
+      let uint64 done uint64 left int i in done 8 @uint64 << left 255 @uint64 & | left 8 @uint64 >> i 1 + end
+    end _ _ @T
+  end
+
+  // The smallest power of two that is at least `a`, `none` when it does not fit.
+  fn next_power_of_two[T] T a -> option::Option[T] as
+    if a 1 @T <= go 1 @T option::some[T] ret end
+    width[T] a 1 @T - leading_zeros[T] - let int place in
+      if place width[T] >= go option::none[T] ret end
+      1 @T place @T << let T power in
+        // The bit of the sign is not a value.
+        if power 0 @T < go option::none[T] else power option::some[T] end
+      end
+    end
+  end
+end
+end

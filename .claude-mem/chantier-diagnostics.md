@@ -286,3 +286,4 @@ Puis : --lsp.
   - compilateur : riscv32 passe de rvimac à `--riscv-cpu=rvgc` (sinon __muldf3 introuvable) ; x86 passe à SSE2 par l'attribut
     "target-features"="+sse2" sur chaque `define` de l'IR (les options de c3c --cpu-flags/--x86cpu/--x86vec n'ont aucun effet sur un .ll). Les deux essayés :
     résultat bit pour bit égal à x64. asm refuse les flottants : sqrt passe par l'adresse. Référence de calcul : mpmath (python3 -I).
+- Étape à faire juste APRÈS S8 (validé 2026-12-20) : limite E0305, les noms internes (paramètres, let) d un générique de la lib ne doivent plus se heurter aux fonctions du programme (ex. fn next ou fn before dans le programme).

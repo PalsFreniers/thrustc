@@ -1,0 +1,19 @@
+addin "std/io"
+addin "std/math"
+use std
+
+fn main -> int as
+  12 18 math::gcd[int] unwrap :println
+  3 @uint64 40 @uint math::pow[uint64] unwrap :println
+
+  // A result that does not fit is `none`.
+  3 @uint64 41 @uint math::pow[uint64] :is_none :println
+  100 @int8 100 @int8 math::checked_add[int8] :is_none :println
+  0 -7 math::isqrt[int] :or :println
+
+  // The bits.
+  40 @uint32 math::trailing_zeros[uint32] :println
+  1000 math::next_power_of_two[int] unwrap :println
+  255 0 100 math::clamp[int] :println
+  0
+end

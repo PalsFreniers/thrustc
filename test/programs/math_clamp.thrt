@@ -1,0 +1,5 @@
+// Bounds in the wrong order stop the program.
+addin "std/math"
+use std
+
+fn main -> int as 5 3 0 math::clamp[int] end

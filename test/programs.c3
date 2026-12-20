@@ -298,6 +298,14 @@ fn void floats_have_the_same_bits_on_every_linux() @test
 	foreach (target : LINUX_TARGETS) expect_output("float_bits", target, "-O2");
 }
 
+fn void integers_are_computed_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("math_integers", target, "-O2");
+	Outcome outcome = build_and_run("math_clamp");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::math::clamp: the lower bound is after the upper one\n");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

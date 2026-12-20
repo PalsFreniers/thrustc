@@ -1,0 +1,59 @@
+// `std::math` on integers: the bounds of each type, and one number made from the results of all the pairs of 8 bits,
+// which were compared with those of Python.
+addin "std/io"
+addin "std/math"
+use std
+
+fn show[T] option::Option[T] o as if o.present go o.value :print else "none" :print end " " :print end
+
+alloc uint64 total 1 end
+fn add int value as total , 31 @uint64 * value @uint64 + total . end
+fn add_option[T] option::Option[T] o as if o.present go o.value @int add else 1000 add end end
+
+fn all_pairs[T] as
+  0 @uint64 total .
+  math::min_of[T] @int during dup math::max_of[T] @int <= go
+    let int i in
+      i @T let T a in
+        math::min_of[T] @int during dup math::max_of[T] @int <= go
+          let int j in
+            j @T let T b in
+              a b math::checked_add[T] add_option[T] a b math::checked_sub[T] add_option[T]
+              a b math::checked_mul[T] add_option[T] a b math::gcd[T] add_option[T] a b math::lcm[T] add_option[T]
+              a b @uint 255 @uint & math::pow[T] add_option[T]
+              a b @int math::rotate_left[T] @int add a b @int math::rotate_right[T] @int add
+            end
+            j 1 +
+          end
+        end _
+        a math::abs[T] add_option[T] a math::sign[T] add a math::isqrt[T] add_option[T] a math::count_ones[T] add
+        a math::leading_zeros[T] add a math::trailing_zeros[T] add a math::swap_bytes[T] @int add
+        a math::next_power_of_two[T] add_option[T]
+      end
+      i 1 +
+    end
+  end _
+  total , :println
+end
+
+fn bounds[T] as
+  math::min_of[T] math::max_of[T] let T low T high in
+    low :print " " :print high :println
+    high 1 @T math::checked_add[T] show[T] low 1 @T math::checked_sub[T] show[T] low 2 @T math::checked_mul[T] show[T]
+    low 0 @T 1 @T - math::checked_mul[T] show[T] low math::abs[T] show[T] high math::abs[T] show[T]
+    low low math::gcd[T] show[T] low high math::gcd[T] show[T] low 0 @T math::lcm[T] show[T] high high math::lcm[T] show[T]
+    high 0 @uint math::pow[T] show[T] 2 @T sizeof T 8 * 2 - math::pow[T] show[T] 2 @T sizeof T 8 * math::pow[T] show[T]
+    high math::isqrt[T] show[T] high math::next_power_of_two[T] show[T] high 2 @T / math::next_power_of_two[T] show[T]
+    0 @T math::leading_zeros[T] :print " " :print 0 @T math::trailing_zeros[T] :print " " :print low math::count_ones[T] :print " " :print
+    high math::swap_bytes[T] :print " " :print low 1 math::rotate_left[T] :print " " :print 1 @T -1 math::rotate_left[T] :println
+  end
+end
+
+fn main -> int as
+  all_pairs[int8] all_pairs[uint8]
+  bounds[int8] bounds[uint8] bounds[int16] bounds[uint16] bounds[int32] bounds[uint32] bounds[int64] bounds[uint64]
+  5 0 3 math::clamp[int] :println -5 0 3 math::clamp[int] :println 2 0 3 math::clamp[int] :println
+  2.5 0.0 1.0 math::clamp[float64] 1.0 = :println
+  nan 0.0 1.0 math::clamp[float64] let float64 x in x x != :println end
+  0
+end

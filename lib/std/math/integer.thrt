@@ -1,0 +1,98 @@
+// The integers of any type: a result that does not fit is `none`.
+addin "std/option/option"
+
+namespace std
+namespace math
+  private fn is_signed[T] -> bool as 0 @T 1 @T - 0 @T < end
+
+  // The smallest and the largest value of `T`.
+  fn min_of[T] -> T as if is_signed[T] go 1 @T sizeof T 8 * 1 - @T << else 0 @T end end
+  fn max_of[T] -> T as min_of[T] ~ end
+
+  fn checked_add[T] T a T b -> option::Option[T] as
+    a b + let T sum in
+      // Signed: the sum has the sign of neither.
+      if if is_signed[T] go a sum ^ b sum ^ & 0 @T < else sum a < end go option::none[T] ret end
+      sum option::some[T]
+    end
+  end
+
+  fn checked_sub[T] T a T b -> option::Option[T] as
+    a b - let T rest in
+      if if is_signed[T] go a b ^ a rest ^ & 0 @T < else a b < end go option::none[T] ret end
+      rest option::some[T]
+    end
+  end
+
+  fn checked_mul[T] T a T b -> option::Option[T] as
+    if b 0 @T = go 0 @T option::some[T] ret end
+    // The division below cannot divide the smallest value by -1.
+    if is_signed[T] b 0 @T 1 @T - = & go 0 @T a checked_sub[T] ret end
+    a b * let T product in
+      if product b / a != go option::none[T] ret end
+      product option::some[T]
+    end
+  end
+
+  // The absolute value, `none` for the smallest value of a signed type.
+  fn abs[T] T a -> option::Option[T] as if a 0 @T < go 0 @T a checked_sub[T] else a option::some[T] end end
+
+  // -1, 0 or 1.
+  fn sign[T] T a -> int as if a 0 @T > go 1 else if a 0 @T < go -1 else 0 end end end
+
+  // The opposite of the absolute value, which always fits, and the value itself when `T` has no sign.
+  private fn lowered[T] T a -> T as if is_signed[T] a 0 @T > & go 0 @T a - else a end end
+
+  // The greatest common divisor, never negative; that of 0 and 0 is 0.
+  fn gcd[T] T a T b -> option::Option[T] as
+    a lowered[T] b lowered[T] during dup 0 @T != go
+      let T x T y in
+        // Every value divides by -1; the processor refuses the smallest one.
+        y if is_signed[T] y 0 @T 1 @T - = & go 0 @T else x y % end
+      end
+    end _
+    abs[T]
+  end
+
+  // The least common multiple, never negative; 0 when one of the values is 0.
+  fn lcm[T] T a T b -> option::Option[T] as
+    if a 0 @T = b 0 @T = | go 0 @T option::some[T] ret end
+    a b gcd[T] try let T shared in a shared / b checked_mul[T] try abs[T] end
+  end
+
+  // `base` to the power `exponent`; to the power 0 it is 1.
+  fn pow[T] T base uint exponent -> option::Option[T] as
+    1 @T base exponent during dup 0 @uint > go
+      let T done T square uint left in
+        if left 1 @uint & 1 @uint = go done square checked_mul[T] try else done end
+        let T product in
+          // The last square is not needed, it may not fit.
+          if left 1 @uint > go square square checked_mul[T] try else square end
+          let T larger in product larger left 1 @uint >> end
+        end
+      end
+    end _ _
+    option::some[T]
+  end
+
+  // The square root rounded down, `none` for a negative value.
+  fn isqrt[T] T a -> option::Option[T] as
+    if a 0 @T < go option::none[T] ret end
+    // One bit of the root at a time, from the top.
+    a 0 @T 1 @T sizeof T 8 * 2 - @T << during dup 0 @T != go
+      let T rest T root T bit in
+        if rest root bit + >= go rest root - bit - root 1 @T >> bit + else rest root 1 @T >> end
+        bit 2 @T >>
+      end
+    end _
+    let T rest T root in root end option::some[T]
+  end
+
+  // `value`, or the nearest bound when it is out of `low` to `high`, also for floats; NaN stays NaN. The program
+  // stops when `low` is after `high`.
+  fn clamp[T] T value T low T high -> T as
+    if low high <= ! go "std::math::clamp" "the lower bound is after the upper one" option::fail end
+    if value low < go low else if value high > go high else value end end
+  end
+end
+end
