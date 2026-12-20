@@ -1,0 +1,23 @@
+addin "std/io"
+addin "std/map"
+use std
+
+struct Point int x int y end
+
+operator = Point a Point b -> bool as a.x b.x = a.y b.y = & end
+
+fn Point:hash ptr hash::Hasher h Point self as
+  h self.x :hash
+  h self.y :hash
+end
+
+fn main -> int as
+  map::new[Point,str] let map::Map[Point,str] names in
+    0 0 "origin" addrof names :insert :is_some _
+    1 2 "corner" addrof names :insert :is_some _
+    "nothing" 1 2 addrof names :get :or :println
+    "nothing" 2 1 addrof names :get :or :println
+    addrof names :free
+  end
+  0
+end

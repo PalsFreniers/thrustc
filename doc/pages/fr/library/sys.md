@@ -19,6 +19,8 @@ La donnée vient d'abord et le descripteur de fichier en dernier, au sommet de l
 | `std::sys::linux::read` | `ptr data uint len int fd -> int` | L'appel brut. |
 | `std::sys::linux::write` | `ptr data uint len int fd -> int` | L'appel brut. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | L'appel brut. |
+| `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | L'appel brut, `getrandom` en C : le nombre d'octets écrits. |
+| `std::sys::linux::clock_gettime` | `int clock ptr time -> int` | Écrit l'heure de `clock` dans `time` : ses secondes, puis ses nanosecondes, deux `int64` sur toutes les architectures. |
 | `std::sys::linux::exit` | `int code ->` | L'appel brut, `exit_group`. |
 | `std::sys::linux::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> int` | L'appel brut. |
 | `std::sys::linux::munmap` | `ptr address uint size -> int` | L'appel brut. |

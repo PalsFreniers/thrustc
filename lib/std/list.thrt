@@ -31,15 +31,7 @@ namespace list
       self.capacity 2 * need [+] 4 @uint [+] let uint count in
         if count 0 @uint 1 - sizeof T / > go refused end
         count sizeof T * let uint bytes in
-          if self.pool null = go
-            self.data bytes mem::resize
-          else
-            self.pool bytes mem::arena::allocate let ptr moved in
-              if moved null != go self.data moved self.len sizeof T * mem::copy end
-              moved
-            end
-          end
-          let ptr moved in
+          self.pool self.data self.len sizeof T * bytes regrow let ptr moved in
             if moved null = go refused end
             moved self .List[T].data
           end

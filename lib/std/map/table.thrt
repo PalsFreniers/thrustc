@@ -1,0 +1,182 @@
+// The table of `std::map::Map` and `std::set::Set`: the keys in the order they came, each with its hash and its value
+// side by side, and an index from the hashes to the keys, with open addressing.
+addin "std/option/option"
+addin "std/mem/heap"
+addin "std/mem/arena"
+addin "std/mem/bytes"
+addin "std/str/compare"
+addin "std/hash"
+
+namespace std
+  // `keys`, `values` and `hashes` have `len` entries, in room for `capacity`; a value has `stride` bytes, 0 in a set.
+  // `index` has `slots` numbers, a power of two: 0 when free, else 1 + the entry.
+  private struct Table[K]
+    ptr keys
+    ptr values
+    ptr uint64 hashes
+    ptr uint index
+    uint len
+    uint capacity
+    uint slots
+    uint stride
+    ptr mem::Arena pool
+  end
+
+  private fn empty_table[K] uint stride ptr mem::Arena pool -> Table[K] as
+    null null null @ptr(uint64) null @ptr(uint) 0 @uint 0 @uint 0 @uint stride pool
+  end
+
+  private fn table_refused as "std::map" "the system refused memory" option::fail end
+
+  private fn copied_key str text ptr mem::Arena pool -> str as
+    pool null 0 @uint text.len regrow let ptr bytes in
+      if bytes null = go table_refused end
+      text.data @ptr bytes text.len mem::copy
+      text.len bytes @ptr(uint8)
+    end
+  end
+
+  private fn released_key str text ptr mem::Arena pool as
+    if pool null = go text.data @ptr mem::release end
+  end
+
+  private fn same_key[K] K a K b -> bool as
+    if istype a str go a b str::equal else a b = end
+  end
+
+  private fn hash_of[K] K key -> uint64 as
+    hash::new let hash::Hasher h in addrof h key :hash addrof h :finish end
+  end
+
+  private fn Table[K]:key uint entry ptr Table[K] self -> K as self.keys entry sizeof K * + ,K end
+
+  private fn Table[K]:value uint entry ptr Table[K] self -> ptr as self.values entry self.stride * + end
+
+  // The entry of `key`, or `len` when it is not there.
+  private fn Table[K]:find K key uint64 hashed ptr Table[K] self -> uint as
+    if self.slots 0 @uint = go self.len ret end
+    self.slots 1 - let uint mask in
+      hashed @uint mask & during true go
+        let uint slot in
+          self.index slot + , let uint number in
+            if number 0 @uint = go self.len ret end
+            if self.hashes number 1 - + , hashed = go
+              if number 1 - self :key key same_key[K] go number 1 - ret end
+            end
+          end
+          slot 1 + mask &
+        end
+      end _
+    end
+    self.len
+  end
+
+  // The slot that holds `number`, an entry of the hash `hashed` + 1, or the first free one for 0.
+  private fn Table[K]:slot_of uint number uint64 hashed ptr Table[K] self -> uint as
+    self.slots 1 - let uint mask in
+      hashed @uint mask & during dup let uint slot in self.index slot + , number != end go 1 + mask & end
+    end
+  end
+
+  // Twice the slots, 8 at least, and room for entries in three quarters of them.
+  private fn Table[K]:grow ptr Table[K] self as
+    self.slots 2 * 8 @uint [+] let uint slots in
+      if slots 0 @uint 1 - sizeof K self.stride [+] 8 @uint [+] / > go table_refused end
+      slots 4 @uint / 3 * let uint capacity in
+        self.pool self.keys self.len sizeof K * capacity sizeof K * regrow
+        self.pool self.hashes @ptr self.len 8 * capacity 8 * regrow
+        let ptr keys ptr hashes in
+          if keys null = hashes null = | go table_refused end
+          keys self .Table[K].keys
+          hashes @ptr(uint64) self .Table[K].hashes
+        end
+        if self.stride 0 @uint > go
+          self.pool self.values self.len self.stride * capacity self.stride * regrow let ptr values in
+            if values null = go table_refused end
+            values self .Table[K].values
+          end
+        end
+        capacity self .Table[K].capacity
+      end
+      // The index keeps nothing: it is made again from the hashes.
+      if self.pool null = go self.index @ptr mem::release end
+      self.pool null 0 @uint slots sizeof uint * regrow let ptr index in
+        if index null = go table_refused end
+        index slots sizeof uint * mem::zero
+        index @ptr(uint) self .Table[K].index
+      end
+      slots self .Table[K].slots
+    end
+    0 @uint during dup self.len < go
+      let uint entry in
+        entry 1 + self.index 0 @uint self.hashes entry + , self :slot_of + .
+        entry 1 +
+      end
+    end _
+  end
+
+  // Adds `key`, which is not there, and gives its entry; the bytes of a `str` are copied.
+  private fn Table[K]:add K key uint64 hashed ptr Table[K] self -> uint as
+    if self.len self.capacity = go self :grow end
+    if istype key str go key self.pool copied_key else key end
+    self.keys self.len sizeof K * + .K
+    hashed self.hashes self.len + .
+    self.len 1 + self.index 0 @uint hashed self :slot_of + .
+    self.len 1 + self .Table[K].len
+    self.len 1 -
+  end
+
+  // Gives back the copy of the key of `entry`, when it is a `str` of the heap.
+  private fn Table[K]:drop_key uint entry ptr Table[K] self as
+    entry self :key let K key in
+      if istype key str go key self.pool released_key end
+    end
+  end
+
+  // Removes `entry`: the last one takes its place.
+  private fn Table[K]:remove uint entry ptr Table[K] self as
+    entry self :drop_key
+    self.slots 1 - self.len 1 - let uint mask uint last in
+      // The keys after the freed slot that are away from their first slot come back, so that none is cut from it.
+      entry 1 + self.hashes entry + , self :slot_of dup during let uint free uint slot in free slot 1 + mask & end
+      dup let uint slot in self.index slot + , 0 @uint != end go
+        let uint free uint slot in
+          self.index slot + , let uint number in
+            self.hashes number 1 - + , @uint mask & let uint first in
+              if slot first - mask & slot free - mask & >= go
+                number self.index free + . slot slot
+              else free slot end
+            end
+          end
+        end
+      end
+      _ let uint free in 0 @uint self.index free + . end
+      if entry last != go
+        entry 1 + self.index last 1 + self.hashes last + , self :slot_of + .
+        self.keys last sizeof K * + self.keys entry sizeof K * + sizeof K mem::copy
+        last self :value entry self :value self.stride mem::copy
+        self.hashes last + , self.hashes entry + .
+      end
+      last self .Table[K].len
+    end
+  end
+
+  private fn Table[K]:drop_keys ptr Table[K] self as
+    0 @uint during dup self.len < go let uint entry in entry self :drop_key entry 1 + end end _
+  end
+
+  private fn Table[K]:clear ptr Table[K] self as
+    self :drop_keys
+    self.index @ptr self.slots sizeof uint * mem::zero
+    0 @uint self .Table[K].len
+  end
+
+  private fn Table[K]:free ptr Table[K] self as
+    self :drop_keys
+    if self.pool null = go
+      self.keys mem::release self.values mem::release
+      self.hashes @ptr mem::release self.index @ptr mem::release
+    end
+    self.stride self.pool empty_table[K] self .Table[K]
+  end
+end

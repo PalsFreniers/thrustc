@@ -1,0 +1,18 @@
+addin "std/io"
+addin "std/set"
+use std
+
+fn main -> int as
+  set::new[int] set::new[int] let set::Set[int] small set::Set[int] even in
+    0 during dup 5 < go
+      let int i in i addrof small :insert _ i 2 * addrof even :insert _ i 1 + end
+    end _
+    3 addrof small :insert :println // It is already there.
+    addrof even addrof small :intersect
+    addrof small :len :println
+    addrof even addrof small :is_subset :println
+    addrof small :free
+    addrof even :free
+  end
+  0
+end

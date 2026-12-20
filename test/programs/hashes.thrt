@@ -1,0 +1,49 @@
+// SipHash-1-3 with the key 00 01 … 0f on the bytes 0, 1, 2, …: the values of the reference; then a whole word after
+// three bytes, and the seeds.
+addin "std/io"
+addin "std/fmt"
+addin "std/hash"
+use std
+
+namespace std
+namespace hash
+  fn reference -> Hasher as
+    0x07060504 @uint64 0x03020100 @uint64 word 0x0f0e0d0c @uint64 0x0b0a0908 @uint64 word with_seed
+  end
+
+  // The seed of a system without random bytes.
+  fn clock_seeds -> bool as seed_from_clock let uint64 x uint64 y in x 0 @uint64 != y 0 @uint64 != & end end
+end
+end
+
+alloc uint8 text 32 end
+
+fn show uint64 value as value fmt::spec 16 @uint fmt::base text fmt::uint :println end
+
+fn hash_of_text str a str b -> uint64 as
+  hash::new let hash::Hasher h in addrof h a :hash addrof h b :hash addrof h :finish end
+end
+
+fn main -> int as
+  hash::reference let hash::Hasher h in
+    0 during dup 18 < go let int i in addrof h :finish show i @uint8 addrof h :write_u8 i 1 + end end _
+  end
+  hash::reference let hash::Hasher h in
+    1 @uint8 addrof h :write_u8 2 @uint8 addrof h :write_u8 3 @uint8 addrof h :write_u8
+    0x11223344 @uint64 32 @uint64 << 0x55667788 @uint64 | addrof h :write_u64
+    9 @uint8 addrof h :write_u8
+    addrof h :finish show
+  end
+  "ab" "c" hash_of_text let uint64 first in
+    // The same seed in all the program, and strings that do not run together.
+    "ab" "c" hash_of_text first = :println
+    "a" "bc" hash_of_text first != :println
+  end
+  hash::clock_seeds :println
+  // The calls that give the seed.
+  text.data @ptr 16 @uint 0 @uint std::sys::linux::getrandom :println
+  alloc int64 time 2 end
+  0 time.data @ptr std::sys::linux::clock_gettime :println
+  at time 0 end , 1700000000 @int64 > at time 1 end , 1000000000 @int64 < & :println
+  0
+end

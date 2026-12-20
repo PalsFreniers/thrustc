@@ -250,3 +250,7 @@ Puis : --lsp.
   capacité doublée, arrêt si refusée) ; :get arrête hors bornes + :try_get → Option[T] ; méthodes : push/pop, get/set, view (array T),
   insert/remove (indice, rend T) + remove_range (intervalle), clear/reserve/truncate, extend (array T), reverse, swap, sort_by (STABLE, fusion,
   fonction `fn T T -> bool end` vrai quand a vient avant b ; pas de :sort avec <), find → Option[ptr T] (égalité `=`), contains → bool.
+- S5 map/set (décisions 2026-12-11) : ordre d insertion ; retrait = la DERNIÈRE entrée prend la place (O(1), sans trous, l ordre change) ;
+  SipHash avec graine, graine = getrandom au premier hachage, sinon horloge + adresse de pile ; :hash avec un Hasher
+  (`fn K:hash ptr hash::Hasher h K self`, comme Rust) ; clés str COPIÉES dans la mémoire de la map ; Set[T] avec opérations d ensemble ;
+  noms insert / get / remove (insert rend l ancienne valeur en Option[V]).

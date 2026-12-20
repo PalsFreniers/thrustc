@@ -1,0 +1,130 @@
+// Hashing the keys of `std::map` and `std::set`: `hash::Hasher`, which is SipHash-1-3 with a seed drawn once by the
+// program, and the method `:hash` of the integers, `bool` and `str`.
+addin "std/sys/linux"
+
+namespace std
+namespace hash
+  private const GRND_NONBLOCK 1 end
+  private const CLOCK_REALTIME 0 end
+
+  // The state of SipHash, the bytes that wait for a whole word, and the number of bytes written.
+  struct Hasher uint64 a uint64 b uint64 c uint64 d uint64 tail uint64 count end
+
+  private alloc uint64 seed 2 end
+  private alloc bool seeded end
+
+  // A seed from the clock and the address of the stack, for a system that gives no random bytes.
+  private fn seed_from_clock -> uint64 uint64 as
+    alloc int64 time 2 end
+    0 @int64 at time 0 end . 0 @int64 at time 1 end .
+    CLOCK_REALTIME time.data @ptr sys::linux::clock_gettime _ // Zeros when it fails.
+    at time 0 end , @uint64 at time 1 end , @uint64 32 @uint64 << ^
+    time.data @ptr @uint @uint64
+  end
+
+  private fn draw_seed as
+    if seed.data @ptr 16 @uint GRND_NONBLOCK @uint sys::linux::getrandom 16 != go
+      seed_from_clock at seed 1 end . at seed 0 end .
+    end
+    true seeded .
+  end
+
+  private fn rotated uint64 x uint64 places -> uint64 as x places << x 64 @uint64 places - >> | end
+
+  // A word of two halves: a literal is at most 32 bits on the 32 bits targets.
+  private fn word uint64 high uint64 low -> uint64 as high 32 @uint64 << low | end
+
+  // A hasher with the seed `k0`, `k1`.
+  private fn with_seed uint64 k0 uint64 k1 -> Hasher as
+    k0 0x736f6d65 @uint64 0x70736575 @uint64 word ^
+    k1 0x646f7261 @uint64 0x6e646f6d @uint64 word ^
+    k0 0x6c796765 @uint64 0x6e657261 @uint64 word ^
+    k1 0x74656462 @uint64 0x79746573 @uint64 word ^
+    0 @uint64 0 @uint64
+  end
+
+  // A hasher with the seed of the program, drawn the first time.
+  fn new -> Hasher as
+    if seeded , ! go draw_seed end
+    at seed 0 end , at seed 1 end , with_seed
+  end
+
+  private fn Hasher:round ptr Hasher self as
+    self.a self.b + let uint64 a in
+      self.b 13 @uint64 rotated a ^ let uint64 b in
+        self.c self.d + let uint64 c in
+          self.d 16 @uint64 rotated c ^ let uint64 d in
+            a 32 @uint64 rotated d + let uint64 a in
+              c b + let uint64 c in
+                a self .Hasher.a
+                b 17 @uint64 rotated c ^ self .Hasher.b
+                c 32 @uint64 rotated self .Hasher.c
+                d 21 @uint64 rotated a ^ self .Hasher.d
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  private fn Hasher:absorb uint64 bits ptr Hasher self as
+    self.d bits ^ self .Hasher.d
+    self :round
+    self.a bits ^ self .Hasher.a
+  end
+
+  // Adds a byte.
+  fn Hasher:write_u8 uint8 byte ptr Hasher self as
+    self.tail byte @uint64 self.count 7 @uint64 & 8 @uint64 * << | self .Hasher.tail
+    self.count 1 @uint64 + self .Hasher.count
+    if self.count 7 @uint64 & 0 @uint64 = go
+      self.tail self :absorb
+      0 @uint64 self .Hasher.tail
+    end
+  end
+
+  // Adds the 8 bytes of `value`, the lowest first.
+  fn Hasher:write_u64 uint64 value ptr Hasher self as
+    self.count 7 @uint64 & 8 @uint64 * let uint64 waiting in
+      if waiting 0 @uint64 = go
+        value self :absorb
+      else
+        self.tail value waiting << | self :absorb
+        value 64 @uint64 waiting - >> self .Hasher.tail
+      end
+    end
+    self.count 8 @uint64 + self .Hasher.count
+  end
+
+  // Adds the bytes of `text`.
+  fn Hasher:write str text ptr Hasher self as
+    0 @uint during dup text.len < go let uint i in text.data i + ,8 self :write_u8 i 1 + end end _
+  end
+
+  // The hash of what was written; the hasher can go on after it.
+  fn Hasher:finish ptr Hasher self -> uint64 as
+    self ,Hasher let Hasher end_state in
+      end_state.tail end_state.count 56 @uint64 << | addrof end_state :absorb
+      end_state.c 255 @uint64 ^ addrof end_state .Hasher.c
+      addrof end_state :round addrof end_state :round addrof end_state :round
+      end_state.a end_state.b ^ end_state.c ^ end_state.d ^
+    end
+  end
+
+  fn int:hash ptr Hasher h int self as self @int64 @uint64 h :write_u64 end
+  fn int8:hash ptr Hasher h int8 self as self @int64 @uint64 h :write_u64 end
+  fn int16:hash ptr Hasher h int16 self as self @int64 @uint64 h :write_u64 end
+  fn int32:hash ptr Hasher h int32 self as self @int64 @uint64 h :write_u64 end
+  fn int64:hash ptr Hasher h int64 self as self @uint64 h :write_u64 end
+  fn uint:hash ptr Hasher h uint self as self @uint64 h :write_u64 end
+  fn uint8:hash ptr Hasher h uint8 self as self @uint64 h :write_u64 end
+  fn uint16:hash ptr Hasher h uint16 self as self @uint64 h :write_u64 end
+  fn uint32:hash ptr Hasher h uint32 self as self @uint64 h :write_u64 end
+  fn uint64:hash ptr Hasher h uint64 self as self h :write_u64 end
+  fn bool:hash ptr Hasher h bool self as if self go 1 @uint8 else 0 @uint8 end h :write_u8 end
+
+  // The bytes, then one that UTF-8 never has, so that `ab` `c` and `a` `bc` differ.
+  fn str:hash ptr Hasher h str self as self h :write 255 @uint8 h :write_u8 end
+end
+end

@@ -1,0 +1,27 @@
+addin "std/io"
+addin "std/str"
+addin "std/map"
+use std
+
+fn main -> int as
+  map::new[str,int] let map::Map[str,int] counts in
+    "the cat and the dog and the bird" " " str::split let str::Split words in
+      true during go
+        addrof words :next let option::Option[str] word in
+          if word.present go
+            // One more than the count of the word, 0 for a new one.
+            word.value 0 word.value addrof counts :get :or 1 + addrof counts :insert :is_some _
+          end
+          word.present
+        end
+      end
+    end
+    addrof counts :keys addrof counts :values let array str words array int times in
+      0 @uint during dup words.len < go
+        let uint i in at words i end , :print " " :print at times i end , :println i 1 + end
+      end _
+    end
+    addrof counts :free
+  end
+  0
+end

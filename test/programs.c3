@@ -194,6 +194,16 @@ fn void lists_check_their_indexes() @test
 	test::eq(outcome.run.err, "std::list::List:get: the index is out of the list\n");
 }
 
+fn void hashes_are_siphash_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("hashes", target, "-O2");
+}
+
+fn void maps_and_sets_on_every_linux() @test
+{
+	foreach (target : LINUX_TARGETS) expect_output("map", target, "-O2");
+}
+
 fn void slices_check_their_bounds() @test
 {
 	Outcome outcome = build_and_run("text_slice");

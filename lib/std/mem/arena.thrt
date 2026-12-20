@@ -92,4 +92,14 @@ namespace mem
     end
   end
 end
+
+  // The memory of `address`, which holds `held` bytes, with `size` bytes: of the heap when `pool` is null, else of the
+  // arena `pool`, where the old memory stays. Null when the system refuses memory.
+  private fn regrow ptr mem::Arena pool ptr address uint held uint size -> ptr as
+    if pool null = go address size mem::resize ret end
+    pool size mem::arena::allocate let ptr moved in
+      if moved null != go address moved held mem::copy end
+      moved
+    end
+  end
 end

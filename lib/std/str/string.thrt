@@ -25,15 +25,7 @@ namespace str
     self.len extra + let uint need in
       if need self.capacity <= go ret end
       self.capacity 2 * need [+] 16 @uint [+] let uint size in
-        if self.pool null = go
-          self.data size mem::resize
-        else
-          self.pool size mem::arena::allocate let ptr moved in
-            if moved null != go self.data moved self.len mem::copy end
-            moved
-          end
-        end
-        let ptr moved in
+        self.pool self.data self.len size regrow let ptr moved in
           if moved null = go refused end
           moved self .String.data
           size self .String.capacity

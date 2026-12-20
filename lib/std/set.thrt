@@ -1,0 +1,81 @@
+// Sets: `std::set::Set[T]`, elements that are there once, in the order they came.
+addin "std/map/table"
+
+namespace std
+namespace set
+  struct Set[T] Table[T] table end
+
+  // An empty set on the heap; it takes memory when it grows.
+  fn new[T] -> Set[T] as 0 @uint null @ptr(mem::Arena) empty_table[T] end
+
+  // An empty set in the arena `pool`: its memory goes with the arena.
+  fn new_in[T] ptr mem::Arena pool -> Set[T] as 0 @uint pool empty_table[T] end
+
+  fn Set[T]:len ptr Set[T] self -> uint as self.table.len end
+
+  fn Set[T]:contains T value ptr Set[T] self -> bool as
+    value value hash_of[T] addrof self.table :find self.table.len !=
+  end
+
+  // Adds `value`: true when it was not there.
+  fn Set[T]:insert T value ptr Set[T] self -> bool as
+    value hash_of[T] let uint64 hashed in
+      if value hashed addrof self.table :find self.table.len != go false ret end
+      value hashed addrof self.table :add _
+      true
+    end
+  end
+
+  // Removes `value`: true when it was there; the last element takes its place in the order.
+  fn Set[T]:remove T value ptr Set[T] self -> bool as
+    value value hash_of[T] addrof self.table :find let uint entry in
+      if entry self.table.len = go false ret end
+      entry addrof self.table :remove
+      true
+    end
+  end
+
+  // The elements as a view, valid until the set changes.
+  fn Set[T]:view ptr Set[T] self -> array T as self.table.len self.table.keys @ptr(T) end
+
+  // Adds the elements of `other`.
+  fn Set[T]:union ptr Set[T] other ptr Set[T] self as
+    0 @uint during dup other.table.len < go
+      let uint i in i addrof other.table :key self :insert _ i 1 + end
+    end _
+  end
+
+  // Keeps the elements whose presence in `other` is `kept`; from the last one, as a removal moves the last one.
+  private fn Set[T]:keep bool kept ptr Set[T] other ptr Set[T] self as
+    self.table.len during dup 0 @uint > go
+      1 - let uint i in
+        if i addrof self.table :key other :contains kept ^ go i addrof self.table :remove end
+        i
+      end
+    end _
+  end
+
+  // Keeps only the elements that are also in `other`.
+  fn Set[T]:intersect ptr Set[T] other ptr Set[T] self as true other self :keep end
+
+  // Removes the elements that are in `other`.
+  fn Set[T]:difference ptr Set[T] other ptr Set[T] self as false other self :keep end
+
+  // Whether all the elements are in `other`.
+  fn Set[T]:is_subset ptr Set[T] other ptr Set[T] self -> bool as
+    0 @uint during dup self.table.len < go
+      let uint i in
+        if i addrof self.table :key other :contains ! go false ret end
+        i 1 +
+      end
+    end _
+    true
+  end
+
+  // Empties the set and keeps its memory.
+  fn Set[T]:clear ptr Set[T] self as addrof self.table :clear end
+
+  // Gives back the memory of a set of the heap, and empties it; the memory of an arena goes with the arena.
+  fn Set[T]:free ptr Set[T] self as addrof self.table :free end
+end
+end

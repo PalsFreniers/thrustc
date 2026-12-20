@@ -19,6 +19,8 @@ The data comes first and the file descriptor last, on top of the stack:
 | `std::sys::linux::read` | `ptr data uint len int fd -> int` | The raw call. |
 | `std::sys::linux::write` | `ptr data uint len int fd -> int` | The raw call. |
 | `std::sys::linux::ioctl` | `int fd uint request ptr argument -> int` | The raw call. |
+| `std::sys::linux::getrandom` | `ptr data uint len uint flags -> int` | The raw call, `getrandom` in C: the number of bytes written. |
+| `std::sys::linux::clock_gettime` | `int clock ptr time -> int` | Writes the time of `clock` to `time`: its seconds, then its nanoseconds, two `int64` on every architecture. |
 | `std::sys::linux::exit` | `int code ->` | The raw call, `exit_group`. |
 | `std::sys::linux::mmap` | `ptr address uint size int protection int flags int fd int file_offset -> int` | The raw call. |
 | `std::sys::linux::munmap` | `ptr address uint size -> int` | The raw call. |

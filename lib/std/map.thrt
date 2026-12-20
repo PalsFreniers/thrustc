@@ -1,0 +1,74 @@
+// Maps: `std::map::Map[K,V]`, values found by their keys, in the order the keys came.
+addin "std/map/table"
+
+namespace std
+namespace map
+  struct Map[K,V] Table[K] table end
+
+  // An empty map on the heap; it takes memory when it grows.
+  fn new[K,V] -> Map[K,V] as sizeof V null @ptr(mem::Arena) empty_table[K] end
+
+  // An empty map in the arena `pool`: its memory goes with the arena.
+  fn new_in[K,V] ptr mem::Arena pool -> Map[K,V] as sizeof V pool empty_table[K] end
+
+  fn Map[K,V]:len ptr Map[K,V] self -> uint as self.table.len end
+
+  // Gives `key` the value `value`, and gives the value that it had; a new key goes last.
+  fn Map[K,V]:insert K key V value ptr Map[K,V] self -> option::Option[V] as
+    key hash_of[K] let uint64 hashed in
+      key hashed addrof self.table :find let uint entry in
+        if entry self.table.len < go
+          entry addrof self.table :value let ptr place in
+            place ,V value place .V option::some[V]
+          end
+        else
+          key hashed addrof self.table :add let uint entry in
+            value entry addrof self.table :value .V
+          end
+          option::none[V]
+        end
+      end
+    end
+  end
+
+  // The address of the value of `key`, valid until the map changes.
+  fn Map[K,V]:get_ptr K key ptr Map[K,V] self -> option::Option[ptr(V)] as
+    key key hash_of[K] addrof self.table :find let uint entry in
+      if entry self.table.len = go option::none[ptr(V)] ret end
+      entry addrof self.table :value @ptr(V) option::some[ptr(V)]
+    end
+  end
+
+  fn Map[K,V]:get K key ptr Map[K,V] self -> option::Option[V] as
+    key self :get_ptr let option::Option[ptr(V)] place in
+      if place.present go place.value ,V option::some[V] else option::none[V] end
+    end
+  end
+
+  fn Map[K,V]:contains K key ptr Map[K,V] self -> bool as
+    key key hash_of[K] addrof self.table :find self.table.len !=
+  end
+
+  // Removes `key` and gives its value; the last key takes its place in the order.
+  fn Map[K,V]:remove K key ptr Map[K,V] self -> option::Option[V] as
+    key key hash_of[K] addrof self.table :find let uint entry in
+      if entry self.table.len = go option::none[V] ret end
+      entry addrof self.table :value ,V option::some[V]
+      entry addrof self.table :remove
+    end
+  end
+
+  // The keys as a view, valid until the map changes.
+  fn Map[K,V]:keys ptr Map[K,V] self -> array K as self.table.len self.table.keys @ptr(K) end
+
+  // The values as a view, in the order of the keys, valid until the map changes.
+  fn Map[K,V]:values ptr Map[K,V] self -> array V as self.table.len self.table.values @ptr(V) end
+
+  // Empties the map and keeps its memory.
+  fn Map[K,V]:clear ptr Map[K,V] self as addrof self.table :clear end
+
+  // Gives back the memory of a map of the heap, and empties it; the memory of an arena goes with the arena. What the
+  // values point to is not freed.
+  fn Map[K,V]:free ptr Map[K,V] self as addrof self.table :free end
+end
+end

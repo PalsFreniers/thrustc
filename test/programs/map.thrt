@@ -1,0 +1,122 @@
+// `std::map::Map` and `std::set::Set` with keys that are integers, strings and structs, on the heap and in an arena.
+addin "std/io"
+addin "std/map"
+addin "std/set"
+use std
+
+struct Point int x int y end
+operator = Point a Point b -> bool as a.x b.x = a.y b.y = & end
+fn Point:hash ptr hash::Hasher h Point self as h self.x :hash h self.y :hash end
+
+fn show_option option::Option[int] o as if o.present go o.value :println else "none" :println end end
+
+fn show ptr set::Set[int] s as
+  s :view let array int all in
+    0 @uint during dup all.len < go let uint i in at all i end , :print " " :print i 1 + end end _
+  end
+  "" :println
+end
+
+fn show_words ptr map::Map[str,int] m as
+  m :keys m :values let array str words array int counts in
+    0 @uint during dup words.len < go
+      let uint i in at words i end , :print "=" :print at counts i end , :print " " :print i 1 + end
+    end _
+  end
+  "" :println
+end
+
+fn words as
+  map::new[str,int] let map::Map[str,int] m in
+    "one" addrof m :get show_option
+    "one" 1 addrof m :insert show_option
+    "two" 2 addrof m :insert show_option
+    "three" 3 addrof m :insert show_option
+    "" 4 addrof m :insert show_option
+    "two" 20 addrof m :insert show_option
+    addrof m show_words
+    // The map has its own copy of the bytes of the keys.
+    alloc uint8 bytes 2 end
+    'a' @uint8 at bytes 0 end . 'b' @uint8 at bytes 1 end .
+    2 @uint bytes.data 5 addrof m :insert show_option
+    'z' @uint8 at bytes 0 end .
+    "ab" addrof m :get show_option
+    "zb" addrof m :contains :println
+    "one" addrof m :remove show_option
+    "one" addrof m :remove show_option
+    addrof m show_words
+    "three" addrof m :get_ptr let option::Option[ptr(int)] place in 33 place.value . end
+    "three" addrof m :get show_option
+    addrof m :clear addrof m :len :println "three" addrof m :contains :println
+    "again" 6 addrof m :insert show_option addrof m show_words
+    addrof m :free addrof m :len :println "again" addrof m :get show_option
+    "free" 7 addrof m :insert show_option addrof m show_words
+    addrof m :free
+  end
+end
+
+// 10000 keys, the multiples of 3 removed, then put back: each key must give its own value.
+fn many ptr map::Map[int,int64] m as
+  0 during dup 10000 < go
+    let int k in k k @int64 7 @int64 * m :insert let option::Option[int64] o in end k 1 + end
+  end _
+  0 during dup 10000 < go let int k in k m :remove let option::Option[int64] o in end k 3 + end end _
+  m :len :println
+  0 0 during dup 10000 < go
+    let int wrong int k in
+      k m :get let option::Option[int64] o in
+        if k 3 % 0 = go o.present else o.present ! o.value k @int64 7 @int64 * != | end
+      end
+      if go wrong 1 + else wrong end k 1 +
+    end
+  end _ :println
+  0 during dup 10000 < go
+    let int k in k 1 @int64 m :insert let option::Option[int64] o in end k 3 + end
+  end _
+  0 @int64 m :values let array int64 all in
+    0 @uint during dup all.len < go let int64 sum uint i in sum at all i end , + i 1 + end end _
+  end :println
+  m :len :println
+end
+
+fn numbers as
+  map::new[int,int64] let map::Map[int,int64] m in addrof m many addrof m :free end
+  mem::arena::create let ptr mem::Arena pool in
+    pool map::new_in[int,int64] let map::Map[int,int64] m in addrof m many addrof m :free end
+    pool set::new_in[str] let set::Set[str] s in
+      "a" addrof s :insert :println "a" addrof s :insert :println "b" addrof s :insert :println
+      "a" addrof s :remove :println "a" addrof s :remove :println addrof s :len :println
+    end
+    pool mem::arena::release
+  end
+end
+
+fn points as
+  map::new[Point,str] let map::Map[Point,str] m in
+    1 2 "a" addrof m :insert let option::Option[str] o in end
+    2 1 "b" addrof m :insert let option::Option[str] o in end
+    2 1 addrof m :get let option::Option[str] o in o.value :println end
+    1 1 addrof m :contains :println
+    1 2 addrof m :remove let option::Option[str] o in o.value :println end
+    addrof m :len :println
+    addrof m :free
+  end
+end
+
+fn sets as
+  set::new[int] set::new[int] let set::Set[int] a set::Set[int] b in
+    0 during dup 10 < go let int i in i addrof a :insert _ i 2 * addrof b :insert _ i 1 + end end _
+    addrof b addrof a :is_subset :println
+    addrof b addrof a :intersect addrof a show
+    addrof b addrof a :is_subset :println
+    addrof b addrof a :union addrof a show
+    0 addrof a :remove :println
+    addrof a addrof b :difference addrof b show
+    addrof a addrof a :union addrof a :len :println
+    addrof a addrof a :difference addrof a :len :println
+    addrof a :clear 5 addrof a :insert :println addrof a show
+    addrof a :free addrof b :free
+  end
+end
+
+fn main -> int as words numbers points sets 0 end
