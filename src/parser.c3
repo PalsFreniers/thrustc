@@ -183,8 +183,8 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	begin_compilation(options.error_limit);
 	references.tinit();
 	parser.define_str(target.bits / 8);
-	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64, VA_LIST };
-	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64", "va_list" };
+	DataType[*] builtins = { INT, UINT, PTR, BOOL, INT8, INT16, int_type(32, true, target.bits), int_type(64, true, target.bits), UINT8, UINT16, int_type(32, false, target.bits), int_type(64, false, target.bits), FLOAT32, FLOAT64, VA_LIST, CVA_LIST };
+	String[*] names = { "int", "uint", "ptr", "bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64", "va_list", "Cva_list" };
 	foreach (i, type : builtins)
 	{
 		List{Member} members;
@@ -611,6 +611,9 @@ fn void Parser.keyword(&self, Token* token)
 		case VA_INIT:
 			if (!self.current) self.function_only(token);
 			self.open(token, VA_OPEN);
+		case VA_REBIND:
+			if (!self.current) self.function_only(token);
+			self.emit(VA_REBIND, token);
 		case UNWRAP:
 			if (!self.current) self.function_only(token);
 			self.program.ops.push({ .kind = UNWRAP, .token = token });

@@ -53,6 +53,7 @@ enum OpKind : char (String label)
 	ASM           { "asm" },
 	VA_OPEN       { "va_init" },
 	VA_CLOSE      { "end of va_init" },
+	VA_REBIND     { "va_rebind" },
 }
 
 struct Variable

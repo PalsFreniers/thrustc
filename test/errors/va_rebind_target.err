@@ -1,0 +1,6 @@
+[ERROR E0417] test/errors/va_rebind_target.thrt:1:33 => `va_rebind` does not know the `va_list` of C on the target `macos-aarch64`
+    1 | fn main -> int as va_init 1 end va_rebind _ 0 end
+      |                                 ^~~~~~~~~
+[HELP] it makes those of Linux, the BSD, Android and the targets without a system on x86, x64, aarch64 and riscv, and of macOS on x64
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0417`.

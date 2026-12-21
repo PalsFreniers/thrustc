@@ -260,3 +260,37 @@ fn main -> int as va_init 5 end let va_list args in 0 args :get _ end 0 end
 ```thrust
 fn main -> int as va_init 5 end let va_list args in 0 args :get[int] _ end 0 end
 ```
+
+## E0417: `va_rebind` sur une cible qu'il ne connaît pas
+
+`va_rebind` fait le `va_list` du C de Linux, des BSD, d'Android et des cibles sans système sur x86, x64, aarch64 et riscv, et de macOS sur x64. Les systèmes d'Apple sur aarch64 et Windows en ont d'autres.
+
+```thrust
+// thrust --target macos-aarch64
+fn main -> int as va_init 1 end va_rebind _ 0 end
+```
+
+Là, donner les valeurs à une fonction écrite en thrust, qui prend le `va_list` :
+
+```thrust
+// thrust --target macos-aarch64
+fn count va_list args -> int as args :len @int end
+fn main -> int as va_init 1 end count _ 0 end
+```
+
+## E0418: `va_rebind` sans `std/crt`
+
+`va_rebind` appelle `std::crt::c_va_list`, que `std/crt` donne aux programmes qui ont un système. Sans système, ou avec `--freestanding`, le programme l'inclut lui-même.
+
+```thrust
+// thrust --target elf-x64
+fn main -> int as va_init 1 end va_rebind _ 0 end
+```
+
+Inclure `std/crt/rebind` :
+
+```thrust
+// thrust --target elf-x64
+addin "std/crt/rebind"
+fn main -> int as va_init 1 end va_rebind _ 0 end
+```

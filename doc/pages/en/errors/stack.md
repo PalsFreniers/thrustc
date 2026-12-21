@@ -260,3 +260,37 @@ Write the type that the value has:
 ```thrust
 fn main -> int as va_init 5 end let va_list args in 0 args :get[int] _ end 0 end
 ```
+
+## E0417: `va_rebind` on a target that it does not know
+
+`va_rebind` makes the `va_list` of C of Linux, the BSD, Android and the targets without a system on x86, x64, aarch64 and riscv, and of macOS on x64. The systems of Apple on aarch64 and Windows have other ones.
+
+```thrust
+// thrust --target macos-aarch64
+fn main -> int as va_init 1 end va_rebind _ 0 end
+```
+
+There, give the values to a function written in thrust, which takes the `va_list`:
+
+```thrust
+// thrust --target macos-aarch64
+fn count va_list args -> int as args :len @int end
+fn main -> int as va_init 1 end count _ 0 end
+```
+
+## E0418: `va_rebind` without `std/crt`
+
+`va_rebind` calls `std::crt::c_va_list`, which `std/crt` gives to the programs that have a system. Without a system, or with `--freestanding`, the program includes it itself.
+
+```thrust
+// thrust --target elf-x64
+fn main -> int as va_init 1 end va_rebind _ 0 end
+```
+
+Include `std/crt/rebind`:
+
+```thrust
+// thrust --target elf-x64
+addin "std/crt/rebind"
+fn main -> int as va_init 1 end va_rebind _ 0 end
+```

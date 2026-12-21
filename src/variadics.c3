@@ -1,15 +1,37 @@
 module thrust;
-import std::collections;
+import std::collections, std::math;
 
 <*
  A `va_list` is the address of a block in the frame of the function that made it with `va_init`: its number of
- values (a `uint`, in 8 bytes), then an entry for each value, then the values with their alignment. An entry is
- the `typeid` of the value (8 bytes), its address, and the name of its type as a `str`.
+ values (a `uint`, in 8 bytes) and the address of the room for its C form (`va_rebind`), then an entry for each
+ value, then the values with their alignment, then that room. An entry is the `typeid` of the value (8 bytes), its
+ address, the name of its type as a `str`, then for C its size (`uint32`), alignment (`uint16`) and promotion
+ (`uint8`, see `VaPromotion`). `lib/std/crt/rebind.thrt` reads the same layout.
 *>
-const long VA_HEADER = 8;
+const long VA_HEADER = 16;
+// The room of the C form: the `va_list` of C (at most 32 bytes), then the values, each at most rounded up to 8
+// bytes and aligned on 16.
+const long VA_C_HEADER = 32;
+
+enum VaPromotion : char
+{
+	NONE,      // The bytes as they are.
+	SIGNED,    // A signed integer of less than 32 bits, extended to an `int` of C.
+	UNSIGNED,  // An unsigned one or a `bool`, extended to an `int` of C.
+	FLOAT,     // A `float32`, as a `double` of C.
+}
+
+fn VaPromotion promotion(DataType type, int word)
+{
+	DataType base = type.base();
+	if (base == BOOL) return UNSIGNED;
+	if (base == FLOAT32) return FLOAT;
+	if (base.is_int() && base.width(word) < 32) return base.is_signed() ? SIGNED : UNSIGNED;
+	return NONE;
+}
 const String[] VA_METHODS = { "len", "type", "type_name", "get", "is" };
 
-fn long Lowerer.va_entry_size(&self) => align_up(8 + 3 * (long)(self.bits / 8), 8);
+fn long Lowerer.va_entry_size(&self) => align_up(16 + 3 * (long)(self.bits / 8), 8);
 
 fn bool is_va_method(String name)
 {
@@ -90,16 +112,22 @@ fn void Lowerer.va_close(&self, Op* op)
 	long entry = self.va_entry_size();
 	long size = VA_HEADER + values.len * entry;
 	long[] offsets = mem::talloc_array(long, values.len);
+	long room = VA_C_HEADER;
 	foreach (k, value : values)
 	{
 		size = align_up(size, value.type.align(word));
 		offsets[k] = size;
 		size += value.type.bytes(word);
+		room += align_up(math::max(value.type.bytes(word), 8L), 8) + 16;
 	}
+	size = align_up(size, MEMORY_ALIGNMENT);
+	long c_form = size;
+	size += room;
 	self.frame = align_up(self.frame, MEMORY_ALIGNMENT);
 	String base = self.address("%frame", self.frame);
 	self.frame += size;
 	self.store_cell(known_cell(UINT, values.len, op.token, self.bits), base, 0);
+	self.store_cell({ PTR, 0, false, op.token, self.address(base, c_form), 0 }, base, 8);
 	DataType id_type = int_type(64, false, self.bits);
 	foreach (k, value : values)
 	{
@@ -110,6 +138,9 @@ fn void Lowerer.va_close(&self, Op* op)
 		self.store_cell({ PTR, 0, false, op.token, place.ir, 0 }, base, at + 8);
 		self.store_cell(known_cell(UINT, name.len, op.token, self.bits), base, at + 8 + word);
 		self.store_cell({ pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(name)), 0 }, base, at + 8 + 2 * word);
+		self.store_cell(known_cell(UINT32, value.type.bytes(word), op.token, self.bits), base, at + 8 + 3 * word);
+		self.store_cell(known_cell(UINT16, value.type.align(word), op.token, self.bits), base, at + 12 + 3 * word);
+		self.store_cell(known_cell(UINT8, (long)promotion(value.type, self.bits).ordinal, op.token, self.bits), base, at + 14 + 3 * word);
 		self.write(self.stack.array_view()[value.start:value.count], place, op.token, true);
 	}
 	self.drop_to(height);
@@ -203,4 +234,45 @@ fn void Lowerer.va_wrong_type(&self, String entry, Cell index, DataType expected
 	arguments[..] = self.stack.array_view()[height..];
 	self.drop_to(height);
 	self.emit_call(stop, arguments, token);
+}
+
+<*
+ Whether the `va_list` of C of the target is one of those that `std::crt::c_va_list` makes: those of System V on
+ x86 and x64, of AAPCS64 on aarch64 but on the systems of Apple, and of the riscv psABI.
+*>
+fn bool rebinds(Target* target)
+{
+	if (target.os == "windows") return false;
+	switch (target.arch)
+	{
+		case X86: case X64: case RISCV32: case RISCV64: return true;
+		case AARCH64: return target.os != "macos" && target.os != "ios";
+		default: return false;
+	}
+}
+
+<*
+ `va_rebind`: the `Cva_list` of the `va_list` on top of the stack, which `std::crt::c_va_list` fills.
+*>
+fn void Lowerer.va_rebind(&self, Op* op)
+{
+	Cell list = self.pop_cell(op);
+	if (list.type != VA_LIST) fail(op.token, ARGUMENT_TYPE, "`va_rebind` takes a `va_list` but got `%s`", list.type.label());
+	Target* target = self.unit.target;
+	if (!rebinds(target))
+	{
+		report(op.token, VA_REBIND_TARGET, "`va_rebind` does not know the `va_list` of C on the target `%s`", target.name);
+		help("it makes those of Linux, the BSD, Android and the targets without a system on x86, x64, aarch64 and riscv, and of macOS on x64");
+		abort_compilation();
+	}
+	Function* rebind = self.unit.program.find("std::crt::c_va_list");
+	if (!rebind)
+	{
+		report(op.token, VA_REBIND_LIBRARY, "`va_rebind` needs the function `std::crt::c_va_list` of the standard library");
+		help("`std/crt` gives it to the programs that have a system; without one, write `addin \"std/crt/rebind\"`");
+		abort_compilation();
+	}
+	Cell[] arguments = mem::talloc_array(Cell, 1);
+	arguments[0] = list;
+	self.emit_call(rebind, arguments, op.token);
 }

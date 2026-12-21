@@ -25,9 +25,10 @@ const DataType STR_TYPE = (DataType)13;
 const DataType FLOAT32  = (DataType)14;
 const DataType FLOAT64  = (DataType)15;
 const DataType VA_LIST  = (DataType)16;
+const DataType CVA_LIST = (DataType)17;
 const DataType NO_TYPE = (DataType)0xFFFFFFFF;
 
-const uint BUILTIN_TYPES = 17;
+const uint BUILTIN_TYPES = 18;
 const uint MAX_TYPES = 2048;
 
 enum TypeKind : char
@@ -80,6 +81,8 @@ fn void reset_types()
 	type_table[(uint)FLOAT64] = { .kind = FLOAT, .bits = 64, .pointee = NO_TYPE, .name = "float64" };
 	// An address that only the methods of `va_list` read: as a `type ptr as va_list`, it only compares.
 	type_table[(uint)VA_LIST] = { .kind = NOMINAL, .pointee = PTR, .name = "va_list" };
+	// The `va_list` of C that `va_rebind` makes, for the functions written in C.
+	type_table[(uint)CVA_LIST] = { .kind = NOMINAL, .pointee = PTR, .name = "Cva_list" };
 }
 
 fn TypeInfo* DataType.info(self)
@@ -315,6 +318,7 @@ enum Keyword : char (String word)
 	ASM      { "asm" },
 	VA_INIT  { "va_init" },
 	TYPEID   { "typeid" },
+	VA_REBIND { "va_rebind" },
 }
 
 enum TokenKind : char (String label)

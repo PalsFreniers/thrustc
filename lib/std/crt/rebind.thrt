@@ -1,0 +1,100 @@
+// The `Cva_list` of a `va_list`, for `va_rebind`: the values as a C function reads them after `...`, with
+// `va_arg`. `va_init` leaves the room for them and, for each value, its size, alignment and promotion; this file
+// reads the layout that `src/variadics.c3` writes.
+//
+// The values go where the registers are full: the overflow area of System V on x64, the stack of AAPCS64 on
+// aarch64, and the arguments in memory of System V on x86 and of the psABI on riscv, where the `va_list` of C is
+// only their address.
+
+namespace std
+namespace crt
+  #if ARCH "x64" =
+  // A slot, the largest alignment, and the size above which an aggregate goes by address (0: never).
+  private const VA_SLOT 8 end
+  private const VA_ALIGN 16 end
+  private const VA_BY_ADDRESS 0 end
+  #elif ARCH "x86" =
+  private const VA_SLOT 4 end
+  private const VA_ALIGN 4 end
+  private const VA_BY_ADDRESS 0 end
+  #elif ARCH "riscv32" =
+  private const VA_SLOT 4 end
+  private const VA_ALIGN 8 end
+  private const VA_BY_ADDRESS 8 end
+  #else
+  // aarch64 and riscv64.
+  private const VA_SLOT 8 end
+  private const VA_ALIGN 16 end
+  private const VA_BY_ADDRESS 16 end
+  #end
+
+  // The header of a `va_list` (its count and the address of the room for C), the start of the values in that
+  // room, after the `va_list` of C.
+  private const VA_HEADER 16 end
+  private const VA_C_HEADER 32 end
+
+  private fn va_round uint value uint step -> uint as value step + 1 - step / step * end
+
+  // Copies the value of one entry to `area` + `cursor` as C reads it, and gives the cursor after it.
+  private fn va_place ptr entry ptr area uint cursor -> uint as
+    entry 8 + ,ptr let ptr value in
+      entry 8 + sizeof ptr 3 * + let ptr info in
+        info ,uint32 @uint info 4 + ,uint16 @uint info 6 + ,uint8 @uint64
+      end
+      let uint length uint align uint64 promotion in
+        // A promoted value is an `int` or a `double` of C; a large aggregate goes by its address.
+        if promotion 0 @uint64 != go
+          if promotion 3 @uint64 = go 8 @uint else 4 @uint end
+        else length end let uint bytes in
+          if VA_BY_ADDRESS 0 > bytes VA_BY_ADDRESS @uint > & go sizeof ptr @uint else bytes end
+          if VA_BY_ADDRESS 0 > bytes VA_BY_ADDRESS @uint > & go sizeof ptr @uint
+          elif promotion 0 @uint64 != go bytes
+          else align end
+          VA_SLOT @uint [+] VA_ALIGN @uint [-] cursor <> va_round let uint slot uint place in
+            area place + let ptr target in
+              if VA_BY_ADDRESS 0 > bytes VA_BY_ADDRESS @uint > & go value target .ptr
+              elif promotion 1 @uint64 = go
+                if length 1 @uint = go value ,int8 @int32 else value ,int16 @int32 end target .int32
+              elif promotion 2 @uint64 = go
+                if length 1 @uint = go value ,uint8 @uint32 else value ,uint16 @uint32 end target .uint32
+              elif promotion 3 @uint64 = go value ,float32 @float64 target .float64
+              else
+                0 @uint during dup bytes < go
+                  let uint i in value i + ,8 target i + .8 i 1 + end
+                end _
+              end
+            end
+            place slot VA_SLOT @uint va_round +
+          end
+        end
+      end
+    end
+  end
+
+  // The `Cva_list` of `args`: the values from their start, each time it is called.
+  fn c_va_list va_list args -> Cva_list as
+    args @ptr let ptr block in
+      block 8 + ,ptr let ptr c in
+        c VA_C_HEADER + let ptr area in
+          0 @uint 0 @uint during dup block ,uint < go
+            let uint cursor uint i in
+              block VA_HEADER + i sizeof ptr 3 * 16 + 8 va_round * + area cursor va_place i 1 +
+            end
+          end _ _
+          #if ARCH "x64" =
+          // gp_offset and fp_offset past the registers, then overflow_arg_area and reg_save_area.
+          48 @uint32 c .uint32 176 @uint32 c 4 + .uint32 area c 8 + .ptr area c 16 + .ptr
+          c
+          #elif ARCH "aarch64" =
+          // __stack, __gr_top and __vr_top, then __gr_offs and __vr_offs at 0: the values are on the stack.
+          area c .ptr area c 8 + .ptr area c 16 + .ptr 0 @int32 c 24 + .int32 0 @int32 c 28 + .int32
+          c
+          #else
+          area
+          #end
+        end
+      end
+    end @Cva_list
+  end
+end
+end

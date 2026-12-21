@@ -1,0 +1,54 @@
+// Values of every kind through `va_rebind` to `c_dump` of `va_c.c`, which reads them with `va_arg` and gives
+// their bytes back: promoted, by value or by address as the C ABI of each target wants them.
+addin "std/io"
+use std
+
+struct Small int32 a int32 b end
+struct Pair float64 x float64 y end
+struct Big int64 a int64 b int64 c end
+union Word uint32 bits float32 real end
+
+extern c_dump ptr kinds Cva_list args ptr out -> uint end
+
+alloc int cell end
+alloc any out 256 end
+
+// Prints the values that `c_dump` wrote, by the letters of `kinds`.
+fn show str kinds as
+  0 @uint 0 @uint during dup kinds.len < go
+    let uint place uint i in
+      kinds.data i + ,8 let uint8 kind in
+        out place + let ptr here in
+          if kind 'i' = go here ,int32 :println place 4 +
+          elif kind 'l' = go here ,int64 :println place 8 +
+          elif kind 'd' = go here ,float64 :println place 8 +
+          elif kind 'p' = go here ,ptr cell @ptr = :println place sizeof ptr +
+          elif kind 's' = go here ,int32 :print " " :print here 4 + ,int32 :println place 8 +
+          elif kind 'q' = go here ,float64 :print " " :print here 8 + ,float64 :println place 16 +
+          elif kind 'g' = go here ,int64 :print " " :print here 8 + ,int64 :print " " :print here 16 + ,int64 :println place 24 +
+          else here ,uint32 :println place 4 + end
+        end
+      end
+      i 1 +
+    end
+  end _ _
+end
+
+fn main -> int as
+  "iiidldpsqguid" let str kinds in
+    7 @int32 8 @int32 let Small small in
+    0.5 -0.25 let Pair pair in
+    1 @int64 2 @int64 3 @int64 let Big big in
+      va_init
+        -5 @int8 true 65535 @uint16 1.5 @float32
+        -1234567 @int64 1000000 @int64 * 890123 @int64 -
+        2.25 cell small pair big 1.0 @float32 let Word w in w end 42 9.75
+      end let va_list args in
+        "iiidldpsqguid"C args va_rebind out c_dump kinds show
+        // A second `va_rebind` starts from the first value again.
+        "iiidldpsqguid"C args va_rebind out c_dump = :println kinds show
+      end
+    end end end
+  end
+  0
+end

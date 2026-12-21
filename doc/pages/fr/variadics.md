@@ -33,3 +33,15 @@ Le type entre crochets s'écrit sans espace, un pointeur en `ptr(T)` (voir [Gén
 `typeid <type>` pousse un `uint64` qui nomme le type : le hachage FNV-1a de son nom complet, comme `int`, `geo::Point`, `ptr int` ou `Box[int]`. Il est connu à la compilation, donc `const` et `static_assert` peuvent s'en servir, et il est le même dans toutes les compilations : une bibliothèque compilée à part lit le `va_list` d'un programme. Un `alias` a le `typeid` de son type, un `type` a le sien. `int64` est le même type que `int` sur les cibles 64 bits, donc son `typeid` y est celui de `int`.
 
 Un `va_list` est une valeur de thrust, pas le `va_list` du C : une fonction `extern` écrite en thrust le prend tel quel.
+
+## Cva_list
+
+`va_rebind` prend un `va_list` et pousse un `Cva_list`, le `va_list` du C, pour les fonctions C qui en prennent un, comme `vprintf` ou `vsnprintf` :
+
+```thrust
+extern vsnprintf ptr buffer uint size ptr format Cva_list args -> int32 end
+```
+
+Les valeurs sont données comme une fonction C les lit après `...` avec `va_arg` : un entier de moins de 32 bits ou un `bool` devient un `int` du C, un `float32` un `double`, et les structs et unions passent par valeur, ou par leur adresse là où l'ABI C de la cible le demande (au-delà de 16 octets sur aarch64 et riscv64, de 8 sur riscv32). Un `Cva_list` est opaque, thrust ne le lit pas. Il vit aussi longtemps que son `va_list`, et une fonction C l'épuise : chaque `va_rebind` repart de la première valeur, donc l'écrire une fois par appel.
+
+`Cva_list` sert seulement aux fonctions qui ne viennent pas du langage : une fonction de thrust, `extern` comprises, prend le `va_list` lui-même, avec les types de ses valeurs. `va_rebind` connaît le `va_list` du C de Linux, des BSD, d'Android et des cibles sans système sur x86, x64, aarch64 et riscv, et de macOS sur x64 ([E0417](errors/stack)). Il appelle `std::crt::c_va_list`, que `std/crt` donne aux programmes qui ont un système ; sans système, écrire `addin "std/crt/rebind"` ([E0418](errors/stack)).

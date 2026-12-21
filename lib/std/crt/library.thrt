@@ -3,6 +3,7 @@
 // functions. musl and Windows give nothing: `#v` and `#e` stay empty there.
 addin "std/crt/memory"
 addin "std/crt/views"
+addin "std/crt/rebind"
 
 namespace std
 namespace crt

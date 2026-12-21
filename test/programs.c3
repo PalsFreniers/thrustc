@@ -1,5 +1,5 @@
 module thrust;
-import std::io::file;
+import std::io::file, std::collections;
 
 const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
 const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics" };
@@ -466,6 +466,43 @@ fn void external_functions_have_an_address() @test
 	Run run = execute({ string::tformat("%s/extern_pointer", BUILD) });
 	test::eq(run.out, read_text(string::tformat("%s/library/extern_pointer.out", PROGRAMS)));
 	test::eq(run.code, 0);
+}
+
+<*
+ `va_rebind` gives the values to a C function as `va_arg` reads them, on every target: `va_c.c` is built for each
+ one by clang, without a libc, with the float ABI of thrust.
+*>
+fn void va_lists_go_to_c() @test
+{
+	String? clang = find_in_path("clang");
+	if (catch clang) return;
+	foreach (target : LINUX_TARGETS)
+	{
+		String? runner = runner_for(target);
+		if (catch runner) continue;
+		String arch = target[6..];
+		String triple = arch == "x64" ? "x86_64" : arch == "x86" ? "i386" : arch;
+		String object = string::tformat("%s/va_c_%s.o", build_dir(), arch);
+		List{String} command;
+		command.tinit();
+		command.push_all({ clang, string::tformat("--target=%s-linux-gnu", triple), "-ffreestanding", "-fno-stack-protector", "-fno-pic", "-O2", "-c" });
+		if (arch == "riscv64") command.push_all({ "-march=rv64gc", "-mabi=lp64d" });
+		if (arch == "riscv32") command.push_all({ "-march=rv32gc", "-mabi=ilp32d" });
+		command.push_all({ string::tformat("%s/library/va_c.c", PROGRAMS), "-o", object });
+		Run built = execute(command.array_view());
+		test::@check(built.code == 0, "%s", built.err);
+		String output = string::tformat("%s/rebind_%s", build_dir(), arch);
+		Options options = test_options(output, target, "-O2");
+		options.link_args.push(object);
+		compile(&options, string::tformat("%s/library/rebind.thrt", PROGRAMS), {});
+		List{String} run;
+		run.tinit();
+		if (runner.len) run.push(runner);
+		run.push(output);
+		Run ran = execute(run.array_view());
+		test::eq(ran.out, read_text(string::tformat("%s/library/rebind.out", PROGRAMS)));
+		test::eq(ran.code, 0);
+	}
 }
 
 fn void libraries_use_the_c_abi() @test

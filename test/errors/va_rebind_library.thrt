@@ -1,0 +1,1 @@
+fn main -> int as va_init 1 end va_rebind _ 0 end
