@@ -92,6 +92,12 @@ struct Function
 	bool           noreturn;
 	List{String}   packs;   // Of an instance, its parameters `T... values`: each word `values` pushes all their values.
 	Symbol*[]      pack;    // The types of the pack `T...` of an instance.
+	List{Function*} uses;   // The functions that its code names, filled while it is lowered.
+	List{sz}       tables;  // The tables of models that it takes, by their index in `Unit.tables`.
+	bool           kept;    // Named by `#pragma keep`: emitted even when nothing calls it.
+	bool           reached; // From the roots of the program, see `Unit.reach`.
+	bool           is_private;
+	bool           library; // Of the standard library or of a dependency: never said unused.
 }
 
 enum StepKind : char

@@ -452,9 +452,19 @@ fn String Lowerer.model_table(&self, DataType type, Symbol* model)
 	Unit* unit = self.unit;
 	String label = type.label();
 	String key = string::tformat("%s|%s", model.name, label);
-	foreach (i, existing : unit.tables) if (existing == key) return string::tformat("@model.%d", i);
-	String name = string::tformat("@model.%d", unit.tables.len());
+	// The function that takes the table uses its methods, whoever made it first.
+	foreach (&wanted : model.model.methods) self.function.uses.push(unit.program.find_method(type, wanted.name).function);
+	foreach (i, existing : unit.tables) if (existing == key)
+	{
+		foreach (ancestor : model.model.ancestors) self.model_table(type, ancestor);
+		self.function.tables.push(i);
+		return string::tformat("@model.%d", i);
+	}
+	sz index = unit.tables.len();
+	String name = string::tformat("@model.%d", index);
 	unit.tables.push(key);
+	unit.table_lines.push("");
+	self.function.tables.push(index);
 	DString types;
 	types.tinit();
 	DString values;
@@ -471,7 +481,7 @@ fn String Lowerer.model_table(&self, DataType type, Symbol* model)
 		types.append(", ptr");
 		values.appendf(", ptr @%s", unit.symbol(unit.program.find_method(type, wanted.name).function));
 	}
-	unit.declare(string::tformat("%s = private unnamed_addr constant { %s } { %s }, align 8", name, types.str_view(), values.str_view()));
+	unit.table_lines[index] = string::tformat("%s = private unnamed_addr constant { %s } { %s }, align 8", name, types.str_view(), values.str_view());
 	return name;
 }
 

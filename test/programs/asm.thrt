@@ -35,9 +35,22 @@ fn divide int a int b -> int int as
   #end
 end
 
+// A function of thrust that only the assembly calls, by its symbol: `#pragma keep` keeps it in the program.
+#pragma keep seven
+fn seven -> int as 7 end
+#if ARCH "x64" = ARCH "x86" = |
+asm ".globl thrust_seven" "thrust_seven:" "  jmp seven" end
+#elif ARCH "aarch64" =
+asm ".globl thrust_seven" "thrust_seven:" "  b seven" end
+#else
+asm ".globl thrust_seven" "thrust_seven:" "  tail seven" end
+#end
+extern thrust_seven -> int end
+
 fn main -> int as
   38 add4 :println
   17 5 divide let int q int r in q :println r :println end
   thrust_answer @int :println
+  thrust_seven :println
   0
 end

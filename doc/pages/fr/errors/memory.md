@@ -138,7 +138,7 @@ Utilisez l'un de ses membres :
 ```thrust
 struct Point int x int y end
 fn left Point p -> int as p.x end
-fn main -> int as 0 end
+fn main -> int as addrof left _ 0 end
 ```
 
 ## E0509: valeur sans membres
@@ -252,7 +252,7 @@ Utilisez `at` ou `view`, qui marchent sur tout tableau :
 
 ```thrust
 fn first array int values -> int as at values 0 end , end
-fn main -> int as 0 end
+fn main -> int as addrof first _ 0 end
 ```
 
 ## E0516: pointeur attendu

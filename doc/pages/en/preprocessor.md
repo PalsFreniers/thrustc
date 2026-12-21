@@ -49,6 +49,7 @@ A pragma applies to the declaration that follows it.
 | `#pragma expansion_limit N` | Changes the limit of expansions for the current file. |
 | `#pragma multiple` | Lets the current file be included several times. |
 | `#pragma atinit <name> [priority]`, `#pragma atexit …` | Runs a function at the start or at the exit, wherever it is written, see below. |
+| `#pragma keep <name>` | Keeps a function that nothing calls in the program, wherever it is written, see below. |
 | `#pragma caller_place` | The last parameter of the function, a `str`, is not pushed by the callers: the compiler gives the place of each call, `<file>:<line>:<column>`, as `unwrap` does. Its address cannot be taken. |
 | `#pragma noreturn` | The function, or the `extern`, never returns: after a call to it, the branch takes any stack, as after `ret`. `os::exit` and `check::fail` have it. |
 
@@ -65,3 +66,11 @@ A pragma applies to the declaration that follows it.
 - The priority is a number or an integer constant from 0 to 65535, and 65535 without one. The functions of `atinit` run from the lowest priority to the highest, those of `atexit` from the highest to the lowest. For the same priority, `atinit` follows the order of the pragmas and `atexit` the reverse order, as in C with `__attribute__((constructor))` and `destructor`.
 - Each function of `atexit` runs once, even when `thrust::fini` is called again, for example by one of them. A program that stops on an error, such as `unwrap` on a `none` or a failed `assert`, does not run them.
 - The functions go in the tables `.init_array` and `.fini_array` of the program. A Linux executable runs them as the C library does, with the constructors and destructors of the C objects given to the linker. In a library, the program that loads it runs them, and `thrust::fini` runs those of the library.
+
+## Unused functions
+
+An executable holds the functions that it reaches: from the entry function, the functions of `#pragma atinit` and `#pragma atexit`, the exported functions and those of `#pragma keep`, through the calls, the `addrof` and the methods that the models take. The others are checked, as every function is, but they are left out of the program, at every level of optimization: a program that uses one function of a file of the standard library does not carry the others. A library holds its public functions, those that are not `private`, and what they reach.
+
+A function of the program itself that nothing reaches gives the warning [W0302](errors/names), but not a method or an operator, which a model or the syntax may want, an instance of a generic, nor a function of the standard library or of a dependency. `thrust test` does not give it, nor a file without the entry function, such as one that another file includes.
+
+`#pragma keep <function>` keeps a function that only an `asm` block or another program calls, by its symbol. As `atinit`, it can be anywhere, its name is found as a call at that place would find it, a method is written `Point:show` and a generic takes its types, `max[int]`. A name that is no function gives [E0906](errors/program).

@@ -57,6 +57,12 @@ fn void Parser.resolve_hooks(&self)
 		self.last = hook.name;
 		Function* function = self.hook_function(&hook);
 		self.restore_names({});
+		if (hook.pragma.text == "keep")
+		{
+			if (function.kept) warn(hook.name, REPEATED_PRAGMA, "`%s` is already kept by `#pragma keep`", function.name);
+			function.kept = true;
+			continue;
+		}
 		bool exit = hook.pragma.text == "atexit";
 		List{Hook}* hooks = exit ? &self.program.exits : &self.program.inits;
 		foreach (other : *hooks)
@@ -76,7 +82,7 @@ fn Function* Parser.hook_function(&self, PendingHook* hook)
 {
 	Token* name = hook.name;
 	Function* function;
-	if (try instance = self.generic_use(name))
+	if (try instance = self.generic_use(name) ?? self.method_use(name))
 	{
 		function = instance;
 	}
@@ -87,15 +93,16 @@ fn Function* Parser.hook_function(&self, PendingHook* hook)
 		if (symbol.kind == GENERIC) self.generic_without_types(name, symbol);
 		if (symbol.kind != FUNCTION)
 		{
-			report(name, HOOK_SIGNATURE, "`#pragma %s` registers a function, but `%s` is %s %s", hook.pragma.text, name.text, article(symbol.kind.label), symbol.kind.label);
+			report(name, hook.pragma.text == "keep" ? KEEP_TARGET : HOOK_SIGNATURE, "`#pragma %s` %s a function, but `%s` is %s %s", hook.pragma.text, hook.pragma.text == "keep" ? "keeps" : "registers", name.text, article(symbol.kind.label), symbol.kind.label);
 			if (symbol.token) note(symbol.token.loc, "`%s` is declared here", name.text);
+			if (hook.pragma.text == "keep") help("name a function, as a call would: `#pragma keep helper`, `#pragma keep Point:show`, `#pragma keep max[int]`");
 			abort_compilation();
 		}
 		self.refer(name, symbol);
 		self.deprecation(name, symbol);
 		function = symbol.function;
 	}
-	if (function.signature.ins.len() || function.signature.outs.len())
+	if (hook.pragma.text != "keep" && (function.signature.ins.len() || function.signature.outs.len()))
 	{
 		report(name, HOOK_SIGNATURE, "function `%s` is registered with `#pragma %s` and should have the signature `fn %s as`", function.name, hook.pragma.text, function.name);
 		note(function.token.loc, "`%s` is declared here", function.name);

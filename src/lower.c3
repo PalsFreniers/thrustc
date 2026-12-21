@@ -192,7 +192,9 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case VIEW:          self.view(op);
 		case AT_OPEN:       break;
 		case INDEX:         self.index(op);
-		case PUSH_FN:       stack.push({ op.type, 0, false, op.token, string::tformat("@%s", self.unit.symbol(op.function)), 0 });
+		case PUSH_FN:
+			self.function.uses.push(op.function);
+			stack.push({ op.type, 0, false, op.token, string::tformat("@%s", self.unit.symbol(op.function)), 0 });
 		case FUNCALL:       self.funcall(op);
 		case MEMBER: case MEMBER_ADDR: self.member(op);
 		case CAST:          apply(stack, CAST, op.token, self.bits, self, op.type);
@@ -520,6 +522,7 @@ fn void Lowerer.funcall(&self, Op* op)
 
 fn void Lowerer.emit_call(&self, Function* callee, Cell[] arguments, Token* token)
 {
+	self.function.uses.push(callee);
 	self.emit_indirect_call(string::tformat("@%s", self.unit.symbol(callee)), &callee.signature, arguments, token);
 	Signature* signature = &callee.signature;
 	foreach (i, group : signature.out_groups) self.stack[self.stack.len() - signature.outs.len() + i].group = group;

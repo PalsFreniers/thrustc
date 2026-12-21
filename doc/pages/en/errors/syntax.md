@@ -29,7 +29,7 @@ Write the expected word, here a name:
 
 ```thrust
 fn answer as end
-fn main -> int as 0 end
+fn main -> int as answer 0 end
 ```
 
 ## E0203: declaration inside a function
@@ -192,7 +192,7 @@ List all the results after a single `->`:
 
 ```thrust
 fn pair -> int int as 1 2 end
-fn main -> int as 0 end
+fn main -> int as pair + end
 ```
 
 ## E0214: invalid function name
@@ -208,7 +208,7 @@ Rename the function:
 
 ```thrust
 fn parse_line as end
-fn main -> int as 0 end
+fn main -> int as parse_line 0 end
 ```
 
 ## E0215: invalid asm block

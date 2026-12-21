@@ -395,7 +395,7 @@ fn void namespaces_keep_the_names_of_the_pragmas() @test
 
 fn void the_entry_pragma_renames_the_entry_function() @test
 {
-	String ir = ir_of("#pragma entry run\nfn main -> int as 1 end\nfn run -> int as 7 end");
+	String ir = ir_of("#pragma entry run\nfn main -> int as 1 end\nfn run -> int as main 6 + end");
 	test::@check(ir.contains("define i64 @thrust.main()"), "entry");
 	test::@check(ir.contains("define i64 @main()"), "the other function keeps its name");
 }
@@ -460,4 +460,20 @@ fn void only_linux_x86_asks_for_sse2() @test
 	test::@check(ir_of(source, find_target("linux-x86")).contains("\"target-features\"=\"+sse2\""), "linux-x86");
 	test::@check(!ir_of(source, find_target("elf-x86")).contains("target-features"), "elf-x86");
 	test::@check(!ir_of(source).contains("target-features"), "linux-x64");
+}
+
+fn void unused_functions_are_left_out() @test
+{
+	String ir = ir_of("fn used -> int as 1 end\nfn unused -> int as 2 end\n#pragma keep kept\nfn kept -> int as 3 end\nfn main -> int as used end");
+	test::@check(ir.contains("define i64 @used()"), "a called function is emitted");
+	test::@check(!ir.contains("@unused"), "a function that nothing reaches is left out");
+	test::@check(ir.contains("define i64 @kept()"), "a function of `#pragma keep` is emitted");
+}
+
+fn void libraries_keep_their_public_functions() @test
+{
+	String ir = ir_of("namespace lib\n  fn api -> int as 1 end\n  private fn helper -> int as 2 end\n  private fn inner -> int as 3 end\n  fn other -> int as inner end\nend", library: true);
+	test::@check(ir.contains("define i64 @\"lib::api\"()") && ir.contains("define i64 @\"lib::other\"()"), "the public functions are emitted");
+	test::@check(ir.contains("define i64 @\"lib::inner\"()"), "a private function that they call is emitted");
+	test::@check(!ir.contains("@\"lib::helper\""), "a private function that nothing calls is left out");
 }

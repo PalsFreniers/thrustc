@@ -218,6 +218,9 @@ fn void enumerators_must_exist() @test => expect_diagnostic("enum_unknown_member
 fn void flags_have_no_multiplication() @test => expect_diagnostic("enum_flag_remainder");
 fn void signed_flags_are_unsigned() @test => expect_diagnostic("warning_enum_signed", 0);
 fn void bindings_hide_names_with_a_warning() @test => expect_diagnostic("warning_hidden_name", 0);
+fn void unused_functions_warn() @test => expect_diagnostic("unused_function", 0);
+fn void keep_names_a_function() @test => expect_diagnostic("keep_not_function");
+fn void keep_names_a_known_function() @test => expect_diagnostic("keep_unknown");
 fn void the_standard_library_hides_names_without_warning() @test => expect_diagnostic("hidden_by_library", 0);
 
 fn void constant_indices_are_checked() @test => expect_diagnostic("array_index_constant");

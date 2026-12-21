@@ -1067,6 +1067,8 @@ fn Function* Parser.open_function(&self, Token* keyword, Token* name, Pending* p
 
 fn void Parser.start_function(&self, Token* keyword, Function* function)
 {
+	function.is_private = self.privacy;
+	function.library = self.in_library(function.token) || self.packages.has_key(function.token.loc.file);
 	function.addr = self.here() + 1;
 	self.emit(FUNCTION, keyword, function: function);
 	self.blocks.push(self.here());

@@ -148,6 +148,7 @@ enum Code : ushort (String id)
 	HOOK_SIGNATURE         { "E0903" },
 	LINUX_ONLY             { "E0904" },
 	HOOK_TWICE             { "E0905" },
+	KEEP_TARGET            { "E0906" },
 	// Generics: doc/pages/*/errors/generics.md
 	GENERIC_WITHOUT_TYPES  { "E1001" },
 	TYPE_ARGUMENT_COUNT    { "E1002" },
@@ -173,6 +174,7 @@ enum Code : ushort (String id)
 	DEPRECATED             { "W0105" },
 	REPEATED_PRAGMA        { "W0106" },
 	HIDDEN_NAME            { "W0301" },
+	UNUSED_FUNCTION        { "W0302" },
 	UNCHECKED_BOUNDS       { "W0501" },
 	SIGNED_FLAGS           { "W0601" },
 	SAME_TYPE              { "W0801" },

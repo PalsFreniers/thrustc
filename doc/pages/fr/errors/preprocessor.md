@@ -450,7 +450,7 @@ Finissez-la par un appel qui ne revient pas :
 addin "std/os"
 #pragma noreturn
 fn stop as 1 std::os::exit end
-fn main -> int as 0 end
+fn main -> int as if #v.len 1 @uint > go stop end 0 end
 ```
 
 ## W0101: directive #warning

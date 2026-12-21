@@ -57,7 +57,7 @@ Donnez le même résultat à chaque branche :
 
 ```thrust
 fn pick bool c -> int as if c go 1 else 2 end end
-fn main -> int as 0 end
+fn main -> int as true pick end
 ```
 
 ## E0405: argument du mauvais type

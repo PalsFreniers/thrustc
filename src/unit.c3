@@ -17,6 +17,7 @@ struct Unit
 	List{sz}            globals;
 	List{String}        declarations;
 	List{String}        tables;  // The tables of the models, `<model>|<type>`.
+	List{String}        table_lines;  // Their definitions, emitted for the functions that are.
 }
 
 fn void Unit.declare(&self, String line)
@@ -245,23 +246,41 @@ fn String generate(Program* program, Options* options, Target* target)
 	unit.nodes.push("");
 	DString functions;
 	functions.init(tmem);
+	// Every function is lowered, which checks it, but only those that the program reaches are emitted.
+	List{String} texts;
+	texts.tinit();
 	// The methods of generic structs add functions while the program is lowered.
 	for (sz i = 0; i < program.functions.len(); i++)
 	{
 		Function* function = program.functions[i];
+		String text;
 		if (function.external)
 		{
-			unit.append_declaration(&functions, function);
+			DString declaration;
+			declaration.tinit();
+			unit.append_declaration(&declaration, function);
+			text = declaration.str_view();
 		}
 		else if (!function.failed)
 		{
 			JmpBuf point;
 			compilation.recovery = &point;
-			if (!libc::setjmp(&point)) functions.append(lower_function(&unit, function));
+			if (!libc::setjmp(&point)) text = lower_function(&unit, function);
 			compilation.recovery = null;
 		}
+		texts.push(text);
 	}
 	if (has_errors()) abort_compilation();
+	unit.reach();
+	foreach (i, function : program.functions)
+	{
+		if (function.external || function.reached)
+		{
+			functions.append(texts[i]);
+			continue;
+		}
+		unit.unused(function);
+	}
 	unit.append_hooks(&functions);
 	DString global_memory;
 	global_memory.init(tmem);
@@ -292,7 +311,59 @@ fn String generate(Program* program, Options* options, Target* target)
 	out.append(global_memory.str_view());
 	out.append(functions.str_view());
 	foreach (line : unit.declarations) out.appendf("\n%s", line);
+	bool[] wanted = mem::talloc_array(bool, unit.tables.len());
+	foreach (function : program.functions) if (function.reached) foreach (table : function.tables) wanted[table] = true;
+	foreach (i, line : unit.table_lines) if (wanted[i]) out.appendf("\n%s", line);
 	out.append("\ndeclare void @llvm.dbg.declare(metadata, metadata, metadata)\ndeclare void @llvm.dbg.value(metadata, metadata, metadata)\n");
 	unit.append_debug(&out);
 	return out.str_view();
 }
+
+<*
+ The functions that the program reaches from its roots: the entry, the exported and kept functions, the hooks and,
+ in a library, its public functions.
+*>
+fn void Unit.reach(&self)
+{
+	Program* program = self.program;
+	List{Function*} pending;
+	pending.tinit();
+	foreach (function : program.functions)
+	{
+		bool root = function.export_name.len || function.kept || function.test || (!self.options.library && function.name == program.entry);
+		if (self.options.library && !function.is_private && !is_standard(function, self.options)) root = true;
+		if (root) pending.push(function);
+	}
+	foreach (hook : program.inits) pending.push(hook.function);
+	foreach (hook : program.exits) pending.push(hook.function);
+	if (program.arguments) pending.push(program.arguments);
+	while (try function = pending.pop())
+	{
+		if (function.reached) continue;
+		function.reached = true;
+		foreach (used : function.uses) pending.push(used);
+	}
+}
+
+<*
+ A function of the program itself that nothing reaches, which is not emitted: said once, outside of `thrust test`.
+*>
+fn void Unit.unused(&self, Function* function)
+{
+	if (function.failed || function.library || is_standard(function, self.options) || self.options.tests.len) return;
+	// A file without the entry, such as one that another includes, opened alone in an editor: its functions serve others.
+	if (!self.options.library && !self.program.find(self.program.entry)) return;
+	// A method may be wanted by a model, and an instance is made by a use.
+	String name = function.name;
+	// An operator is a method of its type, that the syntax calls.
+	if (name.starts_with("operator.")) return;
+	foreach (i, c : name)
+	{
+		if (c == '[') return;
+		if (c == ':' && (i + 1 == name.len || name[i + 1] != ':') && (i == 0 || name[i - 1] != ':')) return;
+	}
+	warn(function.token, UNUSED_FUNCTION, "the function `%s` is never used", function.name);
+	help("call it, remove it, or keep it with `#pragma keep %s` when only an `asm` block or another program calls it", function.name);
+}
+
+fn bool is_standard(Function* function, Options* options) => function.name.starts_with("std::") || (function.token && in_library_file(function.token.loc.file, options.library_paths));

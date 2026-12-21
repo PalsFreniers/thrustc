@@ -17,7 +17,7 @@ fn main -> int as 0 end
 ```thrust
 struct Vec int x int y end
 fn twice Vec v -> Vec Vec as v v end
-fn main -> int as 0 end
+fn main -> int as addrof twice _ 0 end
 ```
 
 ## E0702: opérateur unaire strict

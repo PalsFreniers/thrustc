@@ -82,3 +82,21 @@ fn close as end
 #pragma atexit close
 fn main -> int as 0 end
 ```
+
+## E0906: nom gardé qui n'est pas une fonction
+
+`#pragma keep` garde une fonction, par le nom qu'un appel utiliserait à cet endroit.
+
+```thrust
+const LIMIT 10 end
+#pragma keep LIMIT
+fn main -> int as 0 end
+```
+
+Nommez une fonction :
+
+```thrust
+fn limit -> int as 10 end
+#pragma keep limit
+fn main -> int as 0 end
+```

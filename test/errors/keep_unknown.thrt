@@ -1,0 +1,5 @@
+// The name of `#pragma keep` must be known once the file is read.
+#pragma keep helpr
+fn helper -> int as 1 end
+
+fn main -> int as helper end

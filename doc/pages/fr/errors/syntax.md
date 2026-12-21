@@ -29,7 +29,7 @@ fn main -> int as 0 end
 
 ```thrust
 fn answer as end
-fn main -> int as 0 end
+fn main -> int as answer 0 end
 ```
 
 ## E0203: déclaration dans une fonction
@@ -192,7 +192,7 @@ Listez tous les résultats après un seul `->` :
 
 ```thrust
 fn pair -> int int as 1 2 end
-fn main -> int as 0 end
+fn main -> int as pair + end
 ```
 
 ## E0214: nom de fonction invalide
@@ -208,7 +208,7 @@ Renommez la fonction :
 
 ```thrust
 fn parse_line as end
-fn main -> int as 0 end
+fn main -> int as parse_line 0 end
 ```
 
 ## E0215: bloc asm invalide

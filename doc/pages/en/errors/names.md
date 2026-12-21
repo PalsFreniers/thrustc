@@ -31,7 +31,7 @@ Fix the name of the type:
 
 ```thrust
 fn twice int x -> int as x 2 * end
-fn main -> int as 0 end
+fn main -> int as 0 twice end
 ```
 
 ## E0303: name that is not a type
@@ -49,7 +49,7 @@ Use a type:
 ```thrust
 const LIMIT 10 end
 fn check int x as end
-fn main -> int as 0 end
+fn main -> int as LIMIT check 0 end
 ```
 
 ## E0304: missing type
@@ -99,7 +99,7 @@ Choose another name:
 
 ```thrust
 fn duplicate as end
-fn main -> int as 0 end
+fn main -> int as duplicate 0 end
 ```
 
 ## E0307: parameter or binding declared twice
@@ -115,7 +115,7 @@ Rename one of them:
 
 ```thrust
 fn add int a int b -> int as a b + end
-fn main -> int as 0 end
+fn main -> int as 1 2 add end
 ```
 
 ## E0308: included file not found
@@ -217,7 +217,7 @@ namespace a fn zero -> int as 0 end end
 namespace b fn zero -> int as 0 end end
 use a
 use b
-fn main -> int as a::zero end
+fn main -> int as a::zero b::zero + end
 ```
 
 ## E0314: qualified declaration
@@ -390,5 +390,21 @@ Rename the binding, or put the function in a namespace and call it by its full n
 
 ```thrust
 fn next -> int as 1 end
-fn main -> int as 5 let int following in following end end
+fn main -> int as next 5 let int following in following + end end
+```
+
+## W0302: function never used
+
+Nothing reaches the function: no call, no `addrof` and no model from the entry function, the hooks, the exported functions and those of `#pragma keep`. It is checked, but left out of the program.
+
+```thrust
+fn twice int x -> int as x 2 * end
+fn main -> int as 0 end
+```
+
+Call it, remove it, or keep it with `#pragma keep twice` when only an `asm` block or another program calls it:
+
+```thrust
+fn twice int x -> int as x 2 * end
+fn main -> int as 0 twice end
 ```

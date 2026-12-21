@@ -1,0 +1,4 @@
+// Nothing calls `twice`: it is checked, but left out of the program.
+fn twice int x -> int as x 2 * end
+
+fn main -> int as 0 end

@@ -1,7 +1,12 @@
+[WARNING W0302] test/errors/warning_hidden_name.thrt:1:4 => the function `next` is never used
+    1 | fn next -> int as 1 end
+      |    ^~~~
+[HELP] call it, remove it, or keep it with `#pragma keep next` when only an `asm` block or another program calls it
 [WARNING W0301] test/errors/warning_hidden_name.thrt:2:29 => the binding `next` hides a function of the same name
     2 | fn main -> int as 5 let int next in next end end
       |                             ^~~~
 [NOTE] test/errors/warning_hidden_name.thrt:1:4 => declared here
 [HELP] rename the binding, or reach the declaration by its full name, with its namespace
-1 warning emitted
-For more information about this warning, try `thrust --explain W0301`.
+2 warnings emitted
+Some of these have detailed explanations: W0301, W0302.
+For more information about one of them, try `thrust --explain W0301`.

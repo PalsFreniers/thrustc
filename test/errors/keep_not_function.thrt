@@ -1,0 +1,5 @@
+// `#pragma keep` keeps a function, not a constant.
+const LIMIT 10 end
+#pragma keep LIMIT
+
+fn main -> int as 0 end

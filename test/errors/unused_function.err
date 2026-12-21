@@ -1,0 +1,6 @@
+[WARNING W0302] test/errors/unused_function.thrt:2:4 => the function `twice` is never used
+    2 | fn twice int x -> int as x 2 * end
+      |    ^~~~~
+[HELP] call it, remove it, or keep it with `#pragma keep twice` when only an `asm` block or another program calls it
+1 warning emitted
+For more information about this warning, try `thrust --explain W0302`.

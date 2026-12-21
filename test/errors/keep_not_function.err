@@ -1,0 +1,7 @@
+[ERROR E0906] test/errors/keep_not_function.thrt:3:14 => `#pragma keep` keeps a function, but `LIMIT` is a constant
+    3 | #pragma keep LIMIT
+      |              ^~~~~
+[NOTE] test/errors/keep_not_function.thrt:2:7 => `LIMIT` is declared here
+[HELP] name a function, as a call would: `#pragma keep helper`, `#pragma keep Point:show`, `#pragma keep max[int]`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0906`.
