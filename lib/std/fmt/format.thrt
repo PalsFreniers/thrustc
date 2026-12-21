@@ -1,0 +1,350 @@
+// `fmt::format`: the holes `{}` of a text filled with the values of a `va_list`, each written by its method
+// `:format`, that of the model `fmt::Format`.
+addin "std/fmt/ryu"
+addin "std/option/option"
+
+namespace std
+namespace fmt
+  // Where a method `:format` writes: a buffer cut at its end, or a function that takes each piece, with the options
+  // of the hole being filled.
+  struct Formatter
+    ptr uint8 data
+    uint len
+    uint used
+    bool buffered          // To `data`, else to `sink` with `context`.
+    fn str ptr end sink
+    ptr context
+    Spec spec
+    uint8 kind             // The letter of the hole, `x`, `e`, `c`…, or 0.
+    bool aligned           // Whether the hole gives the alignment.
+    str place              // Where `format` is called, for the errors.
+  end
+
+  model Format has
+    fn format ptr Formatter f end
+  end
+
+  // Writes `text` as it is.
+  fn Formatter:write str text ptr Formatter self as
+    if self.buffered go
+      self.len self.used - text.len [-] let uint count in
+        0 @uint during dup count < go
+          let uint i in text.data i + ,8 self.data self.used i + + .8 i 1 + end
+        end _
+        self.used count + self .Formatter.used
+      end
+    else
+      text self.context self.sink funcall
+    end
+  end
+
+  // The options of the hole.
+  fn Formatter:spec ptr Formatter self -> Spec as self.spec end
+
+  // Stops the program as `unwrap` does, with `<place>: <message>`.
+  #pragma noreturn
+  fn Formatter:fail str message ptr Formatter self as self.place message option::fail end
+
+  private fn Formatter:repeat uint8 byte uint count ptr Formatter self as
+    alloc uint8 one 1 end
+    byte one .
+    0 @uint during dup count < go 1 @uint one self :write 1 + end _
+  end
+
+  // `text` in the width of the hole, where the hole puts it or else as `default` says.
+  private fn Formatter:aligned_text str text int default ptr Formatter self as
+    if self.aligned go self.spec.align else default end let int align in
+      if self.spec.width text.len > go self.spec.width text.len - else 0 @uint end let uint pad in
+        if align RIGHT = go pad elif align LEFT = go 0 @uint else pad 2 @uint / end let uint before in
+          self.spec.fill before self :repeat
+          text self :write
+          self.spec.fill pad before - self :repeat
+        end
+      end
+    end
+  end
+
+  // `text` cut at the precision of the hole, in its width: on the left unless the hole says otherwise.
+  fn Formatter:pad str text ptr Formatter self as
+    if self.spec.precise go text.len self.spec.precision [-] text.data else text end LEFT self :aligned_text
+  end
+
+  // A number written without a width, its sign and its prefix being its `lead` first bytes: on the right unless the
+  // hole says otherwise, and with `0`, zeros after them when `digits`.
+  private fn Formatter:number str text uint lead bool digits ptr Formatter self as
+    if self.spec.zeros digits & go
+      lead text.data self :write
+      '0' @uint8 if self.spec.width text.len > go self.spec.width text.len - else 0 @uint end self :repeat
+      text.len lead - text.data lead + self :write
+    else
+      text RIGHT self :aligned_text
+    end
+  end
+
+  // The options of the hole without its width, which `:number` gives.
+  private fn bare Spec options -> Spec as
+    0 @uint addrof options .Spec.width
+    false addrof options .Spec.zeros
+    options
+  end
+
+  // `<before><letter><after>`, such as the message of a hole whose letter does not apply.
+  #pragma noreturn
+  private fn Formatter:no_letter str what ptr Formatter self as
+    alloc uint8 room 120 end
+    alloc Out out 1 end
+    room out :start
+    "format: a hole with `" out :bytes self.kind out :byte "` does not take " out :bytes what out :bytes
+    out :text self :fail
+  end
+
+  private fn sign_length str text -> uint as
+    if text.len 0 @uint > go
+      text.data ,8 let uint8 c in if c '-' @uint8 = c '+' @uint8 = | go 1 @uint else 0 @uint end end
+    else 0 @uint end
+  end
+
+  // The options of an integer: `b`, `o`, `x` and `X` give the base.
+  private fn Formatter:integer_spec str what ptr Formatter self -> Spec as
+    self.spec bare self.kind let Spec options uint8 kind in
+      if kind 'b' @uint8 = go options 2 @uint base
+      elif kind 'o' @uint8 = go options 8 @uint base
+      elif kind 'x' @uint8 = go options 16 @uint base
+      elif kind 'X' @uint8 = go options 16 @uint base upper
+      elif kind 0 @uint8 = go options
+      else what self :no_letter end
+    end
+  end
+
+  // `{:c}`: the byte of the code.
+  private fn Formatter:character int64 code ptr Formatter self as
+    alloc uint8 one 1 end
+    if code 0 @int64 < code 255 @int64 > | go "format: `{:c}` takes a code from 0 to 255" self :fail end
+    code @uint8 one .
+    1 @uint one LEFT self :aligned_text
+  end
+
+  private fn Formatter:signed int64 value str what ptr Formatter self as
+    alloc uint8 text 80 end
+    if self.kind 'c' @uint8 = go value self :character ret end
+    what self :integer_spec let Spec options in
+      value options text int let str written in
+        written written sign_length if options.prefix options.base 10 @uint != & go 2 @uint + end true self :number
+      end
+    end
+  end
+
+  private fn Formatter:unsigned uint64 value str what ptr Formatter self as
+    alloc uint8 text 80 end
+    if self.kind 'c' @uint8 = go if value 255 @uint64 > go 256 @int64 else value @int64 end self :character ret end
+    value what self :integer_spec let uint64 v Spec options in
+      v options text uint let str written in
+        written written sign_length if options.prefix options.base 10 @uint != & go 2 @uint + end true self :number
+      end
+    end
+  end
+
+  // Whether the text written for a float ends with a digit, not `inf` nor `nan`.
+  private fn finite str text -> bool as
+    text.data text.len + 1 - ,8 let uint8 c in c '0' @uint8 >= c '9' @uint8 <= & end
+  end
+
+  // A float: the shortest decimals, or with a precision that many decimals; `e` and `E` in powers of ten.
+  private fn Formatter:real float64 value bool small ptr Formatter self as
+    // shortcut: 1400 bytes, enough for a float64 with 1000 decimals; a buffer of the size needed if a hole asks more.
+    alloc uint8 text 1400 end
+    self.spec bare self.kind let Spec options uint8 kind in
+      if kind 0 @uint8 = go
+        if options.precise go value options text float
+        elif small go value @float32 options text shortest32
+        else value options text shortest end
+      elif kind 'e' @uint8 = kind 'E' @uint8 = | go
+        if kind 'E' @uint8 = go options upper else options end let Spec chosen in
+          if small go value @float32 chosen text scientific32 else value chosen text scientific end
+        end
+      else
+        if small go "a float32" else "a float64" end self :no_letter
+      end
+    end
+    let str written in written written sign_length written finite self :number end
+  end
+
+  private fn Formatter:plain str text str what ptr Formatter self as
+    if self.kind 0 @uint8 != go what self :no_letter end
+    text self :pad
+  end
+
+  fn int:format ptr Formatter f ptr int self as self , @int64 "an int" f :signed end
+  fn int8:format ptr Formatter f ptr int8 self as self , @int64 "an int8" f :signed end
+  fn int16:format ptr Formatter f ptr int16 self as self , @int64 "an int16" f :signed end
+  fn int32:format ptr Formatter f ptr int32 self as self , @int64 "an int32" f :signed end
+  fn int64:format ptr Formatter f ptr int64 self as self , "an int64" f :signed end
+  fn uint:format ptr Formatter f ptr uint self as self , @uint64 "a uint" f :unsigned end
+  fn uint8:format ptr Formatter f ptr uint8 self as self , @uint64 "a uint8" f :unsigned end
+  fn uint16:format ptr Formatter f ptr uint16 self as self , @uint64 "a uint16" f :unsigned end
+  fn uint32:format ptr Formatter f ptr uint32 self as self , @uint64 "a uint32" f :unsigned end
+  fn uint64:format ptr Formatter f ptr uint64 self as self , "a uint64" f :unsigned end
+  fn float64:format ptr Formatter f ptr float64 self as self , false f :real end
+  fn float32:format ptr Formatter f ptr float32 self as self , @float64 true f :real end
+  fn bool:format ptr Formatter f ptr bool self as if self , go "true" else "false" end "a bool" f :plain end
+  fn str:format ptr Formatter f ptr str self as self , "a str" f :plain end
+  fn ptr:format ptr Formatter f ptr ptr self as
+    alloc uint8 text 40 end
+    if f.kind 0 @uint8 != go "a ptr" f :no_letter end
+    self , f.spec bare text ptr let str written in written 2 @uint written finite f :number end
+  end
+
+  // The byte at `i`, 0 past the end.
+  private fn byte_at str text uint i -> uint8 as if i text.len < go text.data i + ,8 else 0 @uint8 end end
+
+  // The digits from `i`: their value, and where they end.
+  private fn digits_at str text uint i -> uint uint as
+    0 @uint i during peek uint value uint j in text j byte_at let uint8 c in c '0' @uint8 >= c '9' @uint8 <= & end end go
+      let uint value uint j in value 10 @uint * text j byte_at '0' @uint8 - @uint + j 1 + end
+    end
+  end
+
+  private fn is_align uint8 c -> bool as c '<' @uint8 = c '>' @uint8 = | c '^' @uint8 = | end
+  private fn align_of uint8 c -> int as if c '<' @uint8 = go LEFT elif c '>' @uint8 = go RIGHT else CENTER end end
+
+  // The options of a hole from `i`, after its `:`: `[[fill]<^>][+][#][0][width][.precision][b|o|x|X|c|e|E]`. Where they end.
+  private fn Formatter:read_spec str text uint i ptr Formatter self -> uint as
+    alloc Spec options 1 end
+    spec options .
+    i
+    text i byte_at text i 1 + byte_at let uint8 first uint8 second in
+      if second is_align go first options .Spec.fill second align_of options .Spec.align true self .Formatter.aligned 2 +
+      elif first is_align go first align_of options .Spec.align true self .Formatter.aligned 1 +
+      end
+    end
+    if peek uint p in text p byte_at end '+' @uint8 = go true options .Spec.plus 1 + end
+    if peek uint p in text p byte_at end '#' @uint8 = go true options .Spec.prefix 1 + end
+    if peek uint p in text p byte_at end '0' @uint8 = go true options .Spec.zeros 1 + end
+    let uint p in text p digits_at let uint value uint stop in value options .Spec.width stop end end
+    if peek uint p in text p byte_at end '.' @uint8 = go
+      1 + let uint start in
+        text start digits_at let uint value uint stop in
+          if stop start = go "format: a `.` without the digits of the precision" self :fail end
+          value options .Spec.precision
+          true options .Spec.precise
+          stop
+        end
+      end
+    end
+    peek uint p in text p byte_at end let uint8 letter in
+      if letter 'b' @uint8 = letter 'o' @uint8 = | letter 'x' @uint8 = | letter 'X' @uint8 = | letter 'c' @uint8 = |
+        letter 'e' @uint8 = | letter 'E' @uint8 = | go
+        letter self .Formatter.kind 1 +
+      end
+    end
+    options , self .Formatter.spec
+  end
+
+  // `<before><value><after>`.
+  #pragma noreturn
+  private fn Formatter:message_at str before uint value str after ptr Formatter self as
+    alloc uint8 room 200 end
+    alloc uint8 digits_room 24 end
+    alloc Out out 1 end
+    room out :start
+    before out :bytes value @uint64 spec digits_room uint out :bytes after out :bytes
+    out :text self :fail
+  end
+
+  // `<before><value><middle><other>`, from the parts of the message.
+  #pragma noreturn
+  private fn Formatter:message str before uint value str middle uint other ptr Formatter self as
+    alloc uint8 room 200 end
+    alloc uint8 digits_room 24 end
+    alloc Out out 1 end
+    room out :start
+    before out :bytes value @uint64 spec digits_room uint out :bytes
+    middle out :bytes other @uint64 spec digits_room uint out :bytes
+    out :text self :fail
+  end
+
+  // The hole whose `{` is before `i`: writes its value, then where the text goes on and the next value of the holes
+  // without a number.
+  private fn Formatter:hole str text uint i uint ordinal va_list args ptr Formatter self -> uint uint as
+    spec self .Formatter.spec
+    0 @uint8 self .Formatter.kind
+    false self .Formatter.aligned
+    text i digits_at let uint numeral uint j in
+      j i != let bool numbered in
+        if text j byte_at ':' @uint8 = go text j 1 + self :read_spec else j end let uint stop in
+          if text stop byte_at '}' @uint8 != go
+            "format: the hole that starts at byte " i 1 - " is not closed by `}`, or its options are not known" self :message_at
+          end
+          if numbered go numeral else ordinal end let uint index in
+            if index args :len >= go
+              "format: no value " index " for the hole, the va_list has " args :len self :message
+            end
+            index args :as[Format] let option::Option[Format] value in
+              if value.present ! go
+                alloc uint8 room 200 end
+                alloc Out out 1 end
+                room out :start
+                "format: cannot format a " out :bytes index args :type_name out :bytes
+                ", which has no method `:format`" out :bytes
+                out :text self :fail
+              end
+              self value.value :format
+            end
+          end
+          stop 1 + if numbered go ordinal else ordinal 1 + end
+        end
+      end
+    end
+  end
+
+  // Writes `text`, its holes filled with the values of `args`.
+  private fn Formatter:render str text va_list args ptr Formatter self as
+    0 @uint 0 @uint during dup text.len < go
+      let uint ordinal uint i in
+        text i byte_at let uint8 c in
+          if c '{' @uint8 = go
+            if text i 1 + byte_at '{' @uint8 = go "{" self :write i 2 + ordinal
+            else text i 1 + ordinal args self :hole end
+          elif c '}' @uint8 = go
+            if text i 1 + byte_at '}' @uint8 = go "}" self :write i 2 + ordinal
+            else "format: a `}` without its `{`, write `}}` for one" self :fail end
+          else
+            i during
+              peek uint j in
+                if j text.len < go text j byte_at let uint8 b in b '{' @uint8 != b '}' @uint8 != & end else false end
+              end
+            go 1 + end
+            let uint stop in stop i - text.data i + self :write stop ordinal end
+          end
+        end
+        <>
+      end
+    end _ _
+  end
+
+  // Writes `text` to `buffer`, its holes filled with the values of `args`: the text written, cut at the end of
+  // the buffer as `snprintf` does.
+  #pragma caller_place
+  fn format str text va_list args array uint8 buffer str place -> str as
+    alloc Formatter f 1 end
+    buffer.data f .Formatter.data
+    buffer.len f .Formatter.len
+    0 @uint f .Formatter.used
+    true f .Formatter.buffered
+    place f .Formatter.place
+    text args f :render
+    f.used f.data
+  end
+
+  // The same, each piece of text given to `sink` with `context`, whatever their length. `place` is that of the
+  // errors: `here`, or the one that a function of `#pragma caller_place` is given, as `io::printf` does.
+  fn format_to str text va_list args fn str ptr end sink ptr context str place as
+    alloc Formatter f 1 end
+    false f .Formatter.buffered
+    sink f .Formatter.sink
+    context f .Formatter.context
+    place f .Formatter.place
+    text args f :render
+  end
+end
+end

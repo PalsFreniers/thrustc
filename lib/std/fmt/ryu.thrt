@@ -55,13 +55,13 @@ namespace fmt
 
   // 5 to the power `i` in its 125 highest bits, for `i` from 0 to 325.
   private fn pow5 int i -> uint64 uint64 as
-    i 26 / i 26 % let int base int step in
-      POW5 base 2 * 1 + word64 POW5 base 2 * word64 let uint64 high uint64 low in
+    i 26 / i 26 % let int chunk int step in
+      POW5 chunk 2 * 1 + word64 POW5 chunk 2 * word64 let uint64 high uint64 low in
         if step 0 = go high low ret end
         POW5_SMALL step word64 let uint64 m in
           m low mul128 m high mul128 let uint64 h0 uint64 l0 uint64 h1 uint64 l1 in
             h1 l1 h0 add128 let uint64 top uint64 middle in
-              i pow5bits base 26 * pow5bits - let int delta in
+              i pow5bits chunk 26 * pow5bits - let int delta in
                 top middle delta shift128 middle l0 delta shift128 POW5_FIX i fix add128
               end
             end
@@ -73,15 +73,15 @@ namespace fmt
 
   // 2 to the power (125 + the bits of 5^i - 1) divided by 5^i, plus one, for `i` from 0 to 341.
   private fn pow5_inv int i -> uint64 uint64 as
-    i 25 + 26 / let int base in
-      base 26 * i - let int step in
-        POW5_INV base 2 * 1 + word64 POW5_INV base 2 * word64 let uint64 high uint64 low in
+    i 25 + 26 / let int chunk in
+      chunk 26 * i - let int step in
+        POW5_INV chunk 2 * 1 + word64 POW5_INV chunk 2 * word64 let uint64 high uint64 low in
           if step 0 = go high low ret end
           // No low half of the table is 0: the product is that of the value without its plus one.
           POW5_SMALL step word64 let uint64 m in
             m low 1 @uint64 - mul128 m high mul128 let uint64 h0 uint64 l0 uint64 h1 uint64 l1 in
               h1 l1 h0 add128 let uint64 top uint64 middle in
-                base 26 * pow5bits i pow5bits - let int delta in
+                chunk 26 * pow5bits i pow5bits - let int delta in
                   top middle delta shift128 middle l0 delta shift128 POW5_INV_FIX i fix 1 @uint64 + add128
                 end
               end
@@ -94,8 +94,8 @@ namespace fmt
 
   // `m` × `high`:`low`, shifted right by `j`, from 65 to 127.
   private fn mul_shift uint64 m uint64 high uint64 low int j -> uint64 as
-    m low mul128 _ m high mul128 let uint64 carry uint64 h uint64 l in
-      h l carry add128 j 64 - shift128
+    m low mul128 _ m high mul128 let uint64 spill uint64 h uint64 l in
+      h l spill add128 j 64 - shift128
     end
   end
 
@@ -316,27 +316,27 @@ namespace fmt
               wanted exact.data x
             else
               // The rest after the digits kept: above one half, or one half after an odd digit, rounds up.
-              at exact wanted end , let uint8 next in
+              at exact wanted end , let uint8 following in
                 false wanted 1 + during dup write < go
                   let bool nonzero uint i in nonzero at exact i end , '0' @uint8 != | i 1 + end
                 end _
                 let bool rest in
-                  next '5' @uint8 > next '5' @uint8 = rest at exact wanted 1 - end , 1 @uint8 & 1 @uint8 = | & |
+                  following '5' @uint8 > following '5' @uint8 = rest at exact wanted 1 - end , 1 @uint8 & 1 @uint8 = | & |
                 end
               end
               let bool up in
                 x
                 if up go
-                  // The nines before the carry become zeros; all nines give a 1 and one more power of ten.
-                  wanted true during peek uint i bool carry in carry i 0 @uint > & end go
-                    let uint i bool carry in
+                  // The nines before the spill become zeros; all nines give a 1 and one more power of ten.
+                  wanted true during peek uint i bool spill in spill i 0 @uint > & end go
+                    let uint i bool spill in
                       at exact i 1 - end , let uint8 digit in
                         if digit '9' @uint8 = go '0' @uint8 at exact i 1 - end . i 1 - true
                         else digit 1 @uint8 + at exact i 1 - end . i false end
                       end
                     end
                   end
-                  let uint i bool carry in if carry go '1' @uint8 at exact 0 end . 1 + end end
+                  let uint i bool spill in if spill go '1' @uint8 at exact 0 end . 1 + end end
                 end
                 let int x in wanted exact.data x end
               end

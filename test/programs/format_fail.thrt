@@ -1,0 +1,28 @@
+// `format` stops the program with the place of its call, after what it wrote, when a hole cannot be filled.
+addin "std/io"
+addin "std/fmt"
+addin "std/str"
+use std
+
+struct Plain int x end
+
+fn main -> int as
+  alloc uint8 buffer 64 end
+  alloc Plain plain 1 end
+  "{}" va_init 1 end buffer fmt::format :println
+  if #v.len 1 @uint = go "" else #v let array str all in at all 1 end , end end let str which in
+    if which "missing" = go "{} {}" va_init 1 end buffer fmt::format :println
+    elif which "type" = go "{}" va_init plain ,Plain end buffer fmt::format :println
+    elif which "options" = go "{:q}" va_init 1 end buffer fmt::format :println
+    elif which "open" = go "{0" va_init 1 end buffer fmt::format :println
+    elif which "close" = go "a } b" va_init end buffer fmt::format :println
+    elif which "code" = go "{:c}" va_init 300 end buffer fmt::format :println
+    elif which "letter" = go "{:x}" va_init "text" end buffer fmt::format :println
+    elif which "float" = go "{:e}" va_init 5 end buffer fmt::format :println
+    elif which "precision" = go "{:.}" va_init 1.5 end buffer fmt::format :println
+    elif which "printf" = go "{3}\n" va_init 1 end io::printf
+    end
+  end
+  2 :println
+  0
+end

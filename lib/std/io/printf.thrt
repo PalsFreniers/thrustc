@@ -1,0 +1,17 @@
+// `io::printf` and `io::eprintf`: `fmt::format` to the standard output and to the standard error.
+addin "std/io/writer"
+addin "std/fmt/format"
+
+namespace std
+namespace io
+  private fn to_writer str text ptr writer as text writer @ptr(Writer) :write end
+
+  // Writes `text` to the standard output, its holes `{}` filled with the values of `args`, whatever its length.
+  #pragma caller_place
+  fn printf str text va_list args str place as text args addrof to_writer stdout place fmt::format_to end
+
+  // The same to the standard error.
+  #pragma caller_place
+  fn eprintf str text va_list args str place as text args addrof to_writer stderr place fmt::format_to end
+end
+end

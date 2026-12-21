@@ -1,0 +1,22 @@
+addin "std/io"
+addin "std/fmt"
+use std
+
+struct Point int x int y end
+
+// A type is written by its method `:format`; `:pad` puts its text in the width of the hole.
+fn Point:format ptr fmt::Formatter f ptr Point self as
+  alloc uint8 text 64 end
+  "({}, {})" va_init self ,Point.x self ,Point.y end text fmt::format f :pad
+end
+
+fn main -> int as
+  "{} has {} values: {:.2} and {:e}\n" va_init "list" 2 3.14159 0.00025 end io::printf
+  "{1} before {0}, {{braces}}\n" va_init "b" "a" end io::printf
+  "[{:>8}] [{:<6}] [{:^7}] [{:*^7}]\n" va_init 42 "left" "mid" 1.5 end io::printf
+  "{:#x} {:#b} {:08.3} {:+} {:c}\n" va_init 255 5 -2.5 7 65 end io::printf
+  1 2 let Point p in "the point {} and [{:>10}]\n" va_init p p end io::printf end
+  alloc uint8 buffer 16 end
+  "a buffer: {}" va_init "cut at its end" end buffer fmt::format :println
+  0
+end

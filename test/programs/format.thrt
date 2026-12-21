@@ -1,0 +1,49 @@
+// `fmt::format` and `io::printf`: the holes, their options, and the methods `:format` of the types.
+addin "std/io"
+addin "std/fmt"
+use std
+
+struct Point int x int y end
+// A struct writes itself with the pieces of the Formatter, and pads as a whole.
+fn Point:format ptr fmt::Formatter f ptr Point self as
+  alloc uint8 text 64 end
+  "({}, {})" va_init self ,Point.x self ,Point.y end text fmt::format f :pad
+end
+
+enum uint8 Color is fmt::Format RED GREEN end
+fn Color:format ptr fmt::Formatter f ptr Color self as if self ,Color Color::RED = go "red" else "green" end f :write end
+
+fn show str text va_list args as
+  alloc uint8 buffer 120 end
+  "[" :print text args buffer fmt::format :print "]" :println
+end
+
+fn main -> int as
+  "plain" va_init end show
+  "{} {} {}" va_init 1 "two" 3.5 end show
+  "{1} {0} {1}" va_init "a" "b" end show
+  "{} {0} {}" va_init "x" "y" end show
+  "{{}} {{{}}}" va_init 5 end show
+  "extra {}" va_init 1 2 3 end show
+  // Width, fill and alignment: the str to the left, the numbers to the right.
+  "{:5}|{:5}|{:<5}|{:>5}|{:^5}|{:*^6}|{:-<4}" va_init "ab" 12 12 "ab" "ab" "ab" 7 end show
+  "{:+}|{:+}|{:05}|{:+06}|{:#06x}|{:#b}|{:#o}|{:x}|{:X}" va_init 5 -5 -42 42 255 5 8 3054 3054 end show
+  "{:c}{:c}{:3c}|{:.2}|{:6.1}|" va_init 72 105 33 "abcdef" "abcdef" end show
+  // Floats: the shortest decimals, or as many as the precision, or in powers of ten.
+  "{} {} {} {} {} {}" va_init 0.1 2.5 1.0 1e-7 1e16 -0.0 end show
+  "{:.2} {:.0} {:e} {:.3e} {:E} {:08.2}" va_init 3.14159 2.5 1234.5 1234.5 0.00012 -1.5 end show
+  "{} {:e} {:.3}" va_init 0.1 @float32 16777216.0 @float32 0.1 @float32 end show
+  1e300 1e300 * let float64 inf in "{} {:08} {:+}" va_init inf inf 0.0 inf - end show end
+  "{} {} {} {}" va_init true -128 @int8 255 @uint8 18446744073709551615 @uint64 end show
+  "{} {}" va_init null 4096 @ptr end show
+  // Types with their own method.
+  2 3 let Point p in "{} [{:>10}] [{:<10}]" va_init p p p end show end
+  "{} and {}" va_init Color::RED Color::GREEN end show
+  // Cut at the end of the buffer, as snprintf.
+  alloc uint8 small 8 end
+  "[" :print "0123456789 {}" va_init 42 end small fmt::format :print "]" :println
+  // To the standard output, whatever the length.
+  "{} + {} = {:>4}!\n" va_init 20 22 42 end io::printf
+  "{:-^200}\n" va_init "long" end io::printf
+  0
+end

@@ -2,7 +2,7 @@ module thrust;
 import std::io::file, std::collections;
 
 const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
-const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format" };
 
 fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
 {
@@ -57,6 +57,36 @@ fn void indices_are_checked_when_the_program_runs() @test
 			// What the program wrote comes first, then the place and the values.
 			test::eq(outside.run.out, "1\n");
 			test::eq(outside.run.err, string::tformat("test/programs/bounds.thrt:%s out of the bounds of 4 elements\n", errors[i]));
+			test::eq(outside.run.code, 101);
+		}
+	}
+}
+
+fn void format_stops_on_a_hole_it_cannot_fill() @test
+{
+	String[] cases = { "missing", "type", "options", "open", "close", "code", "letter", "float", "precision", "printf" };
+	String[] errors = {
+		"14:58: format: no value 1 for the hole, the va_list has 1",
+		"15:65: format: cannot format a Plain, which has no method `:format`",
+		"16:59: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
+		"17:54: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
+		"18:56: format: a `}` without its `{`, write `}}` for one",
+		"19:58: format: `{:c}` takes a code from 0 to 255",
+		"20:63: format: a hole with `x` does not take a str",
+		"21:57: format: a hole with `e` does not take an int",
+		"22:63: format: a `.` without the digits of the precision",
+		"23:52: format: no value 3 for the hole, the va_list has 1",
+	};
+	foreach (target : LINUX_TARGETS)
+	{
+		Outcome inside = build_and_run("format_fail", target, "-O2");
+		if (!inside.ran) continue;
+		test::eq(inside.run.out, "1\n2\n");
+		foreach (i, which : cases)
+		{
+			Outcome outside = build_and_run("format_fail", target, "-O2", { which }, which);
+			test::eq(outside.run.out, "1\n");
+			test::eq(outside.run.err, string::tformat("test/programs/format_fail.thrt:%s\n", errors[i]));
 			test::eq(outside.run.code, 101);
 		}
 	}

@@ -18,6 +18,8 @@ A write that fails does not stop the program: its bytes are lost, and the writer
 
 | Word | Stack | Effect |
 | --- | --- | --- |
+| `std::io::printf` | `str text va_list args ->` | Writes `text` to the standard output, its holes `{}` filled with the values of `args`, as [`fmt::format`](library/fmt) does, whatever its length. |
+| `std::io::eprintf` | `str text va_list args ->` | The same to the standard error. |
 | `std::io::flush` | `-> Result[bool,std::sys::Error]` | Gives the buffer of the standard output to the system: the first error since the last flush. |
 | `std::io::read` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Reads at most `buffer.len` bytes of the standard input: the number of bytes read, 0 at the end. |
 | `std::io::read_line` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Reads a line with its `\n`: the number of bytes read, 0 at the end. A line longer than `buffer` gives what fits, without `\n`, and the next call gives the rest. |
