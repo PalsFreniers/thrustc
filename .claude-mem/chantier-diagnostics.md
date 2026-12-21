@@ -176,7 +176,7 @@ Puis : --lsp.
 - Helpers à la main (doc/examples/lib/io.thrt, test/programs/lib/std.thrt et sys.thrt) : TOUS remplacés par std/io, sorties revues.
 - PLUS TARD (ne pas oublier) : io::format à trous (`"x = {}"`) attend les VARIADIQUES (prévues avec d autres fonctionnalités),
   y compris les variadiques des génériques ; les génériques à paramètres CONSTANTS viendront en même temps :
-  syntaxe `[uint N]` (type puis nom, comme les paramètres ; un nom seul = un type), valeur de tout type connu à la compilation.
+  syntaxe `[uint N]` (type puis nom, comme les paramètres ; un nom seul = un type), valeur de tout type connu à la compilation. — VÉRIFIÉ le 2026-12-21 : fait par F2 (fmt::format, io::printf à trous, tests format et format_fail) et G3 (paramètres constants `[uint N]`, test generic_constants).
 - Questions de détail de chaque module : posées au début de son étape.
 - Étapes (un commit chacune, validée par l utilisateur) : C1 `#pragma atexit` (compilateur) ; S0 std/ + sys + déplacement mem/option/testing ;
   S1 io ; S2 fmt ; S3 str/String ; S4 list ; S5 map/set ; S6 fs ; S7 os ; S8 math ; S9 check ;
@@ -297,9 +297,9 @@ Puis : --lsp.
 - Cva_list (V2) : mot-clé `va_rebind` (va_list → Cva_list, mémoire dans la fonction), tous types selon l'ABI C ; opaque (thrust ne le lit pas) ; pas d'extern C à `...` (passer par vprintf…). Doc : Cva_list seulement pour les fonctions hors du langage.
 - flatout : pas maintenant (une struct est déjà ses cellules).
 - Découpage : V1 (va_list, va_init, typeid, méthodes, messages) puis V2 (Cva_list, va_rebind, 5 cibles, testé contre du C compilé par clang 19).
-- PLUS TARD (trouvé en vérifiant V1, pas lié aux variadiques) : un programme et une bibliothèque thrust compilée à part qui incluent tous deux std/io ne se lient pas (symboles en double : int:print…). Cause : lower.c3 met `weak` aux fonctions `std::…` d une bibliothèque, mais pas aux méthodes de la lib (`int:print`). Et une bibliothèque n'a pas std/crt/bounds : un indice hors bornes ou un mauvais :get y finit en trap, sans message.
+- PLUS TARD (trouvé en vérifiant V1, pas lié aux variadiques) : un programme et une bibliothèque thrust compilée à part qui incluent tous deux std/io ne se lient pas (symboles en double : int:print…). Cause : lower.c3 met `weak` aux fonctions `std::…` d une bibliothèque, mais pas aux méthodes de la lib (`int:print`). Et une bibliothèque n'a pas std/crt/bounds : un indice hors bornes ou un mauvais :get y finit en trap, sans message. — VÉRIFIÉ le 2026-12-21 : corrigé aux petits correctifs (lib standard weak d'après le fichier, méthodes comprises ; std/crt/library inclut std/crt/bounds), test libraries_share_the_standard_library_with_the_program.
 - V2 (décidé le 2026-12-21) : va_rebind permis sur les cibles de même ABI que les 5 Linux (Linux, BSD, Android, elf-*, mcu-x86, macos-x64, ios-x64-sim), erreur ailleurs ; la zone C est remplie à va_rebind seulement (boucle dans std/crt), va_init ne fait que réserver la place.
-- PLUS TARD : le serveur de langage émet W0301 dans les fichiers de la lib standard (vu avec build/lib dans les tests LSP), alors que la compilation ne le fait pas : vérifier library_paths dans lsp.c3.
+- PLUS TARD : le serveur de langage émet W0301 dans les fichiers de la lib standard (vu avec build/lib dans les tests LSP), alors que la compilation ne le fait pas : vérifier library_paths dans lsp.c3. — VÉRIFIÉ le 2026-12-21 : en vrai, main remplit editor_library ; c'était le serveur des tests qui n'en avait pas (lsp_child le remplit maintenant), test lsp_knows_the_standard_library_through_a_link.
 
 ## format et models (décidé le 2026-12-21)
 - format : fmt::format (modèle, va_list, tampon -> str coupé) + io::printf / io::eprintf ; trous Python/Rust `{}`, `{1}`, `{:spec}` = [remplissage][<^>][+][#][0][largeur][.précision][b|o|x|X|c|e|E], `{{` `}}` ; mélange numérotés / dans l'ordre comme Rust ; chaque valeur doit servir ; erreurs → arrêt 101 avec la place ; str/bool/caractères à gauche, nombres à droite ; flottant dans `{}` = le plus court exact, forme Python (puissance si exposant < -4 ou >= 16, `1.0`) ; `{:e}` le plus court en puissance (`2.5e+00`), `{:.3e}`.
