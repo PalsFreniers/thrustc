@@ -5,8 +5,10 @@ import std::collections;
  A model lists methods, those of the models it is first: a type that has all of them, each with the same signature
  and a pointer to the type as its receiver, satisfies it, whether it says so with `is` or not. A value of a model is
  a struct of two cells: the address of the table of the methods of the type of the value, then the address of the
- value. A table is the `typeid` of the type (8 bytes), its name as a `str`, the addresses of the tables of the
- same type for the ancestors of the model, then the addresses of the methods in the order of the model.
+ value. A table is the `typeid` of the type (8 bytes), a word left null, its name as a `str`, the addresses of the
+ tables of the same type for the ancestors of the model, then the addresses of the methods in the order of the model.
+ It starts as an entry of a `va_list` does, the address of the value in place of the null word: a model without
+ methods nor ancestors takes the entry, or the table of another model, as its table, see `bare_model`.
 *>
 struct Model
 {
@@ -37,6 +39,7 @@ struct Claim
 	Token*   bound;       // The `is` of the type parameter `parameter` of `generic`, for an instance.
 	String   parameter;
 	Generic* generic;
+	String   space;       // Where it is written: a private method satisfies the model only there.
 }
 
 // What a value of a model knows without its methods.
@@ -284,7 +287,7 @@ fn void Parser.read_claims(&self, String full, DataType known = NO_TYPE)
 	while (true)
 	{
 		Token* name = self.expect(after, WORD, "model name");
-		self.claims.push({ .type = full, .known = known, .model = self.model_named(name), .token = name });
+		self.claims.push({ .type = full, .known = known, .model = self.model_named(name), .token = name, .space = self.here_space() });
 		Token*? next = self.next();
 		if (catch next) return;
 		if (next.kind != WORD || next.text != "and")
@@ -335,30 +338,39 @@ fn bool Parser.check_claims(&self)
 		self.claims.remove_at(0);
 		DataType type = claim.type.len ? self.symbols.get_ref(claim.type)!!.type : claim.known;
 		String type_name = claim.type.len ? claim.type : type.label();
-		String problem = self.unsatisfied(&self.program, type, claim.model, claim.token, false);
+		String problem = self.unsatisfied(&self.program, type, claim.model, claim.token, false, claim.space);
 		if (!problem.len) continue;
 		if (claim.bound)
 		{
 			report(claim.token, MODEL_BOUND, "`%s` does not satisfy the model `%s` that `%s` of `%s` wants: %s", type_name, claim.model.name, claim.parameter, claim.generic.name.text, problem);
 			note(claim.bound.loc, "the type parameter takes the types that satisfy it");
-			help("declare each method of the model for the type, with a pointer to it as the receiver: `fn %s:<name> … ptr %s self as … end`", type_name, type_name);
+			model_help(problem, type_name);
 			abort_compilation();
 		}
 		report(claim.token, MODEL_CLAIM, "`%s` does not satisfy the model `%s`: %s", type_name, claim.model.name, problem);
 		note(claim.model.token.loc, "the model is declared here");
-		help("declare each method of the model for the type, with a pointer to it as the receiver: `fn %s:<name> … ptr %s self as … end`", type_name, type_name);
+		model_help(problem, type_name);
 		abort_compilation();
 	}
 	return self.next_instance();
+}
+
+fn void model_help(String problem, String type_name)
+{
+	if (problem.contains("is private to the namespace"))
+	{
+		help("remove `private` from the method, or write this conversion or this `is` inside its namespace");
+		return;
+	}
+	help("declare each method of the model for the type, with a pointer to it as the receiver: `fn %s:<name> … ptr %s self as … end`", type_name, type_name);
 }
 
 <*
  Why `type` does not satisfy `model`, empty when it does. The methods of an instance of a generic type are made
  when they are missing, while the program is lowered when `lowering`.
 *>
-fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* model, Token* use, bool lowering)
+fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* model, Token* use, bool lowering, String space)
 {
-	// shortcut: a private method satisfies a model everywhere, until the models have rules of their own for it.
 	foreach (&wanted : model.model.methods)
 	{
 		Method* found = program.find_method(type, wanted.name);
@@ -389,6 +401,8 @@ fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* mod
 		}
 		String name = string::tformat("%s:%s", type.label(), wanted.name);
 		if (!found) return string::tformat("it has no method `%s`", name);
+		// As a call, a conversion out of the namespace of a private method does not see it.
+		if (found.is_private && !space_contains(space, found.space)) return string::tformat("`%s` is private to the namespace `%s`", found.function.name, found.space);
 		if (!found.pointer) return string::tformat("the receiver of `%s` is a `%s`, a model gives it a `ptr %s`", name, type.label(), type.label());
 		Signature* has = &found.function.signature;
 		Signature wanted_signature;
@@ -469,8 +483,8 @@ fn String Lowerer.model_table(&self, DataType type, Symbol* model)
 	types.tinit();
 	DString values;
 	values.tinit();
-	types.appendf("i64, %s, ptr", unit.word_type);
-	values.appendf("i64 %d, %s %d, ptr @str.%d", type_id(type), unit.word_type, label.len, unit.intern(label));
+	types.appendf("i64, ptr, %s, ptr", unit.word_type);
+	values.appendf("i64 %d, ptr null, %s %d, ptr @str.%d", type_id(type), unit.word_type, label.len, unit.intern(label));
 	foreach (ancestor : model.model.ancestors)
 	{
 		types.append(", ptr");
@@ -509,7 +523,7 @@ fn void Lowerer.model_cast(&self, Op* op)
 		foreach (i, ancestor : source.model.ancestors)
 		{
 			if (ancestor != model) continue;
-			return self.push_model(self.load_cell(PTR, table.ir, 8 + 2 * word + i * word, op.token).ir, cell.ir, model, op.token);
+			return self.push_model(self.load_cell(PTR, table.ir, 8 + 3 * word + i * word, op.token).ir, cell.ir, model, op.token);
 		}
 		report(op.token, MODEL_CONVERSION, "a value of `%s` is not a `%s`: `%s` is not one of the models of `%s`", source.name, model.name, model.name, source.name);
 		note(source.token.loc, "the model `%s` is declared here", source.name);
@@ -524,12 +538,12 @@ fn void Lowerer.model_cast(&self, Op* op)
 		abort_compilation();
 	}
 	DataType type = cell.type.pointee();
-	String problem = method_parser.unsatisfied(self.unit.program, type, model, op.token, true);
+	String problem = method_parser.unsatisfied(self.unit.program, type, model, op.token, true, op.space);
 	if (problem.len)
 	{
 		report(op.token, MODEL_CONVERSION, "a `%s` cannot be a `%s`: %s", type.label(), model.name, problem);
 		note(model.token.loc, "the model is declared here");
-		help("declare each method of the model for the type, with a pointer to it as the receiver: `fn %s:<name> … ptr %s self as … end`", type.label(), type.label());
+		model_help(problem, type.label());
 		abort_compilation();
 	}
 	self.push_model(self.model_table(type, model), cell.ir, model, op.token);
@@ -549,7 +563,7 @@ fn bool Lowerer.model_call(&self, Op* op, Symbol* model)
 		Cell held = self.stack.pop()!!;
 		Cell from = self.stack.pop()!!;
 		Cell id = self.load_cell(int_type(64, false, self.bits), from.ir, 0, op.token);
-		String found = self.model_lookup(id.ir, op.type.info().symbol, op.token);
+		String found = bare_model(op.type.info().symbol) ? from.ir : self.model_lookup(id.ir, op.type.info().symbol, op.token, op.space);
 		self.stack.push({ BOOL, 0, false, op.token, self.def("icmp ne ptr %s, null", found), 0 });
 		self.stack.push({ PTR, 0, false, op.token, found, 0 });
 		self.stack.push({ PTR, 0, false, op.token, held.ir, 0 });
@@ -568,10 +582,11 @@ fn bool Lowerer.model_call(&self, Op* op, Symbol* model)
 	}
 	if (op.text == "type_name")
 	{
-		self.push_name(table.ir, op.token, 8);
+		self.push_name(table.ir, op.token);
 		return true;
 	}
 	ModelMethod* wanted = &model.model.methods[index];
+	if (recording) mark(op.token, wanted.token, about_model_method(model, wanted), true, 1, op.text.len);
 	if (wanted.uses_self)
 	{
 		report(op.token, MODEL_SELF, "`:%s` of the model `%s` takes or gives a `Self`, whose type a value of the model does not know", op.text, model.name);
@@ -579,7 +594,7 @@ fn bool Lowerer.model_call(&self, Op* op, Symbol* model)
 		help("call it on a value of the type, or in a generic function whose type parameter is the model: `fn <name>[T is %s]`", model.name);
 		abort_compilation();
 	}
-	Cell target = self.load_cell(PTR, table.ir, 8 + 2 * word + (model.model.ancestors.len() + index) * word, op.token);
+	Cell target = self.load_cell(PTR, table.ir, 8 + 3 * word + (model.model.ancestors.len() + index) * word, op.token);
 	Signature signature = { .outs = wanted.signature.outs, .out_groups = wanted.signature.out_groups };
 	signature.ins.tinit();
 	signature.in_groups.tinit();
@@ -595,10 +610,15 @@ fn bool Lowerer.model_call(&self, Op* op, Symbol* model)
 }
 
 <*
+ A model without methods nor ancestors, which every type satisfies: its table is the typeid and the name of the type.
+*>
+fn bool bare_model(Symbol* model) => !model.model.methods.len() && !model.model.ancestors.len();
+
+<*
  The table of `model` for the `typeid` `id`, null when no type of the program with that id satisfies it: a switch
  on the types that do, found while the program is lowered.
 *>
-fn String Lowerer.model_lookup(&self, String id, Symbol* model, Token* token)
+fn String Lowerer.model_lookup(&self, String id, Symbol* model, Token* token, String space)
 {
 	List{long} ids;
 	ids.tinit();
@@ -611,7 +631,7 @@ fn String Lowerer.model_lookup(&self, String id, Symbol* model, Token* token)
 	{
 		DataType type = (DataType)i;
 		if (type == NO_TYPE || type == STRING || type.info().symbol == model || !self.may_satisfy(type, model)) continue;
-		if (method_parser.unsatisfied(self.unit.program, type, model, token, true).len) continue;
+		if (method_parser.unsatisfied(self.unit.program, type, model, token, true, space).len) continue;
 		long found = type_id(type);
 		bool seen;
 		foreach (other : ids) if (other == found) seen = true;

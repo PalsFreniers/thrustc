@@ -462,6 +462,13 @@ fn void only_linux_x86_asks_for_sse2() @test
 	test::@check(!ir_of(source).contains("target-features"), "linux-x64");
 }
 
+fn void models_without_methods_have_no_tables() @test
+{
+	String ir = ir_of("addin \"std/option\"\nmodel Any has end\nfn f va_list args -> int as 0 args :as[Any] :is_some @int end\nfn main -> int as va_init 1 end f end");
+	test::@check(ir.contains("define i64 @f("), "the function is emitted");
+	test::@check(!ir.contains("@model."), "the entry of the va_list is the table: no table, no switch on the types");
+}
+
 fn void unused_functions_are_left_out() @test
 {
 	String ir = ir_of("fn used -> int as 1 end\nfn unused -> int as 2 end\n#pragma keep kept\nfn kept -> int as 3 end\nfn main -> int as used end");

@@ -1,0 +1,9 @@
+// `is` outside of the namespace of a private method does not see it.
+model Shape has fn area -> int end end
+namespace geo
+  struct Circle int r end
+  private fn Circle:area ptr Circle self -> int as self ,Circle.r end
+end
+geo::Circle is Shape end
+
+fn main -> int as 0 end

@@ -1,0 +1,8 @@
+// A private method satisfies a model only inside its namespace: here the conversion is outside.
+model Shape has fn area -> int end end
+namespace geo
+  struct Circle int r end
+  private fn Circle:area ptr Circle self -> int as self ,Circle.r end
+end
+
+fn main -> int as alloc geo::Circle c 1 end c @Shape :area end

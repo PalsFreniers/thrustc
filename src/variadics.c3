@@ -189,7 +189,7 @@ fn void Lowerer.va_method(&self, Op* op)
 			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp eq i64 %s, %d", id.ir, type_id(op.type)), 0 });
 		case "as":
 			// An `option::Option` of the model: whether the type satisfies it, its table and the address of the value.
-			String table = self.model_lookup(id.ir, op.type.info().symbol, op.token);
+			String table = bare_model(op.type.info().symbol) ? entry : self.model_lookup(id.ir, op.type.info().symbol, op.token, op.space);
 			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp ne ptr %s, null", table), 0 });
 			self.stack.push({ PTR, 0, false, op.token, table, 0 });
 			self.stack.push(self.load_cell(PTR, entry, 8, op.token));

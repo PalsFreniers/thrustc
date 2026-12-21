@@ -613,9 +613,10 @@ fn String Lowerer.assemble(&self)
 	// The floats of x87 have 80 bits: the results would not be those of the other targets.
 	if (unit.target.linux && unit.target.arch == X86) attribute = string::tformat("%s \"target-features\"=\"+sse2\"", attribute);
 	// In a library, the standard library is weak: the program that links it, or another library, has the same functions,
-	// its methods such as `int:print` too.
-	bool standard = function.name.starts_with("std::") || (function.token && in_library_file(function.token.loc.file, unit.options.library_paths));
-	String linkage = function.internal ? "internal " : unit.options.library && standard ? "weak " : "";
+	// its methods such as `int:print` too. Its private functions stay internal: `std::io::finish` flushes the buffer of
+	// the library, which a copy of the program would not see.
+	bool standard = unit.options.library && is_standard(function, unit.options);
+	String linkage = function.internal || (standard && function.is_private) ? "internal " : standard ? "weak " : "";
 	out.appendf("define %s%s @%s(%s)%s !dbg !%d {\nentry:\n", linkage, unit.return_type(&function.signature), unit.symbol(function), parameters.str_view(), attribute, self.scope);
 	if (self.frame > 0) out.appendf("  %%frame = alloca [%d x i8], align %d\n", self.frame, MEMORY_ALIGNMENT);
 	foreach (slot : self.slots) out.append(slot);

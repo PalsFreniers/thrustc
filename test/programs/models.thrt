@@ -59,6 +59,19 @@ fn describe va_list args as
   end _
 end
 
+// A private method satisfies a model only inside its namespace.
+model Sized has fn size -> int end end
+namespace geo
+  struct Disc int r end
+  private fn Disc:size ptr Disc self -> int as self ,Disc.r end
+  fn size_inside ptr Disc d -> int as d @Sized :size end
+end
+fn sized_outside va_list args -> int as 0 args :as[Sized] :is_some @int end
+
+// A model without methods, which every type satisfies: its value only knows the type.
+model Any has end
+fn any_name va_list args -> str as 0 args :as[Any] let option::Option[Any] a in a.value :type_name end end
+
 fn main -> int as
   alloc Circle circle 1 end 2.0 circle .Circle.radius
   alloc Rect rect 1 end 3.0 rect .Rect.width 4.0 rect .Rect.height
@@ -79,5 +92,10 @@ fn main -> int as
   va_init
     circle ,Circle rect ,Rect square ,Square Size::SMALL 7 @Meters box ,Box[int] plain ,Plain 1.5
   end describe
+  alloc geo::Disc disc 1 end 4 disc .geo::Disc.r
+  disc geo::size_inside :println
+  va_init disc ,geo::Disc end sized_outside :println
+  va_init 7 end any_name :println
+  circle @Shape :as[Any] let option::Option[Any] a in a.value :type_name :println end
   0
 end

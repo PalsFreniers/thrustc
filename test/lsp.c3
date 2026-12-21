@@ -83,6 +83,7 @@ fn void lsp_knows_generic_functions() @test => expect_session("generics", 0);
 fn void lsp_knows_constant_parameters_and_packs() @test => expect_session("packs", 0);
 fn void lsp_knows_namespaces() @test => expect_session("namespaces", 0);
 fn void lsp_knows_methods() @test => expect_session("methods", 0);
+fn void lsp_knows_models() @test => expect_session("models", 0);
 fn void lsp_knows_the_project_of_a_file() @test => expect_session("project", 0);
 
 fn void lsp_completes_the_paths_of_addin() @test

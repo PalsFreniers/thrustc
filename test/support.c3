@@ -90,6 +90,8 @@ fn Run execute(String[] command, String[] environment = {}, String input = "")
 	Run run;
 	char[] out = mem::talloc_array(char, 1 << 16);
 	char[] err = mem::talloc_array(char, 1 << 16);
+	// shortcut: the outputs are read after `join`, so a program that writes more than a pipe holds (64 KiB) blocks
+	// and the test never ends, as a language server session that completes every name; read while it runs then.
 	// `join` closes the standard input: the program sees the end of `input`.
 	if (input.len) process.write_stdin(input)!!;
 	run.code = process.join()!!;

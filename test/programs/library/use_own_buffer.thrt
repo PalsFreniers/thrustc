@@ -1,0 +1,7 @@
+// Calls the function of `own_buffer.thrt`, built apart as a static library; the program writes only strings.
+addin "std/io"
+use std
+
+extern lib_count end
+
+fn main -> int as lib_count "program" :println 0 end

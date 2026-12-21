@@ -1,0 +1,7 @@
+[ERROR E0318] test/errors/model_private_claim.thrt:7:16 => `geo::Circle` does not satisfy the model `Shape`: `geo::Circle:area` is private to the namespace `geo`
+    7 | geo::Circle is Shape end
+      |                ^~~~~
+[NOTE] test/errors/model_private_claim.thrt:2:7 => the model is declared here
+[HELP] remove `private` from the method, or write this conversion or this `is` inside its namespace
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0318`.

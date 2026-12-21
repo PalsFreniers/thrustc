@@ -28,6 +28,8 @@ A model can be other models, named after `is`: it has their methods first, so a 
 
 A type satisfies a model when it has each of its methods (see [Methods](methods)), with the same parameters and results and a pointer to the type as its last parameter: for `Shape` above, `fn Circle:area ptr Circle self -> float64 as … end`.
 
+A `private` method counts only where it can be called: inside its namespace. Out of it, `@Shape` and `is Shape` refuse the type ([E0319](errors/names), [E0318](errors/names)) and `:as[Shape]` gives `none`; a function of the namespace can still make the value of the model and give it out.
+
 A type does not need to say so, but it can, with `is` after its name: the compiler then checks its methods once the whole program is read ([E0318](errors/names)). `and` names several models:
 
 ```thrust
@@ -56,4 +58,4 @@ A value of a model is two cells: the table of the methods of the type of its val
 | `:type` | `<model> -> uint64` | The `typeid` of the type of the value. |
 | `:type_name` | `<model> -> str` | Its name, such as `Circle`. |
 
-The address must stay valid as long as the value of the model is used: that of an `alloc`, of a parameter `ptr T`, or of a value of a `va_list` in the function that made it. `:as` knows the types of the program being compiled: in a library built apart, a value of a type that only the program declares gives `none`.
+The address must stay valid as long as the value of the model is used: that of an `alloc`, of a parameter `ptr T`, or of a value of a `va_list` in the function that made it. `:as` knows the types of the program being compiled: in a library built apart, a value of a type that only the program declares gives `none`. A model without methods nor models of its own, such as `model Any has end`, is satisfied by every type: `:as[Any]` always gives the value, even in a library, without a search; it knows only `:type` and `:type_name`.

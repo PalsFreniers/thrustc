@@ -1,0 +1,10 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/models.thrt", "languageId": "thrust", "version": 1, "text": "addin \"std/option\"\nmodel Shape has fn area -> int end end\nstruct Sq is Shape int side end\nfn Sq:area ptr Sq self -> int as self ,Sq.side dup * end\nfn show Shape shape -> int as shape :area end\nfn pick va_list args -> int as 0 args :as[Shape] :is_some @int end\nfn main -> int as alloc Sq s 1 end s @Shape show end\n"}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/models.thrt"}, "position": {"line": 4, "character": 9}}}
+{"jsonrpc": "2.0", "id": 15, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/models.thrt"}, "position": {"line": 5, "character": 43}}}
+{"jsonrpc": "2.0", "id": 16, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/models.thrt"}, "position": {"line": 4, "character": 9}}}
+{"jsonrpc": "2.0", "id": 17, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/models.thrt"}, "position": {"line": 6, "character": 39}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/models.thrt"}, "position": {"line": 4, "character": 38}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/models.thrt"}, "position": {"line": 4, "character": 38}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

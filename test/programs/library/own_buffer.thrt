@@ -1,0 +1,7 @@
+// A library built apart from `use_own_buffer.thrt`: it writes a number, which the program never does, so the
+// function that writes it is its own copy, with its own buffer, which the library flushes at its exit.
+addin "std/io"
+use std
+
+#pragma export "lib_count"
+fn count as "count " :print 7 :println end

@@ -28,6 +28,8 @@ Un model peut être d'autres models, nommés après `is` : il a leurs méthodes 
 
 Un type satisfait un model quand il a chacune de ses méthodes (voir [Méthodes](methods)), avec les mêmes paramètres et résultats et un pointeur vers le type comme dernier paramètre : pour le `Shape` ci-dessus, `fn Circle:area ptr Circle self -> float64 as … end`.
 
+Une méthode `private` ne compte que là où on peut l'appeler : dans son namespace. En dehors, `@Shape` et `is Shape` refusent le type ([E0319](errors/names), [E0318](errors/names)) et `:as[Shape]` donne `none` ; une fonction du namespace peut tout de même faire la valeur du model et la donner au-dehors.
+
 Un type n'a pas besoin de le dire, mais il peut, avec `is` après son nom : le compilateur vérifie alors ses méthodes une fois tout le programme lu ([E0318](errors/names)). `and` nomme plusieurs models :
 
 ```thrust
@@ -56,4 +58,4 @@ Une valeur d'un model fait deux cellules : la table des méthodes du type de sa 
 | `:type` | `<model> -> uint64` | Le `typeid` du type de la valeur. |
 | `:type_name` | `<model> -> str` | Son nom, par exemple `Circle`. |
 
-L'adresse doit rester valide tant que la valeur du model sert : celle d'un `alloc`, d'un paramètre `ptr T`, ou d'une valeur d'un `va_list` dans la fonction qui l'a fait. `:as` connaît les types du programme compilé : dans une bibliothèque compilée à part, une valeur d'un type que seul le programme déclare donne `none`.
+L'adresse doit rester valide tant que la valeur du model sert : celle d'un `alloc`, d'un paramètre `ptr T`, ou d'une valeur d'un `va_list` dans la fonction qui l'a fait. `:as` connaît les types du programme compilé : dans une bibliothèque compilée à part, une valeur d'un type que seul le programme déclare donne `none`. Un model sans méthodes ni models à lui, comme `model Any has end`, est satisfait par tout type : `:as[Any]` donne toujours la valeur, même dans une bibliothèque, sans recherche ; elle ne connaît que `:type` et `:type_name`.

@@ -502,7 +502,7 @@ fn void Parser.word(&self, Token* token)
 	{
 		DataType type = self.cast_type(token);
 		Symbol* symbol = type.info().symbol;
-		self.program.ops.push({ .kind = symbol && symbol.model ? MODEL_CAST : CAST, .token = token, .type = type });
+		self.program.ops.push({ .kind = symbol && symbol.model ? MODEL_CAST : CAST, .token = token, .type = type, .space = self.here_space() });
 		return;
 	}
 	if (self.arguments_word(token)) return;

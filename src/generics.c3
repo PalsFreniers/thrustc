@@ -639,7 +639,7 @@ fn void Parser.bound_claims(&self, Token* use, Generic* generic, Symbol*[] argum
 {
 	foreach (&bound : generic.bounds)
 	{
-		self.claims.push({ .known = arguments[bound.parameter].type, .model = bound.model, .token = use, .bound = bound.token, .parameter = generic.parameters[bound.parameter].text, .generic = generic });
+		self.claims.push({ .known = arguments[bound.parameter].type, .model = bound.model, .token = use, .bound = bound.token, .parameter = generic.parameters[bound.parameter].text, .generic = generic, .space = generic.names.spaces.len ? generic.names.spaces[^1].name : "" });
 	}
 }
 

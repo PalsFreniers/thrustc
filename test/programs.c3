@@ -487,6 +487,20 @@ fn void libraries_read_the_va_list_of_a_program() @test
 	test::eq(run.code, 0);
 }
 
+fn void libraries_flush_their_own_buffer() @test
+{
+	Options library = test_options(string::tformat("%s/own_buffer", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/own_buffer.thrt", PROGRAMS), {});
+	Options program = test_options(string::tformat("%s/use_own_buffer", BUILD));
+	program.link_args.push(string::tformat("%s/own_buffer.a", BUILD));
+	compile(&program, string::tformat("%s/library/use_own_buffer.thrt", PROGRAMS), {});
+	Run run = execute({ string::tformat("%s/use_own_buffer", BUILD) });
+	// The library flushes its buffer at its exit, after the program has flushed its own.
+	test::@check(run.out.contains("count 7\n") && run.out.contains("program\n"), "both buffers are written:\n%s", run.out);
+	test::eq(run.code, 0);
+}
+
 fn void libraries_share_the_standard_library_with_the_program() @test
 {
 	Options library = test_options(string::tformat("%s/shared", build_dir()));

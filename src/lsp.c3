@@ -751,6 +751,13 @@ fn void Parser.complete(&self, String typed, Loc place)
 		foreach (&field : owner.fields) offer(field.name, 5, about_field(owner, field), field.token, place);
 		return;
 	}
+	// `:name`: the methods of every type, since the type on the stack is only known once the program is read.
+	// shortcut: not filtered by the type on the stack; to do once the stack is checked up to the cursor.
+	if (lead == 1 && typed[0] == ':')
+	{
+		self.complete_methods(edited(place, 1, typed.len));
+		return;
+	}
 	place = edited(place, 0, typed.len);
 	foreach (name : self.locals.tkeys()) offer(name, 6, self.about(self.locals.get_ref(name)!!), null, place);
 	foreach (name : self.symbols.tkeys())
@@ -778,6 +785,64 @@ fn void Parser.complete(&self, String typed, Loc place)
 	}
 	foreach (keyword : Keyword::values) offer(keyword.word, 14, code_block(keyword.word, "keyword"), null, place);
 	foreach (intrinsic : Intrinsic::values) offer(intrinsic.word, 24, code_block(intrinsic.word, "intrinsic"), null, place);
+}
+
+fn String about_model_method(Symbol* model, ModelMethod* wanted)
+{
+	return code_block(string::tformat("fn %s:%s", model.name, wanted.name), string::tformat("stack: `%s`, a method of the model `%s`", stack_effect(&wanted.signature), model.name));
+}
+
+<*
+ The methods that `:` may call, each name once with the types that have it: those of the types, also of the
+ generic types and the models, a private one only in its namespace, and those of `va_list` and of the models.
+*>
+fn void Parser.complete_methods(&self, Loc place)
+{
+	List{String} names;
+	names.tinit();
+	List{DString} owners;
+	owners.tinit();
+	List{Token*} tokens;
+	tokens.tinit();
+	foreach (&method : self.program.methods)
+	{
+		if (method.is_private && !self.inside(method.space)) continue;
+		add_method(&names, &owners, &tokens, method.name, string::tformat("`%s`", method.type.label()), method.function.token);
+	}
+	foreach (key : self.generics.tkeys())
+	{
+		sz? colon = key.rindex_of(":");
+		if (catch colon) continue;
+		if (colon == 0 || key[colon - 1] == ':') continue;
+		Symbol*? declared = self.symbols.get_ref(key);
+		if (try declared) if (declared.is_private && !self.inside(declared.space)) continue;
+		add_method(&names, &owners, &tokens, key[colon + 1..], string::tformat("`%s`", key[:colon]), self.generics.get(key)!!.name);
+	}
+	foreach (name : self.symbols.tkeys())
+	{
+		Symbol* symbol = self.symbols.get_ref(name)!!;
+		if (symbol.kind != TYPE || !symbol.model || name != symbol.name) continue;
+		foreach (&wanted : symbol.model.methods) add_method(&names, &owners, &tokens, wanted.name, string::tformat("the model `%s`", name), wanted.token);
+	}
+	foreach (method : VA_METHODS) add_method(&names, &owners, &tokens, method, "`va_list`", null);
+	foreach (method : MODEL_BUILT_IN) add_method(&names, &owners, &tokens, method, "every model", null);
+	foreach (i, name : names) offer(name, 2, code_block(string::tformat(":%s", name), string::tformat("a method of %s", owners[i].str_view())), tokens[i], place);
+}
+
+fn void add_method(List{String}* names, List{DString}* owners, List{Token*}* tokens, String name, String owner, Token* token)
+{
+	foreach (i, known : *names)
+	{
+		if (known != name) continue;
+		if (!(*owners)[i].str_view().contains(owner)) (*owners)[i].appendf(", %s", owner);
+		return;
+	}
+	DString text;
+	text.tinit();
+	text.append(owner);
+	names.push(name);
+	owners.push(text);
+	tokens.push(token);
 }
 
 <*

@@ -280,6 +280,8 @@ fn void Lowerer.call_method(&self, Op* op)
 		help(method.pointer ? "push the address of the value: a `ptr %s`, such as the name of an `alloc` or a parameter `ptr %s`" : "read the value first, with `,` or `,%s`", type_name, type_name);
 		abort_compilation();
 	}
+	// The editor shows the method chosen from the type on the stack.
+	if (try symbol = method_parser.symbols.get_ref(method.function.name)) method_parser.refer(call.token, symbol, 1, call.text.len);
 	call.kind = CALL;
 	call.function = method.function;
 	self.call(&call);
