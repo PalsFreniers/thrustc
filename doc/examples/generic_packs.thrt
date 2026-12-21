@@ -1,0 +1,29 @@
+addin "std/io"
+use std
+
+// `T... values` is one parameter for each type of the pack.
+fn show[T...] T... values as
+  each T v in values go v :println end
+end
+
+// The types and the values go on to another instance.
+fn twice[T...] T... values as
+  values show[T...]
+  values show[T...]
+end
+
+fn count[T...] -> int as countof T end
+
+// One member for each type: `items.0`, `items.1`.
+struct Tuple[T...] T... items end
+
+fn main -> int as
+  1 "one" true show[int,str,bool]
+  2 "two" twice[int,str]
+  count[int,str,bool,int] :println
+  alloc Tuple[int,str] pair 1 end
+  3 pair .Tuple[int,str].items.0
+  "three" pair .Tuple[int,str].items.1
+  pair ,Tuple[int,str].items.1 :println
+  0
+end

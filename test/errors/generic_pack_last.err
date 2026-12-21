@@ -1,0 +1,6 @@
+[ERROR E1005] test/errors/generic_pack_last.thrt:2:13 => the pack `T...` takes the last types, it must be the last parameter
+    2 | fn show[T...,U] T... values U last as end
+      |             ^
+[HELP] write the parameters between brackets, separated by commas: a type is a name, `T`, with the models it wants after `is`, `T is Ordered`, and a constant its type then its name, `uint N`; the last can be a pack of types, `T...`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1005`.

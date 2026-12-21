@@ -17,7 +17,8 @@ fn long Parser.offset_of(&self, Token* keyword)
 	if (!type.type.has_fields()) no_members(keyword, string::tformat("`offsetof` needs a struct or a union, `%s` has no members", type.name));
 	Token* name = self.expect(keyword, WORD, "member name");
 	String first = name.text.tsplit(".")[0];
-	foreach (field : type.fields) if (field.name == first)
+	// A member of a pack, `items.0`, has a dot in its name.
+	foreach (field : type.fields) if (field.name == first || name.text == field.name || name.text.starts_with(string::tformat("%s.", field.name)))
 	{
 		Access access = self.resolve(name, type.name, type.type, name.text, "type");
 		if (access.hops.len())
@@ -143,6 +144,7 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 			self.deprecation(token, symbol);
 			self.put(stack, symbol.type == STRING ? string_cell(symbol.text, token) : known_cell(symbol.type, symbol.value, token, self.bits));
 		case FUNCTION: not_compile_time(token, string::tformat("function `%s` cannot be interpreted at compile time", token.text));
+		case PACK:     pack_alone(token, token.text, symbol);
 		default:       self.unknown_word(token, "compile time word");
 	}
 }
@@ -159,6 +161,7 @@ fn void Parser.eval_keyword(&self, Token* token, Stack* stack)
 		case TYPEID:   self.put(stack, known_cell(int_type(64, false, self.bits), type_id(self.type_expr(self.expect_type(token)).type), token, self.bits));
 		case OFFSETOF: self.put(stack, known_cell(INT, self.offset_of(token), token, self.bits));
 		case ISTYPE:   self.istype_value(token, stack);
+		case COUNTOF:  self.put(stack, known_cell(INT, self.countof(token), token, self.bits));
 		case RESET:
 			if (self.evaluation) self.evaluation.stateful = true;
 			stack.push(known_cell(INT, self.iota, token, self.bits));
@@ -370,11 +373,24 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 	DataType current = base;
 	long offset;
 	String walked;
-	foreach (part : path.tsplit("."))
+	String[] parts = path.tsplit(".");
+	for (sz k = 0; k < parts.len; k++)
 	{
-		walked = walked.len ? string::tformat("%s.%s", walked, part) : part;
+		String part = parts[k];
 		Field* found;
 		foreach (&field : current.info().symbol.fields) if (field.name == part) found = field;
+		// The members of a pack, `T... items`, are named `items.0`, `items.1`…
+		if (!found && k + 1 < parts.len)
+		{
+			String joined = string::tformat("%s.%s", part, parts[k + 1]);
+			foreach (&field : current.info().symbol.fields) if (field.name == joined) found = field;
+			if (found)
+			{
+				part = joined;
+				k++;
+			}
+		}
+		walked = walked.len ? string::tformat("%s.%s", walked, part) : part;
 		if (!found)
 		{
 			report(token, UNKNOWN_MEMBER, "%s `%s` has no member `%s`", what, owner, walked);
@@ -526,7 +542,7 @@ fn bool opens_block(Keyword keyword)
 {
 	switch (keyword)
 	{
-		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: case TEST: case ASSERTION: case ASM: case VA_INIT: case MODEL: return true;
+		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: case TEST: case ASSERTION: case ASM: case VA_INIT: case MODEL: case EACH: return true;
 		default: return false;
 	}
 }

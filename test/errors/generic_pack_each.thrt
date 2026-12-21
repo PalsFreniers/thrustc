@@ -1,0 +1,4 @@
+// `each` walks the values of a pack, not a value.
+fn total[T] T value -> int as 0 each T v in value go v + end end
+
+fn main -> int as 1 total[int] end

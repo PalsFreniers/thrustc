@@ -1,0 +1,2 @@
+// The pack takes the last types: it is the last parameter.
+fn show[T...,U] T... values U last as end

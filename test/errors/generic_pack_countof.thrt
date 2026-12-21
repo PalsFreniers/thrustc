@@ -1,0 +1,4 @@
+// `U` is one type, `countof` counts the types of a pack.
+fn count[U] -> int as countof U end
+
+fn main -> int as count[int] end

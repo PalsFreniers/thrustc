@@ -20,6 +20,7 @@ struct Generic
 	String       full;        // Its name with its namespaces, `io::max`, or `List:push` for a method.
 	List{Bound}  bounds;      // The models that its type parameters want, `[T is Ordered]`.
 	List{DataType} values;    // For each parameter, the type of its value, `uint` for `[uint N]`, or NO_TYPE for a type.
+	bool           pack;      // The last parameter takes the rest of the types, 0 or more: `[T...]`.
 }
 
 struct Bound
@@ -70,6 +71,8 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 			value_type = self.constant_parameter_type(token);
 			token = pieces[at++];
 		}
+		bool pack = value_type == NO_TYPE && token.text.ends_with("...");
+		if (pack) token = self.piece(token, 0, token.text[:token.text.len - 3]);
 		String parameter = token.text;
 		if (!is_identifier(parameter)) bad_type_parameters(token, string::tformat("`%s` is not a valid type parameter name", parameter));
 		foreach (other : generic.parameters)
@@ -90,6 +93,12 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 		}
 		generic.parameters.push(token);
 		generic.values.push(value_type);
+		if (pack)
+		{
+			generic.pack = true;
+			if (pieces[at].text == "is") bad_type_parameters(pieces[at], string::tformat("the pack `%s...` takes any types, it wants no model", parameter));
+			if (pieces[at].text != "]") bad_type_parameters(pieces[at], string::tformat("the pack `%s...` takes the last types, it must be the last parameter", parameter));
+		}
 		if (at < pieces.len() && pieces[at].text == "is")
 		{
 			if (value_type != NO_TYPE) bad_type_parameters(pieces[at], string::tformat("the constant parameter `%s` takes a value, which satisfies no model", parameter));
@@ -163,6 +172,10 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 			note(owner.token.loc, "`%s` is declared here", owner.name);
 			help("name the type parameters of the struct, in order: they are bound to the types of the instance");
 			abort_compilation();
+		}
+		if (generic.pack != self.generics.get(owner.name)!!.pack)
+		{
+			bad_type_parameters(name, string::tformat("the last type parameter of `%s` is %s: write it %s", owner.name, generic.pack ? "a type" : "a pack", generic.pack ? "without `...`" : "with `...`, such as `T...`"));
 		}
 	}
 	Symbol* symbol = self.declare(key, { .kind = kind, .token = base, .text = header.str_view(), .deprecated = pending.deprecated });
@@ -343,7 +356,7 @@ fn bool is_type_path(String text)
 fn void bad_type_parameters(Token* token, String message) @noreturn
 {
 	report(token, TYPE_PARAMETERS_SYNTAX, "%s", message);
-	help("write the parameters between brackets, separated by commas: a type is a name, `T`, with the models it wants after `is`, `T is Ordered`, and a constant its type then its name, `uint N`");
+	help("write the parameters between brackets, separated by commas: a type is a name, `T`, with the models it wants after `is`, `T is Ordered`, and a constant its type then its name, `uint N`; the last can be a pack of types, `T...`");
 	abort_compilation();
 }
 
@@ -421,11 +434,14 @@ fn String Parser.instance_name(&self, Token* token, sz start, String text, sz op
 {
 	String base = text[:open];
 	String list = text[open + 1..];
-	if (!list.ends_with("]") || list.len == 1) bad_type_arguments(token, "the types must be between `[` and `]`, separated by commas");
-	*arguments = self.type_arguments(token, start + open + 1, list[:list.len - 1], generic);
-	if (arguments.len != generic.parameters.len())
+	// A pack takes 0 types or more: `show[]`.
+	bool empty = list == "]" && generic.pack;
+	if (!list.ends_with("]") || (list.len == 1 && !empty)) bad_type_arguments(token, "the types must be between `[` and `]`, separated by commas");
+	*arguments = empty ? {} : self.type_arguments(token, start + open + 1, list[:list.len - 1], generic);
+	sz wanted = generic.parameters.len() - (generic.pack ? 1 : 0);
+	if (generic.pack ? arguments.len < wanted : arguments.len != wanted)
 	{
-		report(token, TYPE_ARGUMENT_COUNT, "`%s` takes %d type%s but %d %s given", base, generic.parameters.len(), generic.parameters.len() == 1 ? "" : "s", arguments.len, arguments.len == 1 ? "is" : "are");
+		report(token, TYPE_ARGUMENT_COUNT, "`%s` takes %s%d type%s but %d %s given", base, generic.pack ? "at least " : "", wanted, wanted == 1 ? "" : "s", arguments.len, arguments.len == 1 ? "is" : "are");
 		note(generic.name.loc, "`%s` is declared here", base);
 		help("give one type for each parameter, in order");
 		abort_compilation();
@@ -459,11 +475,53 @@ fn Symbol*[] Parser.type_arguments(&self, Token* token, sz start, String list, G
 		if (c == '(' || c == '[') depth++;
 		if (c == ')' || c == ']') depth--;
 		if (c != ',' || depth) continue;
-		types.push(self.generic_argument(token, start + first, list[first:i - first], generic, types.len()));
+		self.add_argument(&types, token, start + first, list[first:i - first], generic);
 		first = i + 1;
 	}
-	types.push(self.generic_argument(token, start + first, list[first..], generic, types.len()));
+	self.add_argument(&types, token, start + first, list[first..], generic);
 	return types.array_view();
+}
+
+<*
+ The argument `text` of a list, or the types of a pack, `T...`, which passes them on.
+*>
+fn void Parser.add_argument(&self, List{Symbol*}* types, Token* token, sz start, String text, Generic* generic)
+{
+	String trimmed = text.trim();
+	if (!trimmed.ends_with("...")) return types.push(self.generic_argument(token, start, text, generic, types.len()));
+	Symbol* pack = self.pack_named(token, trimmed[:trimmed.len - 3]);
+	self.refer(token, pack, start + text.len - text.trim_left().len, trimmed.len - 3);
+	foreach (type : pack.arguments) types.push(type);
+}
+
+<*
+ The pack of types that `name` names, in a word such as `countof T` or `show[T...]`.
+*>
+fn Symbol* Parser.pack_named(&self, Token* token, String name)
+{
+	Symbol*? symbol = self.find(name);
+	if (try symbol) if (symbol.kind == PACK) return symbol;
+	report(token, NOT_A_PACK, "`%s` is not a pack of types", name);
+	if (try symbol) if (symbol.token) note(symbol.token.loc, "`%s` is declared here", name);
+	help("a pack is the last type parameter of a generic, written with `...`: `fn show[T...] T... values as … end`");
+	abort_compilation();
+}
+
+<*
+ `countof T`: the number of the types of the pack `T`.
+*>
+fn long Parser.countof(&self, Token* keyword)
+{
+	Token* name = self.expect(keyword, WORD, "pack of types");
+	return self.pack_named(name, name.text).arguments.len;
+}
+
+fn void pack_alone(Token* token, String name, Symbol* symbol) @noreturn
+{
+	report(token, PACK_ALONE, "`%s` is a pack of %d type%s, not a type", name, symbol.arguments.len, symbol.arguments.len == 1 ? "" : "s");
+	if (symbol.token) note(symbol.token.loc, "`%s` is declared here", name);
+	help("walk its values with `each %s value in values go … end`, pass its types on with `%s...` between brackets, or count them with `countof %s`", name, name, name);
+	abort_compilation();
 }
 
 <*
@@ -549,7 +607,9 @@ fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Sym
 	// Inside the body of another instance: only the bindings made here are undone.
 	sz mark = self.bind(generic, arguments);
 	self.enter_generic(generic);
-	self.push_buffer(expanded(generic.words.array_view()[:generic.body], origin));
+	function.packs.tinit();
+	self.push_buffer(self.spread(generic, arguments, expanded(generic.words.array_view()[:generic.body], origin), &function.packs));
+	if (generic.pack) function.pack = arguments[generic.parameters.len() - 1..];
 	function.signature = self.signature(AS, &instance.params, function.token, &header);
 	self.leave_generic();
 	self.unbind(mark);
@@ -593,7 +653,9 @@ fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name
 	Token* origin = instance_origin(use, generic);
 	sz mark = self.bind(generic, arguments);
 	self.enter_generic(generic);
-	self.push_buffer(with_end(generic, generic.words.array_view(), origin));
+	List{String} names;
+	names.tinit();
+	self.push_buffer(self.spread(generic, arguments, with_end(generic, generic.words.array_view(), origin), &names));
 	if (generic.keyword.keyword == STRUCT)
 	{
 		self.struct_members(generic.name, name, &generic.pending);
@@ -608,6 +670,122 @@ fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name
 	instance.origin = generic;
 	instance.arguments = arguments;
 	self.bound_claims(use, generic, arguments);
+}
+
+<*
+ `words` with each `T... values` of the pack `T` spread, one type and one name for each type of the pack:
+ `T values.0 T values.1`, a mark binding `T` to the type before it and undoing it after. The names, `values`, go to
+ `names`. After `->`, the types of the results have no names.
+*>
+fn Token*[] Parser.spread(&self, Generic* generic, Symbol*[] arguments, Token*[] words, List{String}* names)
+{
+	if (!generic.pack) return words;
+	Token* parameter = generic.parameters[^1];
+	Symbol*[] types = arguments[generic.parameters.len() - 1..];
+	String packed = string::tformat("%s...", parameter.text);
+	List{Token*} spread;
+	spread.tinit();
+	bool results;
+	for (sz i = 0; i < words.len; i++)
+	{
+		Token* word = words[i];
+		if (word.kind == KEYWORD && word.keyword == ARROW) results = true;
+		if (word.kind != WORD || word.text != packed)
+		{
+			spread.push(word);
+			continue;
+		}
+		Token* name = !results && i + 1 < words.len && words[i + 1].kind == WORD ? words[++i] : null;
+		if (name) names.push(name.text);
+		foreach (k, type : types)
+		{
+			spread.push(binding_mark(word, parameter.text, type));
+			spread.push(self.renamed(word, parameter.text));
+			spread.push(binding_mark(word, parameter.text, null));
+			if (name) spread.push(self.renamed(name, string::tformat("%s.%d", name.text, k)));
+		}
+	}
+	return spread.array_view();
+}
+
+<*
+ A mark that `next` reads: `name` names `type` until the mark without a type.
+*>
+fn Token* binding_mark(Token* at, String name, Symbol* type) => mem::tnew(Token, { .kind = MARK, .text = name, .bound = type, .loc = at.loc });
+
+<*
+ `values`, a pack of values, pushes them all, the last on top.
+*>
+fn void Parser.pack_values(&self, Token* token, String name)
+{
+	Token*[] words = mem::talloc_array(Token*, self.current.pack.len);
+	foreach (i, &word : words) *word = self.renamed(token, string::tformat("%s.%d", name, i));
+	self.push_buffer(words);
+}
+
+<*
+ `each T value in values go … end`: the body once for each value of the pack `values`, from the first to the last,
+ with `T` its type and `value` the value bound as by `let`. A mark binds `T` while the words of each turn are read.
+*>
+fn void Parser.each(&self, Token* keyword)
+{
+	if (!self.current) self.function_only(keyword);
+	Token* type = self.expect(keyword, WORD, "type name");
+	Token* value = self.expect(type, WORD, "value name");
+	Token* in = self.expect_keyword(value, IN, "each");
+	Token* pack = self.expect(in, WORD, "pack of values");
+	if (!self.current.packs.contains(pack.text))
+	{
+		report(pack, NOT_A_PACK, "`%s` is not a pack of values", pack.text);
+		help("`each` walks the values of a parameter `T... values` of a generic function");
+		abort_compilation();
+	}
+	self.expect_keyword(pack, DO, "each");
+	List{Token*} body;
+	body.tinit();
+	int depth;
+	Token* end;
+	while (true)
+	{
+		Token*? popped = self.next();
+		if (catch popped) unclosed_definition(keyword, "expected `end` at the end of the `each`");
+		Token* token = popped;
+		if (token.kind == KEYWORD && token.keyword == END && depth == 0)
+		{
+			end = token;
+			break;
+		}
+		if (token.kind == KEYWORD && token.keyword == END) depth--;
+		if (token.kind == KEYWORD && opens_block(token.keyword)) depth++;
+		body.push(token);
+	}
+	// shortcut: a `defer` in the body is replayed after the mark that undoes `T`, test it when a program needs one.
+	List{Token*} words;
+	words.tinit();
+	foreach (i, bound : self.current.pack)
+	{
+		words.push(binding_mark(keyword, type.text, bound));
+		words.push(self.renamed(pack, string::tformat("%s.%d", pack.text, i)));
+		Token* let = self.renamed(keyword, "let");
+		let.keyword = LET;
+		words.push(let);
+		words.push(type);
+		words.push(value);
+		words.push(in);
+		foreach (word : body) words.push(word);
+		words.push(end);
+		words.push(binding_mark(keyword, type.text, null));
+	}
+	self.push_buffer(words.array_view());
+}
+
+fn Token* Parser.expect_keyword(&self, Token* after, Keyword keyword, String what)
+{
+	Token*? token = self.next();
+	if (try token) if (token.kind == KEYWORD && token.keyword == keyword) return token;
+	report(@ok(token) ? token!! : after, EXPECTED_TOKEN, "expected `%s` after `%s`", keyword.word, after.text);
+	help("write it as `each T value in values go … end`");
+	abort_compilation();
 }
 
 <*
@@ -635,7 +813,7 @@ fn Token*[] expanded(Token*[] words, Token* origin)
 fn Symbol*? Parser.lookup(&self, String name)
 {
 	Symbol* symbol = self.find(name)!;
-	return symbol.parameter && symbol.kind != CONST ? self.symbol_of(symbol.type) : symbol;
+	return symbol.parameter && symbol.kind == TYPE ? self.symbol_of(symbol.type) : symbol;
 }
 
 <*
@@ -643,7 +821,7 @@ fn Symbol*? Parser.lookup(&self, String name)
 *>
 fn Symbol*? Parser.lookup_type(&self, String name)
 {
-	if (try symbol = self.find(name, true)) return symbol.parameter && symbol.kind != CONST ? self.symbol_of(symbol.type) : symbol;
+	if (try symbol = self.find(name, true)) return symbol.parameter && symbol.kind == TYPE ? self.symbol_of(symbol.type) : symbol;
 	return self.lookup(name);
 }
 
@@ -655,18 +833,31 @@ fn sz Parser.bind(&self, Generic* generic, Symbol*[] arguments)
 	sz mark = self.bound.len();
 	foreach (i, parameter : generic.parameters)
 	{
-		Shadow shadow = { .name = parameter.text };
-		if (try previous = self.symbols.get_ref(parameter.text))
+		if (generic.pack && i == generic.parameters.len() - 1)
 		{
-			shadow.previous = *previous;
-			shadow.existed = true;
+			self.bind_name(parameter.text, mem::tnew(Symbol, { .kind = PACK, .token = parameter, .name = parameter.text, .arguments = arguments[i..] }));
+			break;
 		}
-		self.bound.push(shadow);
-		Symbol bound = *arguments[i];
-		bound.parameter = true;
-		self.symbols.set(parameter.text, bound);
+		self.bind_name(parameter.text, arguments[i]);
 	}
 	return mark;
+}
+
+<*
+ `name` names `symbol` until `unbind`, as a type parameter.
+*>
+fn void Parser.bind_name(&self, String name, Symbol* symbol)
+{
+	Shadow shadow = { .name = name };
+	if (try previous = self.symbols.get_ref(name))
+	{
+		shadow.previous = *previous;
+		shadow.existed = true;
+	}
+	self.bound.push(shadow);
+	Symbol bound = *symbol;
+	bound.parameter = true;
+	self.symbols.set(name, bound);
 }
 
 fn void Parser.unbind(&self, sz mark = 0)

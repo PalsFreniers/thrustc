@@ -90,6 +90,8 @@ struct Function
 	bool           test;    // A `test` block of a file of `tests/`.
 	bool           caller_place; // Its last parameter, a `str`, is given by the compiler: the place of the call.
 	bool           noreturn;
+	List{String}   packs;   // Of an instance, its parameters `T... values`: each word `values` pushes all their values.
+	Symbol*[]      pack;    // The types of the pack `T...` of an instance.
 }
 
 enum StepKind : char

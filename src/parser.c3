@@ -14,6 +14,7 @@ enum SymbolKind : char (String label)
 	GENERIC  { "generic function" },
 	GENERIC_TYPE { "generic type" },
 	NAMESPACE { "namespace" },
+	PACK      { "type pack" },
 }
 
 struct Member
@@ -448,6 +449,7 @@ fn Symbol* Parser.type_named(&self, Token* name)
 
 fn void not_a_type(Token* token, String name, Symbol* symbol) @noreturn
 {
+	if (symbol.kind == PACK) pack_alone(token, name, symbol);
 	report(token, NOT_A_TYPE, "`%s` is %s %s, not a type", name, article(symbol.kind.label), symbol.kind.label);
 	help("the types are the built-in ones and those declared with `struct`, `union`, `enum`, `type` and `alias`");
 	abort_compilation();
@@ -488,6 +490,7 @@ fn void Parser.parse(&self, Token* token)
 		case CSTR:      self.program.ops.push({ .kind = PUSH_CSTR, .token = token, .text = token.str });
 		case WORD:      self.word(token);
 		case KEYWORD:   self.keyword(token);
+		case MARK:      unreachable();
 	}
 }
 
@@ -522,6 +525,7 @@ fn void Parser.word(&self, Token* token)
 		self.emit(CALL, token, function: function);
 		return;
 	}
+	if (self.current && self.current.packs.contains(token.text)) return self.pack_values(token, token.text);
 	if (try local = self.locals.get_ref(token.text))
 	{
 		self.refer(token, local);
@@ -565,6 +569,7 @@ fn void Parser.word(&self, Token* token)
 		case GENERIC:  self.generic_without_types(token, symbol);
 		case GENERIC_TYPE: self.unknown_word(token);
 		case NAMESPACE: self.unknown_word(token);
+		case PACK:     pack_alone(token, token.text, symbol);
 	}
 }
 
@@ -626,6 +631,8 @@ fn void Parser.keyword(&self, Token* token)
 		case VA_INIT:
 			if (!self.current) self.function_only(token);
 			self.open(token, VA_OPEN);
+		case EACH:     self.each(token);
+		case COUNTOF:  self.emit_push(token, INT, self.countof(token));
 		case VA_REBIND:
 			if (!self.current) self.function_only(token);
 			self.emit(VA_REBIND, token);

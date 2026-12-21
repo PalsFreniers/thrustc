@@ -1,0 +1,49 @@
+// Packs of types: `[T...]` takes 0 types or more, and `T... values` one value of each.
+addin "std/io"
+use std
+
+// The number of the values, then each value on its line.
+fn show[T...] T... values as
+  countof T :println
+  each T v in values go v :println end
+end
+
+// The sum of integers of any types.
+fn sum[T...] T... values -> int as
+  0 each T v in values go v @int + end
+end
+
+// The values and their types go on to another instance, or into a `va_list`.
+fn relay[T...] T... values as values show[T...] end
+fn listed[T...] T... values -> uint as va_init values end :len end
+
+// The results can be a pack too.
+fn same[T...] T... values -> T... as values end
+
+// A type before the pack: the pack takes the rest.
+fn tagged[U,T...] U tag T... values -> int as
+  static_assert "a tag and two values" countof T 2 = end
+  values sum[T...] tag @int +
+end
+
+// A tuple, whose members are `items.0`, `items.1`…
+struct Tuple[T...] T... items end
+
+fn Tuple[T...]:size ptr Tuple[T...] self -> int as countof T end
+
+fn main -> int as
+  show[]
+  1 "two" true show[int,str,bool]
+  1 2 @int8 3 @uint16 sum[int,int8,uint16] :println
+  4 "four" relay[int,str]
+  1 2 3 listed[int,int,int] :println
+  5 6 same[int,int] - :println
+  100 1 2 tagged[int,int,int] :println
+  alloc Tuple[int,str] pair 1 end
+  42 pair .Tuple[int,str].items.0
+  "hi" pair .Tuple[int,str].items.1
+  pair ,Tuple[int,str].items.1 :println
+  pair ,Tuple[int,str].items.0 :println
+  pair :size :println
+  0
+end

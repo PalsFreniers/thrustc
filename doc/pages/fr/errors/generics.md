@@ -70,7 +70,7 @@ fn main -> int as value first[int] end
 
 ## E1005: paramètres de type mal formés
 
-Les paramètres d'un générique sont séparés par des virgules entre `[` et `]` : un paramètre de type est un nom, suivi peut-être de `is` et de ses models, et un paramètre constant est un type puis un nom, `uint N`. Un nom est fait de lettres, de chiffres et de `_`, et ne commence pas par un chiffre.
+Les paramètres d'un générique sont séparés par des virgules entre `[` et `]` : un paramètre de type est un nom, suivi peut-être de `is` et de ses models, et un paramètre constant est un type puis un nom, `uint N`. Le dernier paramètre peut être un paquet, `T...`, sans models. Un nom est fait de lettres, de chiffres et de `_`, et ne commence pas par un chiffre.
 
 ```thrust
 fn max[T,] T a T b -> T as if a b > go a else b end end
@@ -162,4 +162,36 @@ Donner une valeur qui tient :
 ```thrust
 fn small[uint8 N] -> uint8 as N end
 fn main -> int as small[200] _ 0 end
+```
+
+## E1011: paquet employé comme un type
+
+Un paquet de types, `T...`, contient plusieurs types : ce n'est pas un type. Parcourir ses valeurs avec `each`, transmettre ses types par `T...` entre crochets, ou les compter avec `countof`.
+
+```thrust
+fn total[T...] T value -> int as value @int end
+fn main -> int as 1 total[int] end
+```
+
+Prendre une valeur de chaque type, et les parcourir :
+
+```thrust
+fn total[T...] T... values -> int as 0 each T v in values go v @int + end end
+fn main -> int as 1 total[int] end
+```
+
+## E1012: pas un paquet
+
+`each` parcourt un paquet de valeurs, un paramètre `T... values`, et `countof` compte un paquet de types, `T...` : aucun des deux ne prend une seule valeur ou un seul type.
+
+```thrust
+fn count[U] -> int as countof U end
+fn main -> int as count[int] end
+```
+
+Faire du paramètre un paquet :
+
+```thrust
+fn count[U...] -> int as countof U end
+fn main -> int as count[int] end
 ```

@@ -1,0 +1,8 @@
+[ERROR E1011] test/errors/generic_pack_alone.thrt:2:16 => `T` is a pack of 1 type, not a type
+    2 | fn first[T...] T value as value end
+      |                ^
+[NOTE] test/errors/generic_pack_alone.thrt:4:21 => instantiated from `first[int]`
+[NOTE] test/errors/generic_pack_alone.thrt:2:10 => `T` is declared here
+[HELP] walk its values with `each T value in values go … end`, pass its types on with `T...` between brackets, or count them with `countof T`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1011`.

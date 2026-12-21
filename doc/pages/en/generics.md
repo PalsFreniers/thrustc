@@ -39,6 +39,23 @@ In the generic, the parameter is a constant: it pushes its value, and works in t
 
 @example generic_constants
 
+## Packs of types
+
+```text
+fn <name>[…,T...] … T... <values> … as … end
+```
+
+The last parameter can be a pack, `T...`: it takes the remaining types, 0 or more, as in `show[]` and `show[int,str]`, and wants no model ([E1005](errors/generics)). A pack is not a type ([E1011](errors/generics)), it is used in four ways:
+
+- `T... values` in a signature is one parameter for each type, named `values.0`, `values.1`…, and the word `values` pushes them all, the last on top: `va_init values end` makes a `va_list` of them. After `->`, `T...` is one result for each type.
+- `each T v in values go … end` compiles its body once for each value, from the first: `T` is the type of the value and `v` the value, bound as by `let`.
+- `T...` between brackets passes the types on: `values show[T...]`, `Tuple[int,T...]`.
+- `countof T` is the number of the types, known while compiling: in the code, `static_assert` and the sizes.
+
+In a struct or a union, `T... items` is one member for each type, `items.0`, `items.1`…, read as `pair.items.0` or `,Tuple[int,str].items.1`. `each` and `countof` only take the packs of a generic ([E1012](errors/generics)).
+
+@example generic_packs
+
 ## Checks
 
 At the declaration, the compiler checks the type parameters and the blocks of the function. The rest is checked for each instance, as if the function were written with its types: `a b >` must be valid for the types given. An error in an instance shows where the instance comes from, with a note `instantiated from max[int]`. A generic function that is never used is not checked further. `static_assert` with `istype` can require a type.

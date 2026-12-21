@@ -159,6 +159,8 @@ enum Code : ushort (String id)
 	INSTANTIATION_LIMIT    { "E1008" },
 	CONSTANT_PARAMETER_TYPE { "E1009" },
 	CONSTANT_ARGUMENT      { "E1010" },
+	PACK_ALONE             { "E1011" },
+	NOT_A_PACK             { "E1012" },
 	// Projects: doc/pages/*/errors/project.md
 	PROJECT_BLOCK          { "E1101" },
 	PROJECT_SETTING        { "E1102" },

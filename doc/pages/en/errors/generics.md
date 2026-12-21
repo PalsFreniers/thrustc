@@ -70,7 +70,7 @@ fn main -> int as value first[int] end
 
 ## E1005: malformed type parameters
 
-The parameters of a generic are separated by commas between `[` and `]`: a type parameter is a name, maybe followed by `is` and its models, and a constant parameter is a type then a name, `uint N`. A name is made of letters, digits and `_`, and does not start with a digit.
+The parameters of a generic are separated by commas between `[` and `]`: a type parameter is a name, maybe followed by `is` and its models, and a constant parameter is a type then a name, `uint N`. The last parameter can be a pack, `T...`, without models. A name is made of letters, digits and `_`, and does not start with a digit.
 
 ```thrust
 fn max[T,] T a T b -> T as if a b > go a else b end end
@@ -162,4 +162,36 @@ Give a value that fits:
 ```thrust
 fn small[uint8 N] -> uint8 as N end
 fn main -> int as small[200] _ 0 end
+```
+
+## E1011: pack used as a type
+
+A pack of types, `T...`, holds several types: it is no type itself. Walk its values with `each`, pass its types on with `T...` between brackets, or count them with `countof`.
+
+```thrust
+fn total[T...] T value -> int as value @int end
+fn main -> int as 1 total[int] end
+```
+
+Take one value of each type, and walk them:
+
+```thrust
+fn total[T...] T... values -> int as 0 each T v in values go v @int + end end
+fn main -> int as 1 total[int] end
+```
+
+## E1012: not a pack
+
+`each` walks a pack of values, a parameter `T... values`, and `countof` counts a pack of types, `T...`: neither takes a single value or type.
+
+```thrust
+fn count[U] -> int as countof U end
+fn main -> int as count[int] end
+```
+
+Make the parameter a pack:
+
+```thrust
+fn count[U...] -> int as countof U end
+fn main -> int as count[int] end
 ```

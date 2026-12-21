@@ -89,7 +89,16 @@ fn Token*? Parser.next(&self)
 		}
 		else if (try token = stream.tokens.pop())
 		{
-			return self.last = token;
+			if (token.kind != MARK) return self.last = token;
+			if (token.bound)
+			{
+				self.bind_name(token.text, token.bound);
+			}
+			else
+			{
+				self.unbind(self.bound.len() - 1);
+			}
+			continue;
 		}
 		self.streams.pop()!!;
 	}

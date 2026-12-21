@@ -1,0 +1,4 @@
+// `T` is several types: only `each` names one of them.
+fn first[T...] T value as value end
+
+fn main -> int as 1 first[int] end

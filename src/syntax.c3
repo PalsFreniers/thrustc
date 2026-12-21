@@ -320,6 +320,8 @@ enum Keyword : char (String word)
 	TYPEID   { "typeid" },
 	VA_REBIND { "va_rebind" },
 	MODEL    { "model" },
+	EACH     { "each" },
+	COUNTOF  { "countof" },
 }
 
 enum TokenKind : char (String label)
@@ -331,6 +333,7 @@ enum TokenKind : char (String label)
 	CSTR    { "a C-style string" },
 	CHAR    { "a character" },
 	KEYWORD { "a keyword" },
+	MARK    { "a mark" },   // Read by `next`, never parsed: binds `text` to `bound`, or undoes the last binding without it.
 }
 
 struct Loc
@@ -354,6 +357,7 @@ struct Token
 	bool      first;
 	bool      instance;  // The use of a generic function that its words were instantiated from.
 	bool      replay;    // A `defer` whose words are compiled where its block ends.
+	Symbol*   bound;     // Of a mark: the type that its name takes.
 }
 
 fn Token* Token.like(&self, TokenKind kind, String text, Keyword keyword = END)
