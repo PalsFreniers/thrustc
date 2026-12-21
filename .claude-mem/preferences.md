@@ -15,3 +15,4 @@ Ne pas deviner sur un choix de conception du langage.
 chacune compréhensible seule. Pour les détails sans impact (nom d'une variable locale), suivre le style
 existant sans demander. En cas de doute sur ce qui compte comme un détail, demander.
 - Suppression récursive (fs::remove_all et semblables) : ne JAMAIS la lancer sur la machine de l utilisateur, seulement dans un conteneur Docker sans aucun dossier monté (demandé le 2026-12-20).
+- Les points « non vérifié » ne restent pas en liste : l'utilisateur veut qu'on les vérifie (test, essai). Les inclure dans le plan de l'étape suivante, ou les vérifier avant de demander le commit. (2026-12-21)

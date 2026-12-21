@@ -2,7 +2,7 @@ module thrust;
 import std::io::file, std::collections;
 
 const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
-const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format", "traits", "generic_constants", "generic_packs" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format", "traits", "generic_constants", "generic_packs", "array_items" };
 
 fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
 {
@@ -43,8 +43,8 @@ fn void bindings_get_an_address_in_the_frame() @test => expect_output("addrof_bi
 
 fn void indices_are_checked_when_the_program_runs() @test
 {
-	String[] cases = { "index", "negative", "range" };
-	String[] errors = { "14:51: index 4", "15:59: index -1", "16:34: range 1..6" };
+	String[] cases = { "index", "negative", "range", "item" };
+	String[] errors = { "14:51: index 4 out of the bounds of 4 elements", "15:59: index -1 out of the bounds of 4 elements", "16:34: range 1..6 out of the bounds of 4 elements", "17:85: index 1 out of the bounds of 1 element" };
 	foreach (target : LINUX_TARGETS)
 	{
 		Outcome inside = build_and_run("bounds", target, "-O2");
@@ -56,7 +56,7 @@ fn void indices_are_checked_when_the_program_runs() @test
 			Outcome outside = build_and_run("bounds", target, "-O2", { which }, which);
 			// What the program wrote comes first, then the place and the values.
 			test::eq(outside.run.out, "1\n");
-			test::eq(outside.run.err, string::tformat("test/programs/bounds.thrt:%s out of the bounds of 4 elements\n", errors[i]));
+			test::eq(outside.run.err, string::tformat("test/programs/bounds.thrt:%s\n", errors[i]));
 			test::eq(outside.run.code, 101);
 		}
 	}

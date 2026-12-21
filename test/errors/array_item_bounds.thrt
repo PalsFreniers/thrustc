@@ -1,0 +1,7 @@
+// The index of `items` is known: it must be in the array.
+struct Grid alloc int cells 4 end end
+
+fn main -> int as
+  alloc Grid grid 1 end
+  grid.cells.items.4
+end

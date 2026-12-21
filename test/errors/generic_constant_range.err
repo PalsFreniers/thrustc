@@ -1,6 +1,6 @@
-[ERROR E1010] test/errors/generic_constant_range.thrt:2:19 => the parameter `N` takes a value of `uint8`, but `300` is an `int` of value 300
+[ERROR E1010] test/errors/generic_constant_range.thrt:2:25 => the parameter `N` takes a value of `uint8`, but `300` is an `int` of value 300
     2 | fn main -> int as small[300] _ 0 end
-      |                   ^~~~~~~~~~
+      |                         ^~~
 [NOTE] test/errors/generic_constant_range.thrt:1:16 => the parameter is declared here
 [HELP] give a value of `uint8` known while compiling, in its range
 aborting due to 1 previous error

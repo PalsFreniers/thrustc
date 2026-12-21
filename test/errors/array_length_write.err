@@ -1,0 +1,6 @@
+[ERROR E0511] test/errors/array_length_write.thrt:6:10 => `len` and `data` of an array are values: they cannot be written and have no address
+    6 |   8 grid .Grid.cells.len
+      |          ^~~~~~~~~~~~~~~
+[HELP] an element has an address: write `items.0` after the array instead of `len` or `data`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0511`.

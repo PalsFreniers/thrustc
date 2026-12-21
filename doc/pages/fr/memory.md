@@ -29,7 +29,7 @@ Sur un binding ou un paramètre de type `ptr S`, et sur le nom d'un `alloc` de s
 
 ## Les mots `,T` et `.T`
 
-`,T` lit un `T` à l'adresse du sommet de pile, et `.T` en écrit un. `,T.membre` et `.T.membre` ne lisent ou n'écrivent que ce membre, à travers des structs imbriquées si besoin. L'adresse doit être un `ptr T` ou un `ptr`. Ces mots sont des raccourcis de `,` et `.` sur un `ptr` du type lu ou écrit, donc ils utilisent les [opérateurs](operators) que le programme définit. Un mot du même nom défini par le programme a la priorité.
+`,T` lit un `T` à l'adresse du sommet de pile, et `.T` en écrit un. `,T.membre` et `.T.membre` ne lisent ou n'écrivent que ce membre, à travers des structs imbriquées et les éléments de tableaux si besoin, `,Grid.cells.items.2` ; `T` est une struct ou une union. L'adresse doit être un `ptr T` ou un `ptr`. Ces mots sont des raccourcis de `,` et `.` sur un `ptr` du type lu ou écrit, donc ils utilisent les [opérateurs](operators) que le programme définit. Un mot du même nom défini par le programme a la priorité.
 
 @example accessors
 

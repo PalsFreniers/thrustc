@@ -1,0 +1,12 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt", "languageId": "thrust", "version": 1, "text": "fn twice[uint N] -> uint as N 2 * end\nfn show[T...] T... values -> int as\n  values _ _ countof T @int\n  each T v in values go v _ end\nend\nfn main -> int as twice[4] _ 1 2 show[int,int] end\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 0, "character": 28}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 2, "character": 21}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 2, "character": 3}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 3, "character": 7}}}
+{"jsonrpc": "2.0", "id": 14, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 3, "character": 25}}}
+{"jsonrpc": "2.0", "id": 15, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 5, "character": 34}}}
+{"jsonrpc": "2.0", "id": 16, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 3, "character": 25}}}
+{"jsonrpc": "2.0", "id": 17, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/packs.thrt"}, "position": {"line": 2, "character": 21}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

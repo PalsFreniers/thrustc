@@ -1,0 +1,7 @@
+// What an alloc holds is only known while the program runs.
+alloc int sizes 4 end
+
+fn main -> int as
+  static_assert "the first size is 0" sizes.items.0 0 = end
+  0
+end

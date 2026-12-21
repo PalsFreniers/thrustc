@@ -1,0 +1,7 @@
+// With `--unsafe-arrays`, an index of `items` out of the array is only a warning, as for `at`.
+struct Grid alloc int cells 4 end int tag end
+
+fn main -> int as
+  alloc Grid grid 1 end
+  grid.cells.items.4 _ 0
+end

@@ -1,0 +1,8 @@
+// The length of an array member is a value, not a place.
+struct Grid alloc int cells 4 end end
+
+fn main -> int as
+  alloc Grid grid 1 end
+  8 grid .Grid.cells.len
+  0
+end

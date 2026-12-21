@@ -1,0 +1,6 @@
+[ERROR E0802] test/errors/compile_time_memory.thrt:5:39 => `sizes.items.0` reads the memory of `sizes` while the program runs, it is not known while compiling
+    5 |   static_assert "the first size is 0" sizes.items.0 0 = end
+      |                                       ^~~~~~~~~~~~~
+[HELP] a compile time expression uses literals, constants, enumerators, stack words, operators, casts and layout queries
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0802`.

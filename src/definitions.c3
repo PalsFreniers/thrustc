@@ -133,6 +133,12 @@ fn void Parser.eval_word(&self, Token* token, Stack* stack)
 	if (catch symbol)
 	{
 		Cell? enumerator = self.enumerator_cell(token);
+		// `a.items.1`, `s.x`: what an alloc or a binding holds is only known while the program runs.
+		sz? dot = token.text.index_of_char('.');
+		if (catch enumerator) if (try dot) if (dot > 0 && self.place(token.text[:dot]))
+		{
+			not_compile_time(token, string::tformat("`%s` reads the memory of `%s` while the program runs, it is not known while compiling", token.text, token.text[:dot]));
+		}
 		if (catch enumerator) self.unknown_word(token, "compile time word");
 		return self.put(stack, enumerator);
 	}
@@ -363,8 +369,34 @@ struct Access
 {
 	long         offset;
 	DataType     type;
-	List{Member} hops;
+	List{Hop}    hops;
 	bool         memory;
+	long         length;   // `vals.len` of an array member: its known length, at least 1, read from no memory.
+	bool         address;  // `vals.data` of an array member: the address of its first element.
+}
+
+<*
+ A pointer that a path follows, at `offset` from the address before it, or a view that it indexes, `v.items.2`.
+*>
+struct Hop
+{
+	DataType type;
+	long     offset;
+	long     index;  // Of a view, the element reached.
+}
+
+fn bool is_index(String text)
+{
+	if (!text.len) return false;
+	foreach (c : text) if (!c.is_digit()) return false;
+	return true;
+}
+
+fn void array_parts(Token* token, String walked) @noreturn
+{
+	report(token, ARRAY_MEMBERS, "the array `%s` only has `len`, `data` and its elements `items.N`", walked);
+	help("an element is `items` then its index, written as a number: `%s.items.0`; use `at` for an index computed while running", walked);
+	abort_compilation();
 }
 
 fn Access Parser.resolve(&self, Token* token, String owner, DataType base, String path, String what = "binding")
@@ -378,7 +410,55 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 	{
 		String part = parts[k];
 		Field* found;
-		foreach (&field : current.info().symbol.fields) if (field.name == part) found = field;
+		Field element;
+		bool last = k + 1 == parts.len;
+		if (current.is_array() || current.is_slice())
+		{
+			// An array has `len`, `data` and `items.N`; a view also has `len` and `data` as its members.
+			if (current.is_array() && last && (part == "len" || part == "data"))
+			{
+				walked = walked.len ? string::tformat("%s.%s", walked, part) : part;
+				access.offset = offset;
+				access.type = part == "len" ? UINT : current.info().pointee;
+				if (part == "len") access.length = current.info().count;
+				access.address = part == "data";
+				break;
+			}
+			if (part == "items" && !last && is_index(parts[k + 1]))
+			{
+				long index = parts[k + 1].to_long()!!;
+				part = string::tformat("items.%s", parts[++k]);
+				if (current.is_slice())
+				{
+					// The element of a view is reached while running, as by `at`.
+					access.hops.push({ current, offset, index });
+					element = { part, current.info().symbol.fields[1].type.pointee(), 0, null };
+					offset = 0;
+				}
+				else
+				{
+					long count = current.info().count;
+					if (index >= count)
+					{
+						// As `at`: `--unsafe-arrays` makes it a warning, and the element is read past the end.
+						if (!self.options.unsafe_arrays) out_of_bounds(token, "the index %d is out of the bounds of an array of %d elements", index, count);
+						warn(token, UNCHECKED_BOUNDS, "the index %d is out of the bounds of an array of %d elements", index, count);
+						element = { part, current.info().pointee, index * current.info().pointee.bytes(self.bytes), null };
+					}
+					else
+					{
+						element = current.info().symbol.fields[index];
+						element.name = part;
+					}
+				}
+				found = &element;
+			}
+			else if (current.is_array() || (part != "len" && part != "data"))
+			{
+				array_parts(token, walked.len ? walked : owner);
+			}
+		}
+		if (!found) foreach (&field : current.info().symbol.fields) if (field.name == part) found = field;
 		// The members of a pack, `T... items`, are named `items.0`, `items.1`…
 		if (!found && k + 1 < parts.len)
 		{
@@ -397,7 +477,18 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 			List{String} members;
 			members.tinit();
 			foreach (field : current.info().symbol.fields) members.push(field.name);
-			suggest(part, members.array_view());
+			if (@ok(closest(part, members.array_view())))
+			{
+				suggest(part, members.array_view());
+			}
+			else if (members.len() <= 8)
+			{
+				// Nothing close: the few members that there are.
+				DString listed;
+				listed.tinit();
+				foreach (i, name : members) listed.appendf(i == 0 ? "`%s`" : i + 1 == members.len() ? " and `%s`" : ", `%s`", name);
+				help("the members of `%s` are %s", current.label(), listed.str_view());
+			}
 			abort_compilation();
 		}
 		// The path ends the text of the token: each part is found from the end.
@@ -405,7 +496,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		access.offset = offset + found.offset;
 		access.type = found.type;
 		if (walked.len == path.len) break;
-		if (found.type.has_fields() && !found.type.is_array() && !found.type.is_slice())
+		if (found.type.has_fields())
 		{
 			if (found.type.is_union() && access.hops.len() == 0) access.memory = true;
 			current = found.type;
@@ -413,7 +504,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 		}
 		else if (found.type.is_typed_pointer() && found.type.pointee().has_fields() && !found.type.pointee().is_array())
 		{
-			access.hops.push({ "", found.type, offset + found.offset });
+			access.hops.push({ found.type, offset + found.offset, 0 });
 			current = found.type.pointee();
 			offset = 0;
 		}
@@ -422,7 +513,7 @@ fn Access Parser.resolve(&self, Token* token, String owner, DataType base, Strin
 			no_members(token, string::tformat("member `%s` of %s `%s` has no members", walked, what, owner));
 		}
 	}
-	if (access.type.is_array() && access.hops.len() == 0) access.memory = true;
+	if (access.type.is_array() && access.hops.len() == 0 && !access.length && !access.address) access.memory = true;
 	return access;
 }
 
@@ -449,7 +540,19 @@ fn void Parser.push_memory(&self, Token* token, Symbol* memory, OpKind kind)
 *>
 fn void Parser.finish_member(&self, Token* token, Access* access, bool address, long skip)
 {
-	foreach (i, hop : access.hops) if (i >= skip) self.emit_memory(MEMBER, token, hop.offset, hop.type);
+	self.hops(token, access, skip);
+	if (access.length)
+	{
+		if (address) not_writable(token);
+		self.program.ops.push({ .kind = INTRINSIC, .token = token, .intrinsic = DROP });
+		self.emit_push(token, UINT, access.length);
+		return;
+	}
+	if (access.address)
+	{
+		if (address) not_writable(token);
+		address = true;
+	}
 	if (access.type.is_array())
 	{
 		self.emit_memory(MEMBER_ADDR, token, access.offset, pointer_to(access.type.pointee()));
@@ -457,6 +560,28 @@ fn void Parser.finish_member(&self, Token* token, Access* access, bool address, 
 		return;
 	}
 	self.emit_memory(address ? MEMBER_ADDR : MEMBER, token, access.offset, address ? pointer_to(access.type) : access.type);
+}
+
+<*
+ Follows the hops of `access` from the address on the stack, the first `skip` being there already: a pointer is
+ read, a view is indexed as by `at`.
+*>
+fn void Parser.hops(&self, Token* token, Access* access, long skip)
+{
+	foreach (i, hop : access.hops)
+	{
+		if (i >= skip) self.emit_memory(MEMBER, token, hop.offset, hop.type);
+		if (!hop.type.is_slice()) continue;
+		self.emit_push(token, INT, hop.index);
+		self.emit(INDEX, token);
+	}
+}
+
+fn void not_writable(Token* token) @noreturn
+{
+	report(token, ARRAY_MEMBERS, "`len` and `data` of an array are values: they cannot be written and have no address");
+	help("an element has an address: write `items.0` after the array instead of `len` or `data`");
+	abort_compilation();
 }
 
 <*
@@ -484,12 +609,17 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 		if (!declared) no_members(token, string::tformat("alloc `%s` has no type and no members", base));
 		if (declared.type.is_slice())
 		{
-			if (address || (path != "len" && path != "data"))
+			if (path.starts_with("items."))
 			{
-				report(token, ARRAY_MEMBERS, "the array `%s` only has `len` and `data`", base);
-				help("use `at %s <index> end` for the address of an element", base);
-				abort_compilation();
+				// As an array of its length, from the address of its first element.
+				Symbol* array = self.array_symbol(self.symbol_of(declared.fields[1].type.pointee()), place.size);
+				Access access = self.resolve(token, base, array.type, path, "alloc");
+				self.emit_memory(self.locals.has_key(base) ? PUSH_LOCAL : PUSH_MEM, token, place.value, declared.fields[1].type);
+				self.finish_member(token, &access, address, 0);
+				return true;
 			}
+			if (path != "len" && path != "data") array_parts(token, base);
+			if (address) not_writable(token);
 			if (path == "len")
 			{
 				self.emit_push(token, UINT, place.size);
@@ -510,12 +640,17 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 	bool pointer = declared && declared.type.is_typed_pointer() && declared.type.pointee().has_fields() && !declared.type.pointee().is_array();
 	if (!declared || (!declared.type.has_fields() && !pointer)) no_members(token, string::tformat("binding `%s` is not a struct", base));
 	Access access = self.resolve(token, base, pointer ? declared.type.pointee() : declared.type, path);
-	if (!pointer && !address && !access.memory)
+	if (!pointer && !address && !access.memory && !access.address)
 	{
 		long first = -1;
 		long count;
+		if (access.length)
+		{
+			self.emit_push(token, UINT, access.length);
+			return true;
+		}
 		long start = access.hops.len() ? access.hops[0].offset : access.offset;
-		long end = access.hops.len() ? start + 1 : start + access.type.bytes(self.bytes);
+		long end = start + (access.hops.len() ? access.hops[0].type : access.type).bytes(self.bytes);
 		foreach (i, member : declared.members)
 		{
 			if (member.offset < start || member.offset >= end) continue;

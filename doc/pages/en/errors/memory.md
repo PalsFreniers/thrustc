@@ -177,18 +177,18 @@ fn main -> int as offsetof Node value end
 
 ## E0511: array member that does not exist
 
-An array only has `len` and `data`. Its elements are reached with `at`, `.*`, `range` and `view`.
+An array only has `len`, `data` and its elements, `items.2`, whose index is written as a number. `len` and `data` are values: they cannot be written and have no address. An element whose index is computed is reached with `at`.
 
 ```thrust
 alloc int values 4 end
 fn main -> int as values.first end
 ```
 
-Use `at` for an element:
+Name an element:
 
 ```thrust
 alloc int values 4 end
-fn main -> int as at values 0 end , end
+fn main -> int as values.items.0 end
 ```
 
 ## E0512: index out of bounds

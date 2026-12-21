@@ -253,11 +253,16 @@ fn Token* Parser.joined(&self, Token* token)
 	DString text;
 	text.tinit();
 	text.append(token.text);
+	Token* previous = token;
 	while (depth > 0)
 	{
 		Token*? next = self.next();
 		if (catch next) bad_type_arguments(token, string::tformat("`%s` opens a `[` that is never closed", token.text));
-		text.appendf(" %s", next.text);
+		// The spaces of the line are kept, so that a part of the word, such as a wrong value, is shown at its place.
+		bool along = next.loc.file == previous.loc.file && next.loc.line == previous.loc.line && next.loc.col > previous.loc.col + previous.loc.len;
+		for (int i = 0; i < (along ? next.loc.col - previous.loc.col - previous.loc.len : 1); i++) text.append_char(' ');
+		text.append(next.text);
+		previous = next;
 		foreach (c : next.text)
 		{
 			if (c == '[') depth++;
@@ -273,8 +278,9 @@ fn Token* Parser.joined(&self, Token* token)
  The value of the constant parameter `parameter` of type `type`, from the expression `text` between the brackets of
  `token`: a constant that the instance binds to the name of the parameter.
 *>
-fn Symbol* Parser.constant_argument(&self, Token* token, String text, DataType type, Token* parameter)
+fn Symbol* Parser.constant_argument(&self, Token* token, sz start, String text, DataType type, Token* parameter)
 {
+	Token* place = self.piece(token, start + text.len - text.trim_left().len, text.trim());
 	Lexer* lexer = new_lexer(token.loc.file, text);
 	List{Token*} words;
 	words.tinit();
@@ -282,28 +288,32 @@ fn Symbol* Parser.constant_argument(&self, Token* token, String text, DataType t
 	{
 		Token* word = lexer.next();
 		if (!word) break;
+		// Each word at its place in the word of the instance.
+		Loc loc = word.loc;
 		word.loc = token.loc;
+		word.loc.col += (int)start + loc.col - 1;
+		word.loc.len = loc.len;
 		words.push(word);
 	}
-	Token* end = mem::tnew(Token, { .kind = KEYWORD, .keyword = END, .text = "end", .loc = token.loc });
+	Token* end = mem::tnew(Token, { .kind = KEYWORD, .keyword = END, .text = "end", .loc = place.loc });
 	words.push(end);
 	if (words.len() == 2 && words[0].kind == WORD)
 	{
 		Symbol*? named = self.lookup_type(words[0].text);
 		if (try named) if (named.kind == TYPE || named.kind == GENERIC_TYPE)
 		{
-			report(token, CONSTANT_ARGUMENT, "`%s` is a type, but the parameter `%s` takes a value of `%s`", words[0].text, parameter.text, type.label());
+			report(place, CONSTANT_ARGUMENT, "`%s` is a type, but the parameter `%s` takes a value of `%s`", words[0].text, parameter.text, type.label());
 			note(parameter.loc, "the parameter is declared here");
 			help("give a value known while compiling: a literal, a constant, an enumerator or an expression such as `SIZE 2 *`");
 			abort_compilation();
 		}
 	}
 	self.push_buffer(words.array_view());
-	Cell value = self.eval(token);
+	Cell value = self.eval(place);
 	bool fits = type == BOOL ? value.type == BOOL : type.is_enum() ? value.type == type : value.type.base().is_int() && !value.type.is_enum() && normalize(type, value.value, self.bits) == value.value && (type.is_signed() || value.value >= 0 || value.type.is_unsigned_wide(self.bits));
 	if (!fits)
 	{
-		report(token, CONSTANT_ARGUMENT, "the parameter `%s` takes a value of `%s`, but `%s` is %s `%s` of value %s", parameter.text, type.label(), text.trim(), article(value.type.label()), value.type.label(), value.text());
+		report(place, CONSTANT_ARGUMENT, "the parameter `%s` takes a value of `%s`, but `%s` is %s `%s` of value %s", parameter.text, type.label(), text.trim(), article(value.type.label()), value.type.label(), value.text());
 		note(parameter.loc, "the parameter is declared here");
 		help("give a value of `%s` known while compiling, in its range", type.label());
 		abort_compilation();
@@ -513,7 +523,9 @@ fn Symbol* Parser.pack_named(&self, Token* token, String name)
 fn long Parser.countof(&self, Token* keyword)
 {
 	Token* name = self.expect(keyword, WORD, "pack of types");
-	return self.pack_named(name, name.text).arguments.len;
+	Symbol* pack = self.pack_named(name, name.text);
+	self.refer(name, pack);
+	return pack.arguments.len;
 }
 
 fn void pack_alone(Token* token, String name, Symbol* symbol) @noreturn
@@ -533,7 +545,7 @@ fn Symbol* Parser.generic_argument(&self, Token* token, sz start, String text, G
 	if (generic && index < generic.values.len() && generic.values[index] != NO_TYPE)
 	{
 		if (!text.trim().len) bad_type_arguments(token, "a value is missing in the list");
-		return self.constant_argument(token, text, generic.values[index], generic.parameters[index]);
+		return self.constant_argument(token, start, text, generic.values[index], generic.parameters[index]);
 	}
 	String trimmed = text.trim();
 	sz skipped = text.len - text.trim_left().len;
@@ -718,6 +730,15 @@ fn Token* binding_mark(Token* at, String name, Symbol* type) => mem::tnew(Token,
 *>
 fn void Parser.pack_values(&self, Token* token, String name)
 {
+	// Its hover comes before those of the values, which have the same place.
+	if (recording && self.current.pack.len)
+	{
+		DString types;
+		types.tinit();
+		foreach (i, type : self.current.pack) types.appendf(i ? ", `%s`" : "`%s`", type.name);
+		Token* first = self.locals.get_ref(string::tformat("%s.0", name))!!.token;
+		mark(token, first, code_block(name, string::tformat("pack of %d values, of the types %s", self.current.pack.len, types.str_view())), true, 0, -1);
+	}
 	Token*[] words = mem::talloc_array(Token*, self.current.pack.len);
 	foreach (i, &word : words) *word = self.renamed(token, string::tformat("%s.%d", name, i));
 	self.push_buffer(words);
@@ -731,6 +752,7 @@ fn void Parser.each(&self, Token* keyword)
 {
 	if (!self.current) self.function_only(keyword);
 	Token* type = self.expect(keyword, WORD, "type name");
+	self.refer(type, mem::tnew(Symbol, { .kind = PACK, .token = type, .name = type.text, .arguments = self.current.pack }));
 	Token* value = self.expect(type, WORD, "value name");
 	Token* in = self.expect_keyword(value, IN, "each");
 	Token* pack = self.expect(in, WORD, "pack of values");
@@ -759,7 +781,6 @@ fn void Parser.each(&self, Token* keyword)
 		if (token.kind == KEYWORD && opens_block(token.keyword)) depth++;
 		body.push(token);
 	}
-	// shortcut: a `defer` in the body is replayed after the mark that undoes `T`, test it when a program needs one.
 	List{Token*} words;
 	words.tinit();
 	foreach (i, bound : self.current.pack)

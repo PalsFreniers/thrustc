@@ -177,18 +177,18 @@ fn main -> int as offsetof Node value end
 
 ## E0511: membre de tableau qui n'existe pas
 
-Un tableau n'a que `len` et `data`. On atteint ses éléments avec `at`, `.*`, `range` et `view`.
+Un tableau n'a que `len`, `data` et ses éléments, `items.2`, dont l'indice s'écrit en chiffres. `len` et `data` sont des valeurs : on ne peut ni les écrire ni prendre leur adresse. Un élément dont l'indice est calculé s'atteint avec `at`.
 
 ```thrust
 alloc int values 4 end
 fn main -> int as values.first end
 ```
 
-Utilisez `at` pour un élément :
+Nommez un élément :
 
 ```thrust
 alloc int values 4 end
-fn main -> int as at values 0 end , end
+fn main -> int as values.items.0 end
 ```
 
 ## E0512: indice hors limites

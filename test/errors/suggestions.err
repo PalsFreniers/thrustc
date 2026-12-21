@@ -9,6 +9,7 @@
 [ERROR E0508] test/errors/suggestions.thrt:5:38 => binding `p` has no member `z`
     5 | fn member -> int as 0 let Point p in p.z end end
       |                                      ^~~
+[HELP] the members of `Point` are `x` and `y`
 aborting due to 3 previous errors
 Some of these have detailed explanations: E0301, E0302, E0508.
 For more information about one of them, try `thrust --explain E0301`.

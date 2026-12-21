@@ -529,7 +529,10 @@ fn String Parser.about(&self, Symbol* symbol)
 		case NAMESPACE:
 			return code_block(symbol.text, "namespace");
 		case PACK:
-			return code_block(string::tformat("%s...", name), string::tformat("pack of %d types", symbol.arguments.len));
+			DString types;
+			types.tinit();
+			foreach (i, type : symbol.arguments) types.appendf(i ? ", `%s`" : ": `%s`", type.name);
+			return code_block(string::tformat("%s...", name), string::tformat("pack of %d type%s%s", symbol.arguments.len, symbol.arguments.len == 1 ? "" : "s", types.str_view()));
 		case FUNCTION:
 			return code_block(symbol.text.len ? symbol.text : string::tformat("fn %s", name), string::tformat("stack: `%s`", stack_effect(&symbol.function.signature)));
 		case MACRO:

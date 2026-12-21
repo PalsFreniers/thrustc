@@ -26,15 +26,18 @@ Les tableaux s'utilisent par des **vues** : `array T` est une longueur (`len`, u
 | --- | --- |
 | `at <tableau> <indice> end` | Empile un `ptr T` vers l'élément. |
 | `a.len`, `a.data` | La longueur et l'adresse. |
+| `a.items.2` | L'élément 2, l'indice écrit en chiffres. |
 | `a.*` | Empile tous les éléments, le dernier au sommet. |
 | `a.range [ début : fin : pas ]` | Empile certains éléments, comme les slices de Python. |
 | `a.view [ début : fin ]` | Empile une vue sur une partie du tableau. |
 
 Dans `range` et `view`, une borne peut être omise et une borne négative compte depuis la fin. `range` prend des valeurs connues à la compilation et demande un tableau dont la longueur est connue (un `alloc` ou un membre tableau), parce que le nombre de cellules qu'il empile doit être connu. `view` prend des valeurs calculées à l'exécution, marche sur n'importe quelle vue et n'a pas de pas.
 
+`a.items.2` est un raccourci de `at a 2 end ,`, sur un `alloc`, une vue et un membre tableau : `s.cells.items.2`, `p.cells.items.2` à travers un pointeur, `,Grid.cells.items.2`, et `.Grid.cells.items.2` pour l'écrire. Il continue dans les membres de l'élément, `s.corners.items.1.x`, et `addrof a.items.2` donne son adresse. Un membre tableau a aussi `len` et `data` : `s.cells.len` est sa longueur, connue à la compilation.
+
 @example arrays
 
-`at` et `view` vérifient leurs bornes. Quand les valeurs sont connues à la compilation, un indice hors du tableau est une erreur de compilation. Sinon le programme s'arrête à l'exécution : sous Linux il écrit `<fichier>:<ligne>:<colonne>: index 7 out of the bounds of 4 elements`, ou `range 1..6` pour `view`, sur la sortie d'erreur après les fonctions de `#pragma atexit`, et sort avec le code 101 ; sans système, il s'arrête sur une instruction invalide. `--unsafe-arrays` retire les vérifications à l'exécution, et les erreurs de compilation deviennent des avertissements. Déplacer un pointeur `data` avec `+` n'est jamais vérifié.
+`at`, `items` et `view` vérifient leurs bornes. Quand les valeurs sont connues à la compilation, un indice hors du tableau est une erreur de compilation. Sinon le programme s'arrête à l'exécution : sous Linux il écrit `<fichier>:<ligne>:<colonne>: index 7 out of the bounds of 4 elements`, ou `range 1..6` pour `view`, sur la sortie d'erreur après les fonctions de `#pragma atexit`, et sort avec le code 101 ; sans système, il s'arrête sur une instruction invalide. `--unsafe-arrays` retire les vérifications à l'exécution, et les erreurs de compilation deviennent des avertissements. Déplacer un pointeur `data` avec `+` n'est jamais vérifié.
 
 @example bounds_error
 

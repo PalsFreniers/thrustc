@@ -1,0 +1,6 @@
+[ERROR E0512] test/errors/array_item_bounds.thrt:6:3 => the index 4 is out of the bounds of an array of 4 elements
+    6 |   grid.cells.items.4
+      |   ^~~~~~~~~~~~~~~~~~
+[HELP] the elements go from 0 to the length minus 1, and a negative bound counts from the end
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0512`.

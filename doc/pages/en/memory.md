@@ -29,7 +29,7 @@ On a binding or a parameter of type `ptr S`, and on the name of an `alloc` of a 
 
 ## The `,T` and `.T` words
 
-`,T` reads a `T` at the address on top of the stack, and `.T` writes one. `,T.member` and `.T.member` only read or write that member, through nested structs if needed. The address must be a `ptr T` or a `ptr`. These words are shorthands for `,` and `.` on a `ptr` of the type read or written, so they use the [operators](operators) that a program defines. A word defined by the program with the same name wins.
+`,T` reads a `T` at the address on top of the stack, and `.T` writes one. `,T.member` and `.T.member` only read or write that member, through nested structs and the elements of arrays if needed, `,Grid.cells.items.2`; `T` is a struct or a union. The address must be a `ptr T` or a `ptr`. These words are shorthands for `,` and `.` on a `ptr` of the type read or written, so they use the [operators](operators) that a program defines. A word defined by the program with the same name wins.
 
 @example accessors
 

@@ -1,5 +1,5 @@
-// Indices checked when the program runs. Without argument they are inside the array; with `index`, `negative`
-// or `range` one is out of it, and the program stops with its place, after what it wrote.
+// Indices checked when the program runs. Without argument they are inside the array; with `index`, `negative`,
+// `range` or `item` one is out of it, and the program stops with its place, after what it wrote.
 addin "std/io"
 addin "std/str"
 use std
@@ -14,8 +14,9 @@ fn main -> int as
       if which "index" = go 7 at values extra 2 + end .
       else if which "negative" = go 7 at values extra 3 - end .
       else if which "range" = go values.view [ 1 : extra 4 + ] _ _
-      else 7 at values extra 1 - end . values.view [ 1 : extra 2 + ] _ _
-      end end end
+      else if which "item" = go values.view [ 0 : extra 1 - ] let array int part in part.items.1 _ end
+      else 7 at values extra 1 - end . values.view [ 1 : extra 2 + ] _ _ values.view [ 0 : extra 1 + ] let array int part in part.items.1 _ end
+      end end end end
     end
   end
   2 :println

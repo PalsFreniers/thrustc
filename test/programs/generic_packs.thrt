@@ -17,6 +17,11 @@ end
 fn relay[T...] T... values as values show[T...] end
 fn listed[T...] T... values -> uint as va_init values end :len end
 
+// A `defer` in `each` runs at the end of each turn.
+fn later[T...] T... values as
+  each T v in values go defer v :println end "turn" :println end
+end
+
 // The results can be a pack too.
 fn same[T...] T... values -> T... as values end
 
@@ -45,5 +50,6 @@ fn main -> int as
   pair ,Tuple[int,str].items.1 :println
   pair ,Tuple[int,str].items.0 :println
   pair :size :println
+  8 "nine" later[int,str]
   0
 end

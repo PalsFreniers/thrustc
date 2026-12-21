@@ -1,0 +1,5 @@
+[WARNING W0501] test/errors/array_item_unsafe.thrt:6:3 => the index 4 is out of the bounds of an array of 4 elements
+    6 |   grid.cells.items.4 _ 0
+      |   ^~~~~~~~~~~~~~~~~~
+1 warning emitted
+For more information about this warning, try `thrust --explain W0501`.

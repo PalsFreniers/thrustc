@@ -1,0 +1,48 @@
+// The elements of an array by their index, `a.items.2`, and the length and address of an array member.
+addin "std/io"
+use std
+
+struct Point int x int y end
+struct Shape alloc int sizes 4 end alloc Point corners 2 end end
+struct Window array int view end
+union Word int64 whole uint8 low end
+
+fn main -> int as
+  // An alloc: read, write through the address.
+  alloc int numbers 4 end
+  10 at numbers 0 end . 20 at numbers 1 end . 30 at numbers 2 end . 40 at numbers 3 end .
+  numbers.items.2 :println
+  33 addrof numbers.items.2 .
+  numbers.items.2 :println
+
+  // A view, its element checked while running as by `at`.
+  numbers.view [ 1 : 4 ] let array int part in
+    part.items.0 :println
+    part.len :println
+  end
+
+  // Array members: through an alloc, a pointer and the accessors, with the members of the elements.
+  alloc Shape shape 1 end
+  7 shape .Shape.sizes.items.1
+  3 shape .Shape.corners.items.1.x
+  shape.sizes.items.1 :println
+  shape.corners.items.1.x :println
+  shape ,Shape.sizes.items.1 :println
+  shape.sizes.len :println
+  shape ,Shape.corners.len :println
+  shape.sizes.data shape ,Shape.sizes.data = :println
+  shape let ptr Shape pointer in pointer.corners.items.1.x :println end
+  shape ,Shape let Shape copy in copy.sizes.items.1 :println copy.corners.items.1.x :println end
+
+  // A view in a member.
+  alloc Window window 1 end
+  numbers.view [ 0 : 2 ] window .Window.view
+  window.view.items.1 :println
+  window ,Window.view.items.0 :println
+
+  // The accessors of a union.
+  alloc Word word 1 end
+  258 @int64 word .Word.whole
+  word ,Word.low :println
+  0
+end
