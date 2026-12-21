@@ -34,6 +34,15 @@ fn Run thrust(String[] args, String directory = "", String[] extra = {})
 	return execute({ SELF }, environment.array_view());
 }
 
+// More than a pipe holds, on both outputs: the test harness reads them whole.
+fn void long_outputs_are_read_whole() @test
+{
+	Run run = execute({ "sh", "-c", "yes | head -c 200000; yes | head -c 100000 >&2" });
+	test::eq(run.code, 0);
+	test::eq(run.out.len, 200000);
+	test::eq(run.err.len, 100000);
+}
+
 fn void run_compiles_and_runs_with_the_arguments() @test
 {
 	standard_library();

@@ -1,5 +1,5 @@
 module thrust;
-import std::io, std::io::file, std::io::path, std::os, std::os::env, std::os::process, std::collections;
+import std::io, std::io::file, std::io::path, std::os, std::os::env, std::os::process, std::os::posix, std::collections, libc;
 
 const String PROGRAMS = "test/programs";
 const String BUILD = "build/test";
@@ -82,21 +82,33 @@ struct Run
 	String err;
 }
 
+int executions;
+
+<*
+ Runs `command` until it ends. Its outputs go to files, read once it has ended: a pipe read then would block a
+ program that writes more than it holds (64 KiB).
+*>
 fn Run execute(String[] command, String[] environment = {}, String input = "")
 {
 	SpawnOptions options = environment.len ? (SpawnOptions)0 : SpawnOptions.INHERIT_ENV;
-	Process process = process::spawn(command, options, environment, out: process::CAPTURE, err: process::CAPTURE)!!;
+	// The pid: the language server of the tests is this program again, which runs commands too.
+	String base = string::tformat("%s/execute.%d.%d", build_dir(), posix::getpid(), executions++);
+	String out_path = string::tformat("%s.out", base);
+	String err_path = string::tformat("%s.err", base);
+	File out = file::open(out_path, "wb")!!;
+	File err = file::open(err_path, "wb")!!;
+	Process process = process::spawn(command, options, environment, out: process::bind(libc::fileno(out.file)), err: process::bind(libc::fileno(err.file)))!!;
 	defer (void)process.destroy();
+	(void)out.close();
+	(void)err.close();
 	Run run;
-	char[] out = mem::talloc_array(char, 1 << 16);
-	char[] err = mem::talloc_array(char, 1 << 16);
-	// shortcut: the outputs are read after `join`, so a program that writes more than a pipe holds (64 KiB) blocks
-	// and the test never ends, as a language server session that completes every name; read while it runs then.
 	// `join` closes the standard input: the program sees the end of `input`.
 	if (input.len) process.write_stdin(input)!!;
 	run.code = process.join()!!;
-	run.out = (String)out[:process.read_stdout(out.ptr, out.len) ?? 0];
-	run.err = (String)err[:process.read_stderr(err.ptr, err.len) ?? 0];
+	run.out = (String)file::load_temp(out_path)!!;
+	run.err = (String)file::load_temp(err_path)!!;
+	(void)file::delete(out_path);
+	(void)file::delete(err_path);
 	return run;
 }
 
