@@ -1,0 +1,3 @@
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn main -> int as alloc int a 1 end a @Ordered let Ordered o in 2 o :less _ end 0 end

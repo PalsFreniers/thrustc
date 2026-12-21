@@ -340,6 +340,43 @@ model Named has fn name -> str end end
 fn main -> int as 0 end
 ```
 
+## E0321: type qu'un paramètre de type ne prend pas
+
+Un paramètre de type qui veut un model ne prend que les types qui le satisfont, ce qui est vérifié pour chaque instance une fois le programme lu.
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn smaller[T is Ordered] T a T b -> T as a end
+fn main -> int as true false smaller[bool] _ 0 end
+```
+
+Déclarer les méthodes du model pour le type, ou donner un autre type :
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn smaller[T is Ordered] T a T b -> T as a end
+fn main -> int as 1 2 smaller[int] _ 0 end
+```
+
+## E0322: méthode d'un model qui prend un `Self`
+
+Une valeur d'un model ne connaît pas le type de sa valeur : elle ne peut donc pas appeler une méthode qui prend ou rend un `Self`.
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn main -> int as alloc int a 1 end a @Ordered let Ordered o in 2 o :less _ end 0 end
+```
+
+L'appeler sur une valeur du type, ou dans une fonction générique dont le paramètre de type veut le model :
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn main -> int as alloc int a 1 end 2 a :less _ 0 end
+```
+
 ## W0301: binding qui masque un nom
 
 Un paramètre ou un binding peut avoir le nom d'une fonction, d'une constante ou d'un type déclaré hors de la fonction, mais pas d'une macro : dans sa portée, le nom est le binding. La bibliothèque standard ne donne pas cet avertissement.

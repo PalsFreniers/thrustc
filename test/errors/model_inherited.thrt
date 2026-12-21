@@ -1,0 +1,4 @@
+model Named has fn name -> str end end
+model Titled has fn name -> uint end end
+model Both is Named and Titled has end
+fn main -> int as 0 end

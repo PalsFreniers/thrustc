@@ -1,0 +1,8 @@
+[ERROR E0504] test/errors/model_inherited.thrt:3:25 => the model `Both` would have two methods `name`, one of `Named` and one of `Titled`
+    3 | model Both is Named and Titled has end
+      |                         ^~~~~~
+[NOTE] test/errors/model_inherited.thrt:1:20 => one is declared here
+[NOTE] test/errors/model_inherited.thrt:2:21 => the other one here
+[HELP] a model has the methods of its models: rename one of them
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0504`.

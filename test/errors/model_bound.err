@@ -1,0 +1,7 @@
+[ERROR E0321] test/errors/model_bound.thrt:4:49 => `bool` does not satisfy the model `Ordered` that `T` of `smaller` wants: it has no method `bool:less`
+    4 | fn main -> int as 1 2 smaller[int] _ true false smaller[bool] _ 0 end
+      |                                                 ^~~~~~~~~~~~~
+[NOTE] test/errors/model_bound.thrt:3:17 => the type parameter takes the types that satisfy it
+[HELP] declare each method of the model for the type, with a pointer to it as the receiver: `fn bool:<name> … ptr bool self as … end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0321`.

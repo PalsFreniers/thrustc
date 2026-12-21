@@ -1,0 +1,7 @@
+[ERROR E0322] test/errors/model_self.thrt:3:69 => `:less` of the model `Ordered` takes or gives a `Self`, whose type a value of the model does not know
+    3 | fn main -> int as alloc int a 1 end a @Ordered let Ordered o in 2 o :less _ end 0 end
+      |                                                                     ^~~~~
+[NOTE] test/errors/model_self.thrt:1:22 => the method is declared here
+[HELP] call it on a value of the type, or in a generic function whose type parameter is the model: `fn <name>[T is Ordered]`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0322`.

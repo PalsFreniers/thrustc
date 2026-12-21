@@ -1,0 +1,4 @@
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn smaller[T is Ordered] T a T b -> T as a end
+fn main -> int as 1 2 smaller[int] _ true false smaller[bool] _ 0 end

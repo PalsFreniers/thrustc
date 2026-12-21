@@ -1,0 +1,6 @@
+[ERROR E0318] test/errors/model_bound_not_a_model.thrt:1:15 => `int` is a type, not a model
+    1 | fn first[T is int] T a -> T as a end
+      |               ^~~
+[HELP] `is` names models, declared as `model <name> has … end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0318`.

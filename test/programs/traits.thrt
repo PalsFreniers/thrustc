@@ -1,0 +1,70 @@
+// Models that are other models, `Self`, bodies of methods, type parameters that want models, and `is` out of the
+// declaration of a type.
+addin "std/io"
+addin "std/option"
+use std
+
+model Equal has
+  fn same Self other -> bool end
+end
+
+model Ordered is Equal has
+  fn less Self other -> bool end
+  // A body for the types that have no `:greater`.
+  fn greater Self other -> bool as self , addrof other :less end
+  // Without `Self`, a value of the model calls it through its table.
+  fn kind -> str as "ordered" end
+end
+
+model Named has
+  fn name -> str end
+end
+
+struct Point is Ordered and Named int x int y end
+fn Point:same Point other ptr Point self -> bool as self ,Point let int x int y in other.x x = other.y y = & end end
+fn Point:less Point other ptr Point self -> bool as self ,Point let int x int y in x other.x < end end
+fn Point:name ptr Point self -> str as "point" end
+
+// `int` has its own `:greater`, which takes the place of the body of the model.
+fn int:same int other ptr int self -> bool as self , other = end
+fn int:less int other ptr int self -> bool as self , other < end
+fn int:greater int other ptr int self -> bool as "own " :print self , other > end
+fn int:kind ptr int self -> str as "an int" end
+int is Ordered end
+
+fn biggest[T is Ordered] T a T b -> T as
+  a b let T x T y in
+    alloc T first 1 end
+    x first .
+    if y first :greater go x else y end
+  end
+end
+
+// A generic struct whose type parameter wants a model.
+struct Labeled[T is Named] T value end
+fn Labeled[T]:show ptr Labeled[T] self as "labeled " :print addrof self.value :name :println end
+
+fn main -> int as
+  3 9 biggest[int] :println
+  1 2 let Point p in
+    5 0 let Point q in
+      p addrof q :greater :println
+      p q biggest[Point] let Point r in r.x :println end
+      alloc Point at_q 1 end
+      q at_q .
+      // A value of `Ordered` is an `Equal` without a search: its table has the one of `Equal`.
+      at_q @Ordered let Ordered o in
+        o :kind :println
+        o @Equal let Equal e in e :type_name :println end
+        o @Ordered :type_name :println
+        o :as[Named] let option::Option[Named] n in if n.present go n.value :name :println end end
+      end
+    end
+    alloc Labeled[Point] box 1 end
+    p box .
+    box :show
+  end
+  alloc int number 1 end
+  number @Ordered let Ordered o in o :kind :println o :as[Named] let option::Option[Named] n in n.present :println end end
+  0
+end

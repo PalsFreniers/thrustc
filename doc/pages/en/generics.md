@@ -6,7 +6,7 @@
 fn <name>[<parameter>,…] <signature> as <body> end
 ```
 
-A generic function takes type parameters between brackets, written without spaces: `fn max[T]`, `fn swap[A,B]`. In its signature and its body, a parameter is a type: it declares parameters and bindings, and works with `sizeof`, `alignof`, the casts `@T` and `@ptr(T)`, the words `,T` and `.T`, and `istype`. A parameter cannot have the name of a type, a function or another definition, nor of a word of the language.
+A generic function takes type parameters between brackets: `fn max[T]`, `fn swap[A,B]`. A parameter can want models, `fn max[T is Ordered]`: its types must satisfy them (see [Models](models)). In its signature and its body, a parameter is a type: it declares parameters and bindings, and works with `sizeof`, `alignof`, the casts `@T` and `@ptr(T)`, the words `,T` and `.T`, and `istype`. A parameter cannot have the name of a type, a function or another definition, nor of a word of the language.
 
 ## Instances
 

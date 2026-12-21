@@ -485,6 +485,7 @@ fn void Parser.parse(&self, Token* token)
 
 fn void Parser.word(&self, Token* token)
 {
+	if (!self.current && self.type_claims(token)) return;
 	if (token.text.starts_with("@"))
 	{
 		DataType type = self.cast_type(token);

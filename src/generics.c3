@@ -18,6 +18,14 @@ struct Generic
 	int          limit;       // The expansion limit of its file, for the instances compiled after it.
 	Names        names;       // The namespaces and the `use` of its declaration, for its instances.
 	String       full;        // Its name with its namespaces, `io::max`, or `List:push` for a method.
+	List{Bound}  bounds;      // The models that its type parameters want, `[T is Ordered]`.
+}
+
+struct Bound
+{
+	sz      parameter;
+	Symbol* model;
+	Token*  token;
 }
 
 struct Instance
@@ -40,22 +48,21 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 	base.loc.len = (int)open;
 	if (!method.len) self.check_new(base);
 	Generic* generic = mem::tnew(Generic, { .keyword = keyword, .name = base, .pending = *pending, .limit = self.expansion_limit });
-	String list = name.text[open + 1..];
-	if (!list.ends_with("]") || list.len == 1) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
-	sz start = open + 1;
-	foreach (parameter : list[:list.len - 1].tsplit(","))
+	List{Token*} pieces = self.parameter_pieces(name, open);
+	if (pieces.len() == 1) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
+	sz at;
+	while (true)
 	{
-		Token* token = self.renamed(name, parameter);
-		token.loc.col += (int)start;
-		token.loc.len = (int)parameter.len;
-		start += parameter.len + 1;
-		if (!parameter.len)
+		if (at == pieces.len() || pieces[at].text == "," || pieces[at].text == "]")
 		{
 			// Point at the comma or the bracket where the name is missing.
+			Token* token = self.renamed(at == pieces.len() ? pieces[^1] : pieces[at], "");
 			token.loc.col--;
 			token.loc.len = 2;
 			bad_type_parameters(token, "a type parameter is missing in the list");
 		}
+		Token* token = pieces[at++];
+		String parameter = token.text;
 		if (!is_identifier(parameter)) bad_type_parameters(token, string::tformat("`%s` is not a valid type parameter name", parameter));
 		foreach (other : generic.parameters)
 		{
@@ -74,6 +81,21 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 			abort_compilation();
 		}
 		generic.parameters.push(token);
+		if (at < pieces.len() && pieces[at].text == "is")
+		{
+			if (method.len) bad_type_parameters(pieces[at], "the methods of a generic type take the models of its type parameters from its declaration");
+			while (true)
+			{
+				at++;
+				if (at == pieces.len() || pieces[at].text == "," || pieces[at].text == "]") bad_type_parameters(pieces[at - 1], string::tformat("expected a model after `%s`", pieces[at - 1].text));
+				Token* model = pieces[at++];
+				generic.bounds.push({ generic.parameters.len() - 1, self.model_named(model), model });
+				if (at == pieces.len() || pieces[at].text != "and") break;
+			}
+		}
+		if (pieces[at].text == "]") break;
+		if (pieces[at].text != ",") bad_type_parameters(pieces[at], string::tformat("expected `,` or `]` after `%s` but found `%s`", pieces[at - 1].text, pieces[at].text));
+		at++;
 	}
 	int depth;
 	bool found;
@@ -139,6 +161,48 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 	self.generics.set(symbol.name, generic);
 }
 
+<*
+ The words between the brackets of `name`, which opens them at `open`, each a token at its place: the names, `is`,
+ `and`, the commas and the last `]`. The list goes on in the next words when it has spaces, `[T is Ordered]`.
+*>
+fn List{Token*} Parser.parameter_pieces(&self, Token* name, sz open)
+{
+	List{Token*} pieces;
+	pieces.tinit();
+	Token* word = name;
+	sz from = open + 1;
+	while (true)
+	{
+		String text = word.text;
+		sz start = from;
+		for (sz i = from; i <= text.len; i++)
+		{
+			bool closes = i < text.len && text[i] == ']';
+			if (i < text.len && text[i] != ',' && !closes) continue;
+			if (i > start) pieces.push(self.piece(word, start, text[start:i - start]));
+			if (i == text.len) break;
+			pieces.push(self.piece(word, i, text[i:1]));
+			start = i + 1;
+			if (!closes) continue;
+			if (i + 1 != text.len) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
+			return pieces;
+		}
+		Token*? next = self.next();
+		if (catch next) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
+		if (next.kind != WORD) bad_type_parameters(next, string::tformat("expected a type parameter or `]` but found `%s`", next.text));
+		word = next;
+		from = 0;
+	}
+}
+
+fn Token* Parser.piece(&self, Token* word, sz start, String text)
+{
+	Token* token = self.renamed(word, text);
+	token.loc.col += (int)start;
+	token.loc.len = (int)text.len;
+	return token;
+}
+
 fn String what_generic(Token* keyword) => keyword.keyword == FUNCTION ? "function" : keyword.text;
 
 fn bool is_identifier(String text)
@@ -160,7 +224,7 @@ fn bool is_type_path(String text)
 fn void bad_type_parameters(Token* token, String message) @noreturn
 {
 	report(token, TYPE_PARAMETERS_SYNTAX, "%s", message);
-	help("write the parameters without spaces, for example `fn max[T] T a T b -> T as`");
+	help("write the names of the parameters between brackets, separated by commas, each with the models it wants after `is`: `fn max[T] T a T b -> T as`, `fn max[T is Ordered] T a T b -> T as`");
 	abort_compilation();
 }
 
@@ -357,6 +421,19 @@ fn void Parser.instantiate(&self, Token* use, Generic* generic, String name, Sym
 	self.symbols.set(name, { .kind = FUNCTION, .token = generic.name, .name = name, .function = function, .text = header.str_view(), .deprecated = generic.pending.deprecated });
 	check_caller_place(function, &instance.params);
 	self.instances.push(instance);
+	self.bound_claims(use, generic, arguments);
+}
+
+<*
+ The models that the type parameters of `generic` want, checked for the types `arguments` of its instance at `use`
+ once the program is read, as the `is` of the types.
+*>
+fn void Parser.bound_claims(&self, Token* use, Generic* generic, Symbol*[] arguments)
+{
+	foreach (&bound : generic.bounds)
+	{
+		self.claims.push({ .known = arguments[bound.parameter].type, .model = bound.model, .token = use, .bound = bound.token, .parameter = generic.parameters[bound.parameter].text, .generic = generic });
+	}
 }
 
 fn Token* instance_origin(Token* use, Generic* generic)
@@ -395,6 +472,7 @@ fn void Parser.instantiate_type(&self, Token* use, Generic* generic, String name
 	Symbol* instance = self.symbols.get_ref(name)!!;
 	instance.origin = generic;
 	instance.arguments = arguments;
+	self.bound_claims(use, generic, arguments);
 }
 
 <*

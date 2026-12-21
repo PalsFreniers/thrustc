@@ -6,7 +6,7 @@
 fn <nom>[<paramètre>,…] <signature> as <corps> end
 ```
 
-Une fonction générique prend des paramètres de type entre crochets, écrits sans espace : `fn max[T]`, `fn swap[A,B]`. Dans sa signature et son corps, un paramètre est un type : il déclare des paramètres et des bindings, et marche avec `sizeof`, `alignof`, les casts `@T` et `@ptr(T)`, les mots `,T` et `.T`, et `istype`. Un paramètre ne peut pas avoir le nom d'un type, d'une fonction ou d'une autre définition, ni d'un mot du langage.
+Une fonction générique prend des paramètres de type entre crochets : `fn max[T]`, `fn swap[A,B]`. Un paramètre peut vouloir des models, `fn max[T is Ordered]` : ses types doivent les satisfaire (voir [Models](models)). Dans sa signature et son corps, un paramètre est un type : il déclare des paramètres et des bindings, et marche avec `sizeof`, `alignof`, les casts `@T` et `@ptr(T)`, les mots `,T` et `.T`, et `istype`. Un paramètre ne peut pas avoir le nom d'un type, d'une fonction ou d'une autre définition, ni d'un mot du langage.
 
 ## Instances
 

@@ -73,6 +73,8 @@ enum Code : ushort (String id)
 	MODEL_CLAIM            { "E0318" },
 	MODEL_CONVERSION       { "E0319" },
 	MODEL_RESERVED         { "E0320" },
+	MODEL_BOUND            { "E0321" },
+	MODEL_SELF             { "E0322" },
 	// Stack and types: doc/pages/*/errors/stack.md
 	NOT_ENOUGH_VALUES      { "E0401" },
 	OPERAND_TYPES          { "E0402" },

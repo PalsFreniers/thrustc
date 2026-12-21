@@ -172,12 +172,21 @@ fn Function*? Parser.method_instance(&self, Token* use, Symbol* owner, String me
 	Generic*? generic = self.generics.get(string::tformat("%s:%s", owner.origin.full, method));
 	if (catch generic) return NOT_FOUND~;
 	Symbol* declared = self.symbols.get_ref(generic.full)!!;
+	return self.made_method(use, generic, owner, method, owner.arguments, declared.space, declared.is_private);
+}
+
+<*
+ The method `method` of `owner` that `generic` makes with its type parameters bound to `arguments`, made the first
+ time.
+*>
+fn Function* Parser.made_method(&self, Token* use, Generic* generic, Symbol* owner, String method, Symbol*[] arguments, String space, bool is_private)
+{
 	String name = string::tformat("%s:%s", owner.name, method);
 	if (try existing = self.symbols.get_ref(name)) return existing.function;
-	self.instantiate(use, generic, name, owner.arguments);
+	self.instantiate(use, generic, name, arguments);
 	Instance* instance = &self.instances[self.instances.len() - 1];
 	bool pointer = self.receiver(instance.function.token, owner, instance.params.array_view(), method);
-	self.program.methods.push({ owner.type, method, instance.function, pointer, declared.space, declared.is_private });
+	self.program.methods.push({ owner.type, method, instance.function, pointer, space, is_private });
 	return instance.function;
 }
 
@@ -244,7 +253,7 @@ fn void Lowerer.call_method(&self, Op* op)
 		return;
 	}
 	if (!pointer && top.group && type.info().symbol && type.info().symbol.model && self.model_call(op, type.info().symbol)) return;
-	if (call.operand) bad_va_method(call.token, string::tformat("only `:get` and `:is` of `va_list` take a type between brackets, not `:%s` of `%s`", call.text, type.label()));
+	if (call.operand) bad_va_method(call.token, string::tformat("only `:get`, `:is` and `:as` of `va_list` and `:as` of a model take a type between brackets, not `:%s` of `%s`", call.text, type.label()));
 	Method* method = program.find_method(type, call.text);
 	if (!method)
 	{
@@ -280,7 +289,23 @@ fn void Lowerer.call_method(&self, Op* op)
  Instantiates a method of a generic struct while the program is lowered, and compiles the bodies of the
  functions it brings. `program` is the copy of the program being lowered.
 *>
-fn void Parser.lower_instance(&self, Program* program, Token* use, Symbol* owner, String method)
+fn void Parser.lower_instance(&self, Program* program, Token* use, Symbol* owner, String method, ModelMethod* wanted = null, DataType type = NO_TYPE)
+{
+	self.@while_lowering(program)
+	{
+		// The body of a method of a model, for a type that has none of its name.
+		if (wanted) (void)self.default_instance(use, type, wanted);
+		if (wanted || @ok(self.method_instance(use, owner, method)))
+		{
+			while (self.next_instance()) while (try token = self.next()) self.parse(token);
+		}
+	};
+}
+
+<*
+ Runs `body` with the parser while the program is lowered: `program` is the copy of the program being lowered.
+*>
+macro void Parser.@while_lowering(&self, Program* program; @body())
 {
 	self.program = *program;
 	JmpBuf point;
@@ -293,10 +318,7 @@ fn void Parser.lower_instance(&self, Program* program, Token* use, Symbol* owner
 		compilation.recovery = outer;
 		abort_compilation();
 	}
-	if (@ok(self.method_instance(use, owner, method)))
-	{
-		while (self.next_instance()) while (try token = self.next()) self.parse(token);
-	}
+	@body();
 	compilation.recovery = outer;
 	*program = self.program;
 }

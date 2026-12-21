@@ -340,6 +340,43 @@ model Named has fn name -> str end end
 fn main -> int as 0 end
 ```
 
+## E0321: type that a type parameter does not take
+
+A type parameter that wants a model takes only the types that satisfy it, checked for each instance once the program is read.
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn smaller[T is Ordered] T a T b -> T as a end
+fn main -> int as true false smaller[bool] _ 0 end
+```
+
+Declare the methods of the model for the type, or give another type:
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn smaller[T is Ordered] T a T b -> T as a end
+fn main -> int as 1 2 smaller[int] _ 0 end
+```
+
+## E0322: method of a model that takes a `Self`
+
+A value of a model does not know the type of its value, so it cannot call a method that takes or gives a `Self`.
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn main -> int as alloc int a 1 end a @Ordered let Ordered o in 2 o :less _ end 0 end
+```
+
+Call it on a value of the type, or in a generic function whose type parameter wants the model:
+
+```thrust
+model Ordered has fn less Self other -> bool end end
+fn int:less int other ptr int self -> bool as self , other < end
+fn main -> int as alloc int a 1 end 2 a :less _ 0 end
+```
+
 ## W0301: binding that hides a name
 
 A parameter or a binding can have the name of a function, a constant or a type declared outside of the function, but not of a macro: in its scope, the name is the binding. The standard library does not give this warning.

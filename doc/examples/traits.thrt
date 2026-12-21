@@ -1,0 +1,38 @@
+addin "std/io"
+use std
+
+model Equal has
+  fn same Self other -> bool end
+end
+
+// An `Ordered` is an `Equal`: the types that satisfy it have the methods of both.
+model Ordered is Equal has
+  fn less Self other -> bool end
+  // A body, for the types that have no `:greater`.
+  fn greater Self other -> bool as self , addrof other :less end
+end
+
+struct Money int cents end
+fn Money:same Money other ptr Money self -> bool as self ,Money.cents other.cents = end
+fn Money:less Money other ptr Money self -> bool as self ,Money.cents other.cents < end
+
+fn int:same int other ptr int self -> bool as self , other = end
+fn int:less int other ptr int self -> bool as self , other < end
+// `int` satisfies `Ordered`, out of its declaration.
+int is Ordered end
+
+// `T` takes the types that satisfy `Ordered`.
+fn largest[T is Ordered] T a T b -> T as
+  alloc T first 1 end
+  a first .
+  if b first :greater go a else b end
+end
+
+fn main -> int as
+  3 8 largest[int] :println
+  250 120 let Money a Money b in a b largest[Money] let Money m in m.cents :println end end
+  // A value of `Ordered` is a value of `Equal` too.
+  alloc int n 1 end
+  n @Ordered @Equal :type_name :println
+  0
+end
