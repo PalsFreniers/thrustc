@@ -24,6 +24,9 @@ Les options sont un `std::fmt::Spec`. `fmt::spec` donne celui par défaut, et le
 | `fmt::int` | `int64 Spec array uint8 -> str` | Un entier signé. |
 | `fmt::uint` | `uint64 Spec array uint8 -> str` | Un entier non signé. |
 | `fmt::float` | `float64 Spec array uint8 -> str` | Un flottant avec ses décimales, 6 par défaut. |
+| `fmt::shortest` | `float64 Spec array uint8 -> str` | Les décimales les plus courtes qui se relisent en ce flottant. |
+| `fmt::scientific` | `float64 Spec array uint8 -> str` | Le flottant en puissance de dix : ses décimales les plus courtes, ou autant que la précision. |
+| `fmt::shortest32`, `fmt::scientific32` | `float32 Spec array uint8 -> str` | La même chose pour un `float32`. |
 | `fmt::str` | `str Spec array uint8 -> str` | Les octets de la chaîne, au plus la précision. |
 | `fmt::bool` | `bool Spec array uint8 -> str` | `true` ou `false`. |
 | `fmt::ptr` | `ptr Spec array uint8 -> str` | L'adresse en hexadécimal après `0x`, quelle que soit la base ; `null` donne `(null)`. |
@@ -31,3 +34,5 @@ Les options sont un `std::fmt::Spec`. `fmt::spec` donne celui par défaut, et le
 Les autres entiers deviennent un `int64` ou un `uint64` avec un cast : `@int64`, `@uint64`.
 
 Un flottant s'écrit comme `printf` l'écrit avec `%f` : les chiffres de sa valeur exacte, le dernier arrondi au plus proche, une égalité vers le chiffre pair, donc `2.5` sans décimale donne `2` et `0.1` avec 20 décimales `0.10000000000000000555`. `-0.0` garde son signe, les infinis sont `inf` et `-inf`, et NaN est `nan`, ou `-nan` quand son bit de signe est mis. La largeur s'applique à eux, `fmt::zeros` non.
+
+`fmt::shortest` écrit le moins de décimales qui se relisent en le même flottant, les plus proches de sa valeur quand il y en a plusieurs, comme Python les écrit : `0.1`, `2.5`, `1.0`, `100.0`, puis en puissance de dix sous `0.0001` et à partir de `1e+16` : `1e-05`, `1.5e+300`, `5e-324`. Un `float32` a les siennes : `0.1 @float32 fmt::spec text fmt::shortest32` écrit `0.1`, là où son `float64` est `0.10000000149011612`. `fmt::scientific` écrit toujours une puissance de dix, d'au moins deux chiffres : `2.5e+00`, `1e-07`. Avec `fmt::precision`, il écrit autant de décimales après le premier chiffre, depuis la valeur exacte comme `%e` en C : `2.500e+00`, et `0.1` avec 20 décimales `1.00000000000000005551e-01`. Ryu, d'Ulf Adams, les trouve ; `fmt::upper` écrit `E`, `INF` et `NAN`.

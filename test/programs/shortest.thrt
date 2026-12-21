@@ -1,0 +1,77 @@
+// The shortest decimals of the floats (Ryu), and their powers of ten.
+addin "std/io"
+addin "std/fmt"
+addin "std/str"
+use std
+
+fn show float64 value as
+  alloc uint8 text 400 end
+  value fmt::spec text fmt::shortest :print " " :print
+  value fmt::spec text fmt::scientific :println
+end
+
+fn show32 float32 value as
+  alloc uint8 text 64 end
+  value fmt::spec text fmt::shortest32 :print " " :print
+  value fmt::spec text fmt::scientific32 :println
+end
+
+// `places` decimals of the exact value, in powers of ten.
+fn exact float64 value uint places as
+  alloc uint8 text 400 end
+  value fmt::spec places fmt::precision text fmt::scientific :println
+end
+
+fn bits_of uint64 bits -> float64 as
+  alloc uint64 cell 1 end
+  bits cell . cell @ptr ,float64
+end
+
+alloc uint64 seed 1 end
+fn next -> uint64 as
+  seed , let uint64 x in x x 13 @uint64 << ^ let uint64 y in y y 7 @uint64 >> ^ let uint64 z in z z 17 @uint64 << ^ end end end
+  dup seed .
+end
+
+// Floats from random bits that do not read back from their shortest text.
+fn round_trips int count -> int as
+  alloc uint8 text 64 end
+  88172645 @uint64 seed .
+  0 0 during dup count < go
+    let int bad int i in
+      next bits_of let float64 value in
+        value fmt::spec text fmt::shortest str::parse_float let result::Result[float64,str::ParseError] read in
+          // A NaN is not equal to itself: it only has to read back as one.
+          if value value != go read :is_ok read.value read.value != & ! else read :is_ok read.value value = & ! end
+          if go bad 1 + else bad end
+        end
+      end
+      i 1 +
+    end
+  end _
+end
+
+fn main -> int as
+  // Python writes the same: the shortest decimals, in powers of ten below 0.0001 and from 1e+16.
+  2.5 show 1.0 show 0.1 show 0.3 show 100.0 show 123456789.125 show 0.0001 show 0.00001 show
+  1e15 show 1e16 show 1e23 show 9007199254740993.0 show 2.2250738585072014e-308 show
+  1 @uint64 bits_of show 1.7976931348623157e308 show 0.0 show -0.0 show -1.5 show
+  0x7ff00000 @uint64 32 @uint64 << bits_of show 0xfff00000 @uint64 32 @uint64 << bits_of show
+  0x7ff80000 @uint64 32 @uint64 << bits_of show
+  // The float32 have their own shortest decimals.
+  0.1 @float32 show32 1.0 @float32 show32 16777216.0 @float32 show32 3.4028234663852886e38 @float32 show32
+  1 @uint32 let uint32 b in alloc uint32 cell 1 end b cell . cell @ptr ,float32 show32 end
+  // A tie goes to the even digit; the carry can add a power of ten.
+  0.125 1 @uint exact 0.375 1 @uint exact 2.5 0 @uint exact 3.5 0 @uint exact 9.5 0 @uint exact 999.5 2 @uint exact
+  0.1 20 @uint exact 5e-324 3 @uint exact 1e23 0 @uint exact 0.0 3 @uint exact
+  // The options of the other words.
+  alloc uint8 text 64 end
+  "[" :print 2.5 fmt::spec 8 @uint fmt::width text fmt::shortest :print "]" :println
+  "[" :print 2.5 fmt::spec 8 @uint fmt::width fmt::left '*' @uint8 fmt::fill text fmt::shortest :print "]" :println
+  "[" :print 2.5 fmt::spec fmt::plus 10 @uint fmt::width fmt::zeros text fmt::scientific :print "]" :println
+  "[" :print 1e-7 fmt::spec fmt::upper text fmt::scientific :print "]" :println
+  "[" :print 1e300 1e300 * fmt::spec fmt::upper text fmt::shortest :print "]" :println
+  "[" :print 12.5 fmt::spec text.view [ 0 : 3 ] fmt::shortest :print "]" :println
+  2000 round_trips :println
+  0
+end

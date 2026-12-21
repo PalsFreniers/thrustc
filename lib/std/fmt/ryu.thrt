@@ -1,0 +1,477 @@
+// The shortest decimals that read back as the same float, by Ryu (Ulf Adams, "Ryū: fast float-to-string
+// conversion", PLDI 2018), with its small tables: a power of 5 that it needs is one of a table that has one in 26 of
+// them, times a small power of 5, plus what the product misses. The power of ten written is that of the first digit.
+addin "std/fmt/float"
+
+namespace std
+namespace fmt
+  // 5 to the powers 0, 26, 52 … 312 in their 125 highest bits, as pairs of 64 bits (low, high).
+  private const POW5 "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\xB9\x34\x03\x32\xB7\xF4\xAD\x14\x10\xDB\x1A\xB3\x08\x92\x54\x0E\x0D\x30\x7D\x95\x14\x47\xBA\x1A\x66\x08\x8F\x4D\x26\xAD\xC6\x6D\xF5\x98\xBF\x85\xE2\xB7\x45\x11\xCA\x96\x85\x3D\x92\xBD\x1D\xEB\xFC\xA1\x18\x60\xDC\xEF\x52\x16\x3C\x92\xAE\x22\x0B\xB8\xC1\xB4\x83\x9D\x2D\x5B\x05\x62\xDA\x1C\x30\x4C\x7E\x8F\x4E\x8B\xB2\x5B\x16\xF4\x52\x9F\x8B\x56\xA5\x12\xFB\xD4\x82\x76\x43\xED\x8A\xF0\x8F\xE7\xF9\x31\x15\x65\x19\x18\x50\xF1\x9B\xD9\x4A\x13\xEE\xB4\x28\x4C\xF0\xA6\x86\xC1\x25\x1F\x03\x5F\xC2\x70\xCB\x9E\x49\x16\xE6\x42\x88\x9C\x44\xEB\x20\x14\xB0\x65\x08\x36\xAD\x6E\xA5\x85\x85\xF0\xCA\x14\xE2\xFD\x03\x1A\x0B\x89\x99\x79\xD5\xB1\x3D\x09\xD8\xDA\x97\x3A\x35\xEB\xCF\x10\xAC\x36\x3F\x5E\x73\xBB\x38\xCF\x3E\x67\x52\xFA\x44\xAF\xBA\x15" end
+  // The inverses of 5 to the powers 0, 26 … 364: 2 to the power (125 + its bits - 1) divided by it, plus one.
+  private const POW5_INV "\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x34\x50\x65\xC0\x5F\xC9\xA6\x52\xBB\x13\xCB\xAE\xC4\x40\xC2\x18\x06\xC8\xDF\x71\x00\xD5\xA8\x7C\xF5\x6F\x0F\xDA\x58\xFC\x27\x13\x6E\x47\x56\x35\x7D\x24\x20\x65\x02\xC7\xE7\x68\xE4\x8C\xA4\x1D\xE9\xE6\x02\x68\xD7\xCD\x39\x61\x79\x77\xFC\xC2\x40\x5B\xEF\x16\x79\x8C\xDE\x43\xFF\xA7\x51\xF9\x91\xF3\xB2\x78\xF5\xBD\xBE\x11\xE8\x57\xE9\xD6\xE8\xBE\xE8\x7B\xB0\x54\xAC\x8F\x84\x8D\x75\x1B\xEA\x23\xA4\x99\xE9\xF9\xD3\x8B\xB7\xA3\x71\x40\x61\xDA\x3E\x15\xCE\xE3\x3E\xCB\x73\xF9\x48\x08\x8C\x97\xB4\x27\xD5\x1B\x70\x10\xA2\xBF\xEF\xB9\xEB\x85\x32\x15\x4D\xB4\x4D\xB4\x9B\xBB\x6F\x19\x96\xB6\x07\x6C\xF8\xE7\xEE\xAD\x36\xD9\xB4\xF5\x91\x35\xAE\x13\x22\x22\x18\xAF\x4E\x6A\x68\x4D\x91\xDA\xAA\x3D\x4F\x40\x74\x1E\x9F\xBD\x9E\xE0\x06\xA1\xC0\x98\x57\xC2\xA7\xFD\xA4\x0E\x90\x17\x0E\x7D\x49\x71\x73\xE3\x20\x8F\xB2\x20\xD8\x76\x05\x14\x3B\x12\x85\x3D\x74\x34\x81\x13\x43\xB0\xAD\x29\x7A\x5F\x27\xF4\x35\x1C" end
+  // 5 to the powers 0 to 25.
+  private const POW5_SMALL "\x01\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x19\x00\x00\x00\x00\x00\x00\x00\x7D\x00\x00\x00\x00\x00\x00\x00\x71\x02\x00\x00\x00\x00\x00\x00\x35\x0C\x00\x00\x00\x00\x00\x00\x09\x3D\x00\x00\x00\x00\x00\x00\x2D\x31\x01\x00\x00\x00\x00\x00\xE1\xF5\x05\x00\x00\x00\x00\x00\x65\xCD\x1D\x00\x00\x00\x00\x00\xF9\x02\x95\x00\x00\x00\x00\x00\xDD\x0E\xE9\x02\x00\x00\x00\x00\x51\x4A\x8D\x0E\x00\x00\x00\x00\x95\x73\xC2\x48\x00\x00\x00\x00\xE9\x41\xCC\x6B\x01\x00\x00\x00\x8D\x49\xFD\x1A\x07\x00\x00\x00\xC1\x6F\xF2\x86\x23\x00\x00\x00\xC5\x2E\xBC\xA2\xB1\x00\x00\x00\xD9\xE9\xAC\x2D\x78\x03\x00\x00\x3D\x91\x60\xE4\x58\x11\x00\x00\x31\xD6\xE2\x75\xBC\x56\x00\x00\xF5\x2E\x6E\x4D\xAE\xB1\x01\x00\xC9\xEA\x26\x83\x67\x78\x08\x00\xED\x95\xC2\x8F\x05\x5A\x2A\x00\xA1\xED\xCC\xCE\x1B\xC2\xD3\x00\x25\xA4\x00\x0A\x8B\xCA\x22\x04" end
+  // What the products from the tables above miss, 2 bits for each power: 16 in a uint32.
+  private const POW5_FIX "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x40\x95\x59\x69\x59\x55\x55\x54\x55\x15\x55\x55\x56\x04\x05\x15\x41\x10\x54\x55\x40\x45\x51\x55\x44\x40\x45\x50\x44\x50\x55\x55\x45\x00\x40\x00\x40\x40\x04\x44\x96\x65\x55\x56\x55\x45\x40\x45\x54\x51\x41\x15\x40\x55\x91\x55\x55\x55\x55\x40\x51\x05\x01\x00\x00" end
+  private const POW5_INV_FIX "\x54\x45\x54\x54\x45\x55\x05\x04\x00\x10\x04\x10\x14\x04\x40\x00\x00\x00\x01\x40\x55\x55\x15\x41\x54\x04\x00\x00\x44\x00\x01\x00\x00\x00\x00\x40\x41\x00\x00\x44\x50\x44\x45\x50\x54\x00\x55\x55\x54\x55\x65\x51\x00\x40\x00\x40\x01\x00\x00\x01\x00\x05\x01\x00\x11\x54\x51\x51\x54\x55\x55\x05\x00\x15\x41\x50\x00\x00\x04\x40\x10\x01\x04\x05\x00\x00\x00\x00" end
+  // For the float32: 5 to the powers 0 to 47 in 61 bits, and the inverses of 5 to the powers 0 to 30 in 59 bits.
+  private const POW5_32 "\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x00\x00\x00\x00\x19\x00\x00\x00\x00\x00\x00\x40\x1F\x00\x00\x00\x00\x00\x00\x88\x13\x00\x00\x00\x00\x00\x00\x6A\x18\x00\x00\x00\x00\x00\x80\x84\x1E\x00\x00\x00\x00\x00\xD0\x12\x13\x00\x00\x00\x00\x00\x84\xD7\x17\x00\x00\x00\x00\x00\x65\xCD\x1D\x00\x00\x00\x00\x20\x5F\xA0\x12\x00\x00\x00\x00\xE8\x76\x48\x17\x00\x00\x00\x00\xA2\x94\x1A\x1D\x00\x00\x00\x40\xE5\x9C\x30\x12\x00\x00\x00\x90\x1E\xC4\xBC\x16\x00\x00\x00\x34\x26\xF5\x6B\x1C\x00\x00\x80\xE0\x37\x79\xC3\x11\x00\x00\xA0\xD8\x85\x57\x34\x16\x00\x00\xC8\x4E\x67\x6D\xC1\x1B\x00\x00\x3D\x91\x60\xE4\x58\x11\x00\x40\x8C\xB5\x78\x1D\xAF\x15\x00\x50\xEF\xE2\xD6\xE4\x1A\x1B\x00\x92\xD5\x4D\x06\xCF\xF0\x10\x80\xF6\x4A\xE1\xC7\x02\x2D\x15\x20\xB4\x9D\xD9\x79\x43\x78\x1A\x94\x90\x02\x28\x2C\x2A\x8B\x10\xB9\x34\x03\x32\xB7\xF4\xAD\x14\xE7\x01\x84\xFE\xE4\x71\xD9\x19\x30\x81\x12\x1F\x2F\xE7\x27\x10\x7C\x21\xD7\xE6\xFA\xE0\x31\x14\xDB\xE9\x8C\xA0\x39\x59\x3E\x19\x52\x24\xB0\x08\x88\xEF\x8D\x1F\xB3\x16\x6E\x05\xB5\xB5\xB8\x13\x60\x9C\xC9\x46\x22\xE3\xA6\x18\x78\x03\x7C\xD8\xEA\x9B\xD0\x1E\x2B\x82\x4D\xC7\x72\x61\x42\x13\xB6\xE2\x20\x79\xCF\xF9\x12\x18\x64\x1B\x69\x57\x43\xB8\x17\x1E\x1E\xB1\xA1\x16\x2A\xD3\xCE\x12\x66\x1D\x4A\x9C\xF4\x87\x82\x17\xBF\xA4\x5C\xC3\xF1\x29\x63\x1D\xF7\xE6\x19\x1A\x37\xFA\x5D\x12\xB5\x60\xA0\xE0\xC4\x78\xF5\x16\xE3\x78\xC8\x18\xF6\xD6\xB2\x1C\x8D\x4B\x7D\xCF\x59\xC6\xEF\x11\x71\x9E\x5C\x43\xF0\xB7\x6B\x16\x0D\xC6\x33\x54\xEC\xA5\x06\x1C\xC8\x5B\xA0\xB4\xB3\x27\x84\x11" end
+  private const POW5_INV_32 "\x01\x00\x00\x00\x00\x00\x00\x08\x67\x66\x66\x66\x66\x66\x66\x06\xB9\x1E\x85\xEB\x51\xB8\x1E\x05\xFA\x7E\x6A\xBC\x74\x93\x18\x04\x2A\xCB\x10\xC7\xBA\xB8\x8D\x06\x22\x3C\xDA\x38\x62\x2D\x3E\x05\x4E\x63\x7B\x2D\xE8\xBD\x31\x04\x16\xD2\x2B\xAF\xA6\xFC\xB5\x06\x78\x0E\x23\x8C\xB8\x63\x5E\x05\x2D\xA5\xB5\x09\xFA\x82\x4B\x04\xAE\x6E\xEF\x75\xF6\x37\xDF\x06\x58\x25\x59\x5E\xF8\x5F\x7F\x05\x47\x84\x7A\x4B\x60\xE6\x65\x04\x71\xA0\x5D\x12\x9A\x70\x09\x07\xC1\xE6\x4A\xA8\xE1\x26\xA1\x05\x67\x85\xD5\xB9\xE7\xEB\x80\x04\x0B\x6F\x22\xF6\xA5\xAC\x34\x07\xA3\x25\xB5\x91\x51\xBD\xC3\x05\xE9\xEA\x90\x74\x74\x97\x9C\x04\x0E\xAB\xB4\xED\x53\xF2\x60\x07\xD8\x88\x90\x24\x43\x28\xE7\x05\xE0\xD3\xA6\x83\x02\xED\xB8\x04\x66\xB9\xD7\x05\x04\x48\x8E\x07\x52\x94\xAC\x04\xD0\x6C\x0B\x06\xDB\xA9\x23\x6A\xA6\xF0\xD5\x04\x2B\x76\x9F\x76\x3D\xB4\xBC\x07\xEF\xC4\xB2\x2B\x31\x90\x30\x06\xF3\x03\x8F\xBC\x8D\xA6\xF3\x04\x51\x06\x18\x94\xAF\x3D\xEC\x07\xDA\xD1\xAC\xA9\xBF\x97\x56\x06\xE2\xA7\xF0\xBA\xFF\x12\x12\x05" end
+
+  private fn word64 str table int i -> uint64 as table.data i 8 * + @ptr ,uint64 end
+
+  // The 2 bits of `i` in a table of corrections.
+  private fn fix str table int i -> uint64 as
+    table.data i 16 / 4 * + @ptr ,uint32 @uint64 i 16 % 2 * @uint64 >> 3 @uint64 &
+  end
+
+  // The number of bits of 5 to the power `e`, 1 for 0.
+  private fn pow5bits int e -> int as e @int64 1217359 @int64 * 19 @int64 >> @int 1 + end
+  private fn log10_pow2 int e -> int as e @int64 78913 @int64 * 18 @int64 >> @int end
+  private fn log10_pow5 int e -> int as e @int64 732923 @int64 * 20 @int64 >> @int end
+
+  // The 128 bits of `a` × `b`: the high ones, then the low ones.
+  private fn mul128 uint64 a uint64 b -> uint64 uint64 as
+    a 0xffffffff @uint64 & a 32 @uint64 >> b 0xffffffff @uint64 & b 32 @uint64 >>
+    let uint64 a0 uint64 a1 uint64 b0 uint64 b1 in
+      a0 b0 * a0 b1 * a1 b0 * a1 b1 *
+      let uint64 p00 uint64 p01 uint64 p10 uint64 p11 in
+        p00 32 @uint64 >> p01 0xffffffff @uint64 & + p10 0xffffffff @uint64 & + let uint64 middle in
+          p11 p01 32 @uint64 >> + p10 32 @uint64 >> + middle 32 @uint64 >> +
+          middle 32 @uint64 << p00 0xffffffff @uint64 & |
+        end
+      end
+    end
+  end
+
+  // The low 64 bits of `high`:`low` shifted right by `count`, from 1 to 63.
+  private fn shift128 uint64 high uint64 low int count -> uint64 as
+    low count @uint64 >> high 64 count - @uint64 << |
+  end
+
+  private fn add128 uint64 high uint64 low uint64 value -> uint64 uint64 as
+    low value + let uint64 sum in high if sum low < go 1 @uint64 + end sum end
+  end
+
+  // 5 to the power `i` in its 125 highest bits, for `i` from 0 to 325.
+  private fn pow5 int i -> uint64 uint64 as
+    i 26 / i 26 % let int base int step in
+      POW5 base 2 * 1 + word64 POW5 base 2 * word64 let uint64 high uint64 low in
+        if step 0 = go high low ret end
+        POW5_SMALL step word64 let uint64 m in
+          m low mul128 m high mul128 let uint64 h0 uint64 l0 uint64 h1 uint64 l1 in
+            h1 l1 h0 add128 let uint64 top uint64 middle in
+              i pow5bits base 26 * pow5bits - let int delta in
+                top middle delta shift128 middle l0 delta shift128 POW5_FIX i fix add128
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  // 2 to the power (125 + the bits of 5^i - 1) divided by 5^i, plus one, for `i` from 0 to 341.
+  private fn pow5_inv int i -> uint64 uint64 as
+    i 25 + 26 / let int base in
+      base 26 * i - let int step in
+        POW5_INV base 2 * 1 + word64 POW5_INV base 2 * word64 let uint64 high uint64 low in
+          if step 0 = go high low ret end
+          // No low half of the table is 0: the product is that of the value without its plus one.
+          POW5_SMALL step word64 let uint64 m in
+            m low 1 @uint64 - mul128 m high mul128 let uint64 h0 uint64 l0 uint64 h1 uint64 l1 in
+              h1 l1 h0 add128 let uint64 top uint64 middle in
+                base 26 * pow5bits i pow5bits - let int delta in
+                  top middle delta shift128 middle l0 delta shift128 POW5_INV_FIX i fix 1 @uint64 + add128
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  // `m` × `high`:`low`, shifted right by `j`, from 65 to 127.
+  private fn mul_shift uint64 m uint64 high uint64 low int j -> uint64 as
+    m low mul128 _ m high mul128 let uint64 carry uint64 h uint64 l in
+      h l carry add128 j 64 - shift128
+    end
+  end
+
+  // `m` × `factor` shifted right by `shift`, above 32, for the float32: `m` has at most 27 bits.
+  private fn mul_shift32 uint64 m uint64 factor int shift -> uint64 as
+    m factor 0xffffffff @uint64 & * 32 @uint64 >> m factor 32 @uint64 >> * + shift 32 - @uint64 >>
+  end
+
+  // Whether 5 to the power `count` divides `value`, which is not 0.
+  private fn fives uint64 value int count -> bool as
+    value 0 during peek uint64 v int n in v 5 @uint64 % 0 @uint64 = end go
+      let uint64 v int n in v 5 @uint64 / n 1 + end
+    end
+    let uint64 v int n in n count >= end
+  end
+
+  // The decimal of the value and of the bounds of the interval of the reals that read back as it, as Ryu names them;
+  // `vr_zeros` and `vm_zeros` when the digits removed from them are all zeros, `last` the last digit removed.
+  private struct Ryu uint64 vr uint64 vp uint64 vm bool vr_zeros bool vm_zeros uint64 last int removed end
+
+  private fn Ryu:start ptr Ryu self as
+    false self .Ryu.vr_zeros
+    false self .Ryu.vm_zeros
+    0 @uint64 self .Ryu.last
+    0 self .Ryu.removed
+  end
+
+  private fn Ryu:drop ptr Ryu self as
+    self.vr 10 @uint64 % self .Ryu.last
+    self.vr 10 @uint64 / self .Ryu.vr
+    self.vp 10 @uint64 / self .Ryu.vp
+    self.vm 10 @uint64 / self .Ryu.vm
+    self.removed 1 + self .Ryu.removed
+  end
+
+  // The shortest digits in the interval, the closest to the value; `accept` when its bounds read back as the value.
+  private fn Ryu:finish bool accept ptr Ryu self -> uint64 as
+    if self.vm_zeros self.vr_zeros | go
+      during self.vp 10 @uint64 / self.vm 10 @uint64 / > go
+        self.vm_zeros self.vm 10 @uint64 % 0 @uint64 = & self .Ryu.vm_zeros
+        self.vr_zeros self.last 0 @uint64 = & self .Ryu.vr_zeros
+        self :drop
+      end
+      if self.vm_zeros go
+        during self.vm 10 @uint64 % 0 @uint64 = go
+          self.vr_zeros self.last 0 @uint64 = & self .Ryu.vr_zeros
+          self :drop
+        end
+      end
+      // A tie, exactly between two decimals: to the even one.
+      if self.vr_zeros self.last 5 @uint64 = & self.vr 2 @uint64 % 0 @uint64 = & go 4 @uint64 self .Ryu.last end
+      self.vr self.vm = accept ! self.vm_zeros ! | & self.last 5 @uint64 >= |
+    else
+      during self.vp 10 @uint64 / self.vm 10 @uint64 / > go self :drop end
+      self.vr self.vm = self.last 5 @uint64 >= |
+    end
+    let bool up in self.vr if up go 1 @uint64 + end end
+  end
+
+  // The shortest digits of the float64 of `bits`, not 0, infinite nor a NaN, without its sign, and their power of ten.
+  private fn digits64 uint64 bits -> uint64 int as
+    alloc Ryu r 1 end
+    r :start
+    bits 1 @uint64 52 @uint64 << 1 @uint64 - & bits 52 @uint64 >> @int let uint64 mantissa int exponent in
+      if exponent 0 = go mantissa -1076 else mantissa 1 @uint64 52 @uint64 << | exponent 1077 - end
+      let uint64 m2 int e2 in
+        m2 1 @uint64 & 0 @uint64 = mantissa 0 @uint64 != exponent 1 <= | let bool accept bool shift in
+          m2 4 @uint64 * if shift go 2 @uint64 else 1 @uint64 end let uint64 mv uint64 below in
+            if e2 0 >= go
+              e2 log10_pow2 if e2 3 > go 1 - end let int q in
+                q
+                q pow5_inv 0 e2 - q + q pow5bits + 124 + let uint64 high uint64 low int i in
+                  mv high low i mul_shift r .Ryu.vr
+                  mv 2 @uint64 + high low i mul_shift r .Ryu.vp
+                  mv below - high low i mul_shift r .Ryu.vm
+                end
+                if q 21 <= go
+                  if mv 5 @uint64 % 0 @uint64 = go mv q fives r .Ryu.vr_zeros
+                  elif accept go mv below - q fives r .Ryu.vm_zeros
+                  elif mv 2 @uint64 + q fives go r.vp 1 @uint64 - r .Ryu.vp end
+                end
+              end
+            else
+              0 e2 - log10_pow5 if 0 e2 - 1 > go 1 - end let int q in
+                q e2 +
+                0 e2 - q - let int i in
+                  i pow5 q i pow5bits - 125 + let uint64 high uint64 low int j in
+                    mv high low j mul_shift r .Ryu.vr
+                    mv 2 @uint64 + high low j mul_shift r .Ryu.vp
+                    mv below - high low j mul_shift r .Ryu.vm
+                  end
+                end
+                if q 1 <= go
+                  true r .Ryu.vr_zeros
+                  if accept go shift r .Ryu.vm_zeros else r.vp 1 @uint64 - r .Ryu.vp end
+                elif q 63 < go
+                  mv 1 @uint64 q @uint64 << 1 @uint64 - & 0 @uint64 = r .Ryu.vr_zeros
+                end
+              end
+            end
+            let int e10 in accept r :finish e10 r.removed + end
+          end
+        end
+      end
+    end
+  end
+
+  // The same for a float32, whose products fit in 64 bits.
+  private fn digits32 uint32 bits -> uint64 int as
+    alloc Ryu r 1 end
+    r :start
+    bits @uint64 let uint64 all in all 8388607 @uint64 & all 23 @uint64 >> @int end
+    let uint64 mantissa int exponent in
+      if exponent 0 = go mantissa -151 else mantissa 8388608 @uint64 | exponent 152 - end
+      let uint64 m2 int e2 in
+        m2 1 @uint64 & 0 @uint64 = mantissa 0 @uint64 != exponent 1 <= | let bool accept bool shift in
+          m2 4 @uint64 * if shift go 2 @uint64 else 1 @uint64 end let uint64 mv uint64 below in
+            if e2 0 >= go
+              e2 log10_pow2 let int q in
+                q
+                POW5_INV_32 q word64 0 e2 - q + q pow5bits + 58 + let uint64 factor int i in
+                  mv factor i mul_shift32 r .Ryu.vr
+                  mv 2 @uint64 + factor i mul_shift32 r .Ryu.vp
+                  mv below - factor i mul_shift32 r .Ryu.vm
+                end
+                // The digit that the loop of `finish` would not remove.
+                if q 0 != r.vp 1 @uint64 - 10 @uint64 / r.vm 10 @uint64 / <= & go
+                  mv POW5_INV_32 q 1 - word64 0 e2 - q + 1 - q 1 - pow5bits + 58 + mul_shift32 10 @uint64 % r .Ryu.last
+                end
+                if q 9 <= go
+                  if mv 5 @uint64 % 0 @uint64 = go mv q fives r .Ryu.vr_zeros
+                  elif accept go mv below - q fives r .Ryu.vm_zeros
+                  elif mv 2 @uint64 + q fives go r.vp 1 @uint64 - r .Ryu.vp end
+                end
+              end
+            else
+              0 e2 - log10_pow5 let int q in
+                q e2 +
+                0 e2 - q - let int i in
+                  POW5_32 i word64 q i pow5bits - 61 + let uint64 factor int j in
+                    mv factor j mul_shift32 r .Ryu.vr
+                    mv 2 @uint64 + factor j mul_shift32 r .Ryu.vp
+                    mv below - factor j mul_shift32 r .Ryu.vm
+                  end
+                  if q 0 != r.vp 1 @uint64 - 10 @uint64 / r.vm 10 @uint64 / <= & go
+                    mv POW5_32 i 1 + word64 q 1 - i 1 + pow5bits - 61 + mul_shift32 10 @uint64 % r .Ryu.last
+                  end
+                end
+                if q 1 <= go
+                  true r .Ryu.vr_zeros
+                  if accept go shift r .Ryu.vm_zeros else r.vp 1 @uint64 - r .Ryu.vp end
+                elif q 31 < go
+                  mv 1 @uint64 q 1 - @uint64 << 1 @uint64 - & 0 @uint64 = r .Ryu.vr_zeros
+                end
+              end
+            end
+            let int e10 in accept r :finish e10 r.removed + end
+          end
+        end
+      end
+    end
+  end
+
+  // The digits of `value` at the end of `room`.
+  private fn digits_text uint64 value array uint8 room -> str as
+    value room.len
+    during
+      let uint64 rest uint i in
+        rest 10 @uint64 % @uint8 '0' @uint8 + at room i 1 - end .
+        rest 10 @uint64 / i 1 -
+      end
+      <+> 0 @uint64 !=
+    go end
+    let uint64 rest uint i in room.len i - room.data i + end
+  end
+
+  // The digits of `value` without the zeros at its end, at the end of `room`, and the power of ten of the first
+  // one; `exponent` is that of the last.
+  private fn decimal_text uint64 value int exponent array uint8 room -> str int as
+    value exponent during peek uint64 v int e in v 10 @uint64 % 0 @uint64 = v 0 @uint64 != & end go
+      let uint64 v int e in v 10 @uint64 / e 1 + end
+    end
+    let uint64 v int e in
+      v room digits_text let str digits in digits digits.len @int e + 1 - end
+    end
+  end
+
+  private fn fill_bytes uint8 value uint count ptr data as
+    0 @uint during dup count < go let uint i in value data i + .8 i 1 + end end _
+  end
+
+  // The first `places` + 1 digits of `value`, finite and above 0, rounded to the nearest and a tie to the even one,
+  // and the power of ten of the first: from all its decimals in `exact`, where the digits are put back.
+  private fn exact_digits float64 value uint places array uint8 exact -> str int as
+    // shortcut: at most 1399 digits, the room of `exact`; give it more room if a precision ever needs it.
+    places 1 + exact.len 1 - [-] let uint wanted in
+      value spec 1074 @uint precision exact float let str text in
+        // The digits from the first that is not 0, without the point, at the start of `exact`; `point` is where the
+        // point is in `text`, `first` where that digit is.
+        0 @uint 0 @uint 0 @uint false
+        0 @uint during dup text.len < go
+          let uint write uint point uint first bool started uint i in
+            text.data i + ,8 let uint8 c in
+              if c '.' @uint8 = go write i first started
+              elif started ! c '0' @uint8 = & go write point first started
+              else
+                c at exact write end .
+                write 1 + point if started go first else i end true
+              end
+            end
+            i 1 +
+          end
+        end _
+        let uint write uint point uint first bool started in
+          if first point < go point first - 1 - @int else point @int first @int - end let int x in
+            if write wanted <= go
+              '0' @uint8 wanted write - exact.data write + fill_bytes
+              wanted exact.data x
+            else
+              // The rest after the digits kept: above one half, or one half after an odd digit, rounds up.
+              at exact wanted end , let uint8 next in
+                false wanted 1 + during dup write < go
+                  let bool nonzero uint i in nonzero at exact i end , '0' @uint8 != | i 1 + end
+                end _
+                let bool rest in
+                  next '5' @uint8 > next '5' @uint8 = rest at exact wanted 1 - end , 1 @uint8 & 1 @uint8 = | & |
+                end
+              end
+              let bool up in
+                x
+                if up go
+                  // The nines before the carry become zeros; all nines give a 1 and one more power of ten.
+                  wanted true during peek uint i bool carry in carry i 0 @uint > & end go
+                    let uint i bool carry in
+                      at exact i 1 - end , let uint8 digit in
+                        if digit '9' @uint8 = go '0' @uint8 at exact i 1 - end . i 1 - true
+                        else digit 1 @uint8 + at exact i 1 - end . i false end
+                      end
+                    end
+                  end
+                  let uint i bool carry in if carry go '1' @uint8 at exact 0 end . 1 + end end
+                end
+                let int x in wanted exact.data x end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+
+  // The exponent of `x`, a sign and at least two digits, at the end of `room`.
+  private fn exponent_text int x array uint8 room -> str as
+    if x 0 < go 0 x - else x end @uint64 room digits_text let str digits in
+      if digits.len 2 @uint < go '0' @uint8 at room room.len 2 - end . end
+      if x 0 < go '-' else '+' end @uint8 at room room.len 1 - digits.len 2 @uint [+] - end .
+      digits.len 2 @uint [+] 1 + room.data room.len + digits.len 2 @uint [+] 1 + -
+    end
+  end
+
+  // `digits`, the power of ten of the first being `x`: `1.5e+300` with `powers`, else `0.0015`, `1.0` or `2.5`.
+  private fn Out:real str digits int x bool powers str sign Spec options ptr Out self as
+    alloc uint8 room 8 end
+    x room exponent_text let str power in
+      if powers go
+        digits.len if digits.len 1 @uint > go 1 @uint + end 1 @uint + power.len +
+      elif x 0 < go
+        digits.len 0 x - @uint + 1 @uint +
+      elif x 1 + @uint digits.len >= go
+        x 1 + @uint 2 @uint +
+      else
+        digits.len 1 @uint +
+      end
+      let uint body in
+        options sign "" body options.zeros self :open let uint after in
+          if powers go
+            digits.data ,8 self :byte
+            if digits.len 1 @uint > go '.' @uint8 self :byte digits.len 1 @uint - digits.data 1 + self :bytes end
+            if options.upper go 'E' else 'e' end @uint8 self :byte
+            power self :bytes
+          elif x 0 < go
+            "0." self :bytes '0' @uint8 0 x - 1 - @uint self :repeat digits self :bytes
+          elif x 1 + @uint digits.len >= go
+            digits self :bytes '0' @uint8 x 1 + @uint digits.len - self :repeat ".0" self :bytes
+          else
+            x 1 + @uint digits.data self :bytes
+            '.' @uint8 self :byte
+            digits.len x 1 + @uint - digits.data x 1 + + self :bytes
+          end
+          after options self :close
+        end
+      end
+    end
+  end
+
+  // `inf` or `nan` when `infinite`, by the bits of the fraction.
+  private fn special_name bool quiet Spec options -> str as
+    if quiet go if options.upper go "NAN" else "nan" end else if options.upper go "INF" else "inf" end end
+  end
+
+  // The digits of a float: its shortest ones, or with `powers` and `fmt::precision` that many decimals of its value.
+  private fn real_digits float64 value bool zero bool powers Spec options array uint8 room array uint8 exact -> str int as
+    if powers options.precise & go
+      if zero go
+        '0' @uint8 options.precision 1 + exact.len 1 - [-] exact.data fill_bytes
+        options.precision 1 + exact.len 1 - [-] exact.data 0
+      else value options.precision exact exact_digits end
+    else
+      "0" 0
+    end
+  end
+
+  private fn real64 float64 value bool powers Spec options array uint8 buffer -> str as
+    alloc float64 cell 1 end
+    alloc Out out 1 end
+    alloc uint8 room 24 end
+    alloc uint8 exact 1400 end
+    buffer out :start
+    value cell .
+    cell @ptr ,uint64 let uint64 bits in
+      bits 63 @uint64 >> 1 @uint64 = options sign_of
+      bits 1 @uint64 63 @uint64 << 1 @uint64 - &
+    end
+    let str sign uint64 magnitude in
+      if magnitude 52 @uint64 >> 2047 @uint64 = go
+        magnitude 1 @uint64 52 @uint64 << 1 @uint64 - & 0 @uint64 != options special_name sign options out :special
+        out :text ret
+      end
+      if powers options.precise & magnitude 0 @uint64 = | go
+        magnitude cell @ptr .uint64
+        cell , magnitude 0 @uint64 = powers options room exact real_digits
+      else
+        magnitude digits64 room decimal_text
+      end
+      let str digits int x in digits x powers x -4 < x 15 > | | sign options out :real end
+    end
+    out :text
+  end
+
+  private fn real32 float32 value bool powers Spec options array uint8 buffer -> str as
+    alloc float32 cell 1 end
+    alloc Out out 1 end
+    alloc uint8 room 24 end
+    alloc uint8 exact 1400 end
+    buffer out :start
+    value cell .
+    cell @ptr ,uint32 let uint32 bits in
+      bits 31 @uint32 >> 1 @uint32 = options sign_of
+      bits 2147483647 @uint32 &
+    end
+    let str sign uint32 magnitude in
+      if magnitude 23 @uint32 >> 255 @uint32 = go
+        magnitude 8388607 @uint32 & 0 @uint32 != options special_name sign options out :special
+        out :text ret
+      end
+      if powers options.precise & magnitude 0 @uint32 = | go
+        // Each float32 is a float64: the decimals of its value are the same.
+        magnitude cell @ptr .uint32 cell , @float64 magnitude 0 @uint32 = powers options room exact real_digits
+      else
+        magnitude digits32 room decimal_text
+      end
+      let str digits int x in digits x powers x -4 < x 15 > | | sign options out :real end
+    end
+    out :text
+  end
+
+  // The shortest decimals that read back as `value`, as Python writes them: `2.5`, `1.0`, `0.0001`, then in powers of
+  // ten below 0.0001 and from 1e+16: `1e-05`, `1.5e+300`.
+  fn shortest float64 value Spec options array uint8 buffer -> str as value false options buffer real64 end
+
+  // In powers of ten, `2.5e+00`: the shortest decimals, or with `fmt::precision` that many decimals of the exact value,
+  // rounded to the nearest and a tie to the even one, as `%e` in C.
+  fn scientific float64 value Spec options array uint8 buffer -> str as value true options buffer real64 end
+
+  fn shortest32 float32 value Spec options array uint8 buffer -> str as value false options buffer real32 end
+  fn scientific32 float32 value Spec options array uint8 buffer -> str as value true options buffer real32 end
+end
+end
