@@ -87,6 +87,8 @@ fn void lsp_knows_namespaces() @test => expect_session("namespaces", 0);
 fn void lsp_knows_methods() @test => expect_session("methods", 0);
 fn void lsp_knows_models() @test => expect_session("models", 0);
 fn void lsp_knows_traits() @test => expect_session("traits", 0);
+// After `:`, the methods of the type on the stack, or all of them when it is not known.
+fn void lsp_completes_the_methods_of_the_type_on_the_stack() @test => expect_session("stack_completion", 0);
 fn void lsp_knows_the_project_of_a_file() @test => expect_session("project", 0);
 
 fn void lsp_knows_the_standard_library_through_a_link() @test

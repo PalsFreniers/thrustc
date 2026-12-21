@@ -524,7 +524,7 @@ fn void Parser.word(&self, Token* token)
 		}
 		return;
 	}
-	if (token.text.len > 1 && token.text[0] == ':' && token.text[1] != ':') return self.method_call(token);
+	if ((token.text.len > 1 && token.text[0] == ':' && token.text[1] != ':') || (token == method_token && token.text == ":")) return self.method_call(token);
 	if (try function = self.generic_use(token) ?? self.method_use(token))
 	{
 		self.emit(CALL, token, function: function);

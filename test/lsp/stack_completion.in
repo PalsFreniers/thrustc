@@ -1,0 +1,10 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt", "languageId": "thrust", "version": 1, "text": "addin \"std/io\"\naddin \"std/option\"\nuse std\nmodel Shape has fn area -> int end end\nstruct Point is Shape int x int y end\nfn Point:area ptr Point self -> int as 0 end\nfn Point:sum Point self -> int as self let int x int y in x y + end end\nfn values va_list args -> int as args : end\nfn on_value Point p -> int as p : end\nfn on_pointer ptr Point p -> int as p :a end\nfn on_int int n -> int as n : end\nfn on_model Shape s -> int as s : end\nfn broken -> int as nope p : end\nfn main -> int as 0 end\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt"}, "position": {"line": 7, "character": 39}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt"}, "position": {"line": 8, "character": 33}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt"}, "position": {"line": 9, "character": 40}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt"}, "position": {"line": 10, "character": 29}}}
+{"jsonrpc": "2.0", "id": 14, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt"}, "position": {"line": 11, "character": 33}}}
+{"jsonrpc": "2.0", "id": 15, "method": "textDocument/completion", "params": {"textDocument": {"uri": "file:///virtual/stack_completion.thrt"}, "position": {"line": 12, "character": 28}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

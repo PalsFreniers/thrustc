@@ -220,7 +220,8 @@ fn void Parser.method_call(&self, Token* token)
 		method = method[:open];
 		if (method == "as") option = self.model_option(token, types[0]);
 	}
-	if (!is_identifier(method))
+	// The editor completes the name being typed, once the type on the stack is known.
+	if (!is_identifier(method) && token != method_token)
 	{
 		report(token, FUNCTION_NAME, "`%s` is not a method name", method);
 		help("a method call is `:` and the name of the method, for example `:norm`");
@@ -248,6 +249,11 @@ fn void Lowerer.call_method(&self, Op* op)
 	// A struct whose last member is a pointer is the receiver, not that pointer.
 	bool pointer = !top.group && top.type.is_typed_pointer();
 	DataType type = top.group ? (DataType)(top.group - 1) : pointer ? top.type.pointee() : top.type;
+	if (call.token == method_token)
+	{
+		Symbol* owner = type.info().symbol;
+		receiver = { true, type, pointer, !pointer && top.group && owner && owner.model ? owner : null };
+	}
 	if (type == VA_LIST && !pointer && is_va_method(call.text))
 	{
 		self.va_method(op);

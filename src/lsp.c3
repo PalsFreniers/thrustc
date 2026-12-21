@@ -689,8 +689,14 @@ fn String completion(Options* options, Object* params)
 	include_completion = null;
 	completions.tinit();
 	completed = false;
+	method_token = null;
+	receiver = {};
+	candidates.tinit();
 	compile_quietly(options, cursor.file);
 	completion_point = null;
+	if (method_token) offer_methods();
+	// Its address may be that of a word of the next compilation.
+	method_token = null;
 	return string::tformat("[%s]", string::join(tmem, completions.array_view(), ","));
 }
 
@@ -711,7 +717,9 @@ fn void Parser.notice(&self, Token* token)
 		if (under) include_completion = token;
 		return;
 	}
-	self.complete(under ? token.text[:at.col - loc.col] : "", { at.file, at.line, under ? loc.col : at.col, 0 });
+	String typed = under ? token.text[:at.col - loc.col] : "";
+	if (typed.len && typed[0] == ':' && (typed.len == 1 || typed[1] != ':')) method_token = token;
+	self.complete(typed, { at.file, at.line, under ? loc.col : at.col, 0 });
 }
 
 <*
@@ -751,8 +759,7 @@ fn void Parser.complete(&self, String typed, Loc place)
 		foreach (&field : owner.fields) offer(field.name, 5, about_field(owner, field), field.token, place);
 		return;
 	}
-	// `:name`: the methods of every type, since the type on the stack is only known once the program is read.
-	// shortcut: not filtered by the type on the stack; to do once the stack is checked up to the cursor.
+	// `:name`: the methods are offered once the program is lowered, which knows the type on the stack.
 	if (lead == 1 && typed[0] == ':')
 	{
 		self.complete_methods(edited(place, 1, typed.len));
@@ -792,22 +799,54 @@ fn String about_model_method(Symbol* model, ModelMethod* wanted)
 	return code_block(string::tformat("fn %s:%s", model.name, wanted.name), string::tformat("stack: `%s`, a method of the model `%s`", stack_effect(&wanted.signature), model.name));
 }
 
+// What a candidate of `:` belongs to, to keep those of the type on the stack.
+enum Owner
+{
+	TYPE,     // The methods of `type`, whose receiver is a pointer when `pointer`.
+	GENERIC,  // Those of the instances of the generic type `origin`.
+	MODEL,    // Those of a value of `model`.
+	VA,       // Those of `va_list`, and `:as` of a model.
+	BUILT_IN, // Those of every model.
+}
+
+struct Candidate
+{
+	String   name;
+	String   owner;
+	Token*   token;
+	Owner    kind;
+	DataType type;
+	bool     pointer;
+	String   origin;
+	Symbol*  model;
+}
+
+// The receiver of the call under the cursor, seen while the program is lowered.
+struct Receiver
+{
+	bool     known;
+	DataType type;
+	bool     pointer;
+	Symbol*  model;   // The model of a value of a model.
+}
+
+// The `:` under the cursor, the methods it may call, and where the completion goes.
+Token* method_token;
+List{Candidate} candidates;
+Loc method_place;
+Receiver receiver;
+
 <*
- The methods that `:` may call, each name once with the types that have it: those of the types, also of the
- generic types and the models, a private one only in its namespace, and those of `va_list` and of the models.
+ The methods that `:` may call: those of the types, also of the generic types and the models, a private one only
+ in its namespace, and those of `va_list` and of the models; `offer_methods` keeps those of the type on the stack.
 *>
 fn void Parser.complete_methods(&self, Loc place)
 {
-	List{String} names;
-	names.tinit();
-	List{DString} owners;
-	owners.tinit();
-	List{Token*} tokens;
-	tokens.tinit();
+	method_place = place;
 	foreach (&method : self.program.methods)
 	{
 		if (method.is_private && !self.inside(method.space)) continue;
-		add_method(&names, &owners, &tokens, method.name, string::tformat("`%s`", method.type.label()), method.function.token);
+		candidates.push({ method.name, string::tformat("`%s`", method.type.label()), method.function.token, TYPE, method.type, method.pointer, "", null });
 	}
 	foreach (key : self.generics.tkeys())
 	{
@@ -816,17 +855,49 @@ fn void Parser.complete_methods(&self, Loc place)
 		if (colon == 0 || key[colon - 1] == ':') continue;
 		Symbol*? declared = self.symbols.get_ref(key);
 		if (try declared) if (declared.is_private && !self.inside(declared.space)) continue;
-		add_method(&names, &owners, &tokens, key[colon + 1..], string::tformat("`%s`", key[:colon]), self.generics.get(key)!!.name);
+		candidates.push({ key[colon + 1..], string::tformat("`%s`", key[:colon]), self.generics.get(key)!!.name, GENERIC, NO_TYPE, false, key[:colon], null });
 	}
 	foreach (name : self.symbols.tkeys())
 	{
 		Symbol* symbol = self.symbols.get_ref(name)!!;
 		if (symbol.kind != TYPE || !symbol.model || name != symbol.name) continue;
-		foreach (&wanted : symbol.model.methods) add_method(&names, &owners, &tokens, wanted.name, string::tformat("the model `%s`", name), wanted.token);
+		foreach (&wanted : symbol.model.methods) candidates.push({ wanted.name, string::tformat("the model `%s`", name), wanted.token, MODEL, NO_TYPE, false, "", symbol });
 	}
-	foreach (method : VA_METHODS) add_method(&names, &owners, &tokens, method, "`va_list`", null);
-	foreach (method : MODEL_BUILT_IN) add_method(&names, &owners, &tokens, method, "every model", null);
-	foreach (i, name : names) offer(name, 2, code_block(string::tformat(":%s", name), string::tformat("a method of %s", owners[i].str_view())), tokens[i], place);
+	foreach (method : VA_METHODS) candidates.push({ method, "`va_list`", null, VA, NO_TYPE, false, "", null });
+	foreach (method : MODEL_BUILT_IN) candidates.push({ method, "every model", null, BUILT_IN, NO_TYPE, false, "", null });
+}
+
+<*
+ Whether `:<candidate>` can be called on the receiver under the cursor, as `call_method` would choose it.
+*>
+fn bool Candidate.fits(&self)
+{
+	if (!receiver.known) return true;
+	Symbol* owner = receiver.type.info().symbol;
+	switch (self.kind)
+	{
+		case TYPE:     return !receiver.model && self.type == receiver.type && self.pointer == receiver.pointer;
+		case GENERIC:  return !receiver.model && owner && owner.origin && owner.origin.full == self.origin;
+		case MODEL:    return receiver.model == self.model;
+		case VA:       return receiver.model ? self.name == "as" : receiver.type == VA_LIST && !receiver.pointer;
+		case BUILT_IN: return receiver.model != null;
+	}
+}
+
+<*
+ The candidates that fit the receiver under the cursor, all of them when it is not known, each name once with
+ the types that have it.
+*>
+fn void offer_methods()
+{
+	List{String} names;
+	names.tinit();
+	List{DString} owners;
+	owners.tinit();
+	List{Token*} tokens;
+	tokens.tinit();
+	foreach (&candidate : candidates) if (candidate.fits()) add_method(&names, &owners, &tokens, candidate.name, candidate.owner, candidate.token);
+	foreach (i, name : names) offer(name, 2, code_block(string::tformat(":%s", name), string::tformat("a method of %s", owners[i].str_view())), tokens[i], method_place);
 }
 
 fn void add_method(List{String}* names, List{DString}* owners, List{Token*}* tokens, String name, String owner, Token* token)
