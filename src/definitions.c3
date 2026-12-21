@@ -121,7 +121,12 @@ fn void no_type(Token* name, String message) @noreturn
 
 fn void Parser.eval_word(&self, Token* token, Stack* stack)
 {
-	if (token.text.starts_with("@")) return self.run(stack, CAST, token, self.cast_type(token));
+	if (token.text.starts_with("@"))
+	{
+		DataType type = self.cast_type(token);
+		if (type.info().symbol && type.info().symbol.model) fail(token, NOT_COMPILE_TIME, "`%s` makes a value of a model while the program runs, not while compiling", token.text);
+		return self.run(stack, CAST, token, type);
+	}
 	if (try intrinsic = find_intrinsic(token.text)) return self.run(stack, intrinsic, token);
 	Symbol*? symbol = self.lookup(token.text);
 	if (catch symbol)
@@ -521,7 +526,7 @@ fn bool opens_block(Keyword keyword)
 {
 	switch (keyword)
 	{
-		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: case TEST: case ASSERTION: case ASM: case VA_INIT: return true;
+		case IF: case WHILE: case MACRO: case MEMORY: case FUNCTION: case CONST: case STRUCT: case UNION: case ENUM: case OPERATOR: case AT: case EXTERN: case ASSERT: case LET: case PEEK: case DEFER: case TEST: case ASSERTION: case ASM: case VA_INIT: case MODEL: return true;
 		default: return false;
 	}
 }
@@ -575,6 +580,7 @@ fn void Parser.struct_members(&self, Token* name, String text, Pending* pending)
 {
 	Symbol* type = self.declare(text, { .kind = TYPE, .token = name, .is_struct = true, .align = 1 });
 	type.type = structure_of(type);
+	self.read_claims(text);
 	// The size stays 0 until `end`: a member of size 0 is the struct itself.
 	long size;
 	while (true)
@@ -625,6 +631,7 @@ fn void Parser.define_type(&self, Token* keyword)
 	Symbol copy = *source;
 	copy.token = name;
 	String full = self.qualified(name.text);
+	self.read_claims(full);
 	if (source.is_struct)
 	{
 		Symbol* stored = self.declare(full, copy);
@@ -773,7 +780,7 @@ fn DataType Parser.cast_type(&self, Token* token)
 	self.refer(token, symbol, pointer ? 5 : 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
 	if (pointer) return pointer_to(symbol.type);
-	if (symbol.is_struct) bad_cast(token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
+	if (symbol.is_struct && !symbol.model) bad_cast(token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
 	return symbol.type;
 }
 

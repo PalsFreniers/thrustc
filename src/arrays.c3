@@ -133,6 +133,7 @@ fn void Parser.union_members(&self, Token* name, String text, Pending* pending)
 	Symbol* type = self.declare(text, { .kind = TYPE, .token = name, .align = 1 });
 	type.type = structure_of(type, UNION);
 	type.members.push({ "", type.type, 0 });
+	self.read_claims(text);
 	long size;
 	while (true)
 	{

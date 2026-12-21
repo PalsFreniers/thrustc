@@ -1,0 +1,8 @@
+[ERROR E0318] test/errors/model_generic_claim.thrt:2:18 => `Box[int]` does not satisfy the model `Named`: it has no method `Box[int]:name`
+    2 | struct Box[T] is Named T item end
+      |                  ^~~~~
+[NOTE] test/errors/model_generic_claim.thrt:3:25 => instantiated from `Box[int]`
+[NOTE] test/errors/model_generic_claim.thrt:1:7 => the model is declared here
+[HELP] declare each method of the model for the type, with a pointer to it as the receiver: `fn Box[int]:<name> … ptr Box[int] self as … end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0318`.

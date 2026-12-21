@@ -1,0 +1,2 @@
+model Shape has fn type_name -> str end end
+fn main -> int as 0 end

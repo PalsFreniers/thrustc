@@ -1,0 +1,83 @@
+// Values of models: from the address of a value or from a `va_list`, their methods called through the table of
+// the type of the value.
+addin "std/io"
+addin "std/option"
+use std
+
+model Shape has
+  fn area -> float64 end
+  fn scale float64 factor end
+end
+
+model Named has
+  fn name -> str end
+end
+
+struct Circle is Shape and Named float64 radius end
+struct Rect is Shape float64 width float64 height end
+// It says nothing, but it has the methods.
+struct Square float64 side end
+enum uint8 Size is Named SMALL BIG end
+type int as Meters is Named
+struct Box[T] is Named T item end
+struct Plain int x end
+
+fn Circle:area ptr Circle self -> float64 as self ,Circle.radius dup * 3.0 * end
+fn Circle:scale float64 factor ptr Circle self as self ,Circle.radius factor * self .Circle.radius end
+fn Circle:name ptr Circle self -> str as "circle" end
+fn Rect:area ptr Rect self -> float64 as self ,Rect.width self ,Rect.height * end
+fn Rect:scale float64 factor ptr Rect self as
+  self ,Rect.width factor * self .Rect.width
+  self ,Rect.height factor * self .Rect.height
+end
+fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
+fn Square:scale float64 factor ptr Square self as self ,Square.side factor * self .Square.side end
+fn Size:name ptr Size self -> str as if self ,Size Size::SMALL = go "small" else "big" end end
+fn Meters:name ptr Meters self -> str as "meters" end
+fn Box[T]:name ptr Box[T] self -> str as "box" end
+
+fn show Shape shape as
+  shape :type_name :print " " :print shape :area :println
+end
+
+fn grow Shape shape as 2.0 shape :scale end
+
+fn label Named named as named :type_name :print " is " :print named :name :println end
+
+fn describe va_list args as
+  0 @uint during dup args :len < go
+    let uint i in
+      i args :as[Shape] let option::Option[Shape] shape in
+        if shape :is_some go shape.value show end
+      end
+      i args :as[Named] let option::Option[Named] named in
+        if named :is_some go named.value label
+        else i args :type_name :print " has no name" :println end
+      end
+      i 1 +
+    end
+  end _
+end
+
+fn main -> int as
+  alloc Circle circle 1 end 2.0 circle .Circle.radius
+  alloc Rect rect 1 end 3.0 rect .Rect.width 4.0 rect .Rect.height
+  alloc Square square 1 end 5.0 square .Square.side
+  circle @Shape show
+  rect @Shape show
+  square @Shape show
+  circle @Shape grow circle @Shape show
+  square @Shape let Shape shape in shape grow shape show shape :type typeid Square = :println end
+  circle @Named label
+  alloc Size size 1 end Size::BIG size .Size
+  size @Named label
+  alloc Meters meters 1 end
+  meters @Named label
+  alloc Box[int] box 1 end
+  alloc Plain plain 1 end
+  box @Named label
+  va_init
+    circle ,Circle rect ,Rect square ,Square Size::SMALL 7 @Meters box ,Box[int] plain ,Plain 1.5
+  end describe
+  0
+end

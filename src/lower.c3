@@ -224,6 +224,7 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case VA_OPEN:       self.va_heights.push(stack.len());
 		case VA_CLOSE:      self.va_close(op);
 		case VA_REBIND:     self.va_rebind(op);
+		case MODEL_CAST:    self.model_cast(op);
 		default:            break;
 	}
 }

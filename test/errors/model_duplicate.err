@@ -1,0 +1,6 @@
+[ERROR E0504] test/errors/model_duplicate.thrt:1:43 => member name `area` already exists in the model
+    1 | model Shape has fn area -> float64 end fn area -> int end end
+      |                                           ^~~~
+[HELP] give each member its own name
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0504`.

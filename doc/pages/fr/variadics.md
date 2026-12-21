@@ -16,7 +16,7 @@ Les valeurs sont copiées dans le cadre de la fonction qui exécute `va_init`, c
 
 ## Lire un va_list
 
-`va_list` a cinq méthodes, intégrées au langage. L'indice d'une valeur est sous le `va_list`, qui est au sommet comme pour toute méthode :
+`va_list` a six méthodes, intégrées au langage. L'indice d'une valeur est sous le `va_list`, qui est au sommet comme pour toute méthode :
 
 | Mot | Pile | Effet |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Les valeurs sont copiées dans le cadre de la fonction qui exécute `va_init`, c
 | `:type_name` | `indice va_list -> str` | Le nom de son type, comme `geo::Point`. |
 | `:is[T]` | `indice va_list -> bool` | Si la valeur est un `T`. |
 | `:get[T]` | `indice va_list -> T` | La valeur, qui doit être un `T`. |
+| `:as[M]` | `indice va_list -> Option[M]` | La valeur comme valeur du model `M` quand son type le satisfait, sinon `none`, voir [Models](models). |
 
 Le type entre crochets s'écrit sans espace, un pointeur en `ptr(T)` (voir [Génériques](generics)). L'indice est vérifié : hors des valeurs, le programme s'arrête comme pour un indice hors d'un tableau. `:get` vérifie aussi le type : sous Linux, s'il diffère, le programme écrit `<fichier>:<ligne>:<colonne>: value 0 of the va_list is a float64, not an int` sur la sortie d'erreur après les fonctions de `#pragma atexit`, et sort avec le code 101. Sans système, les deux s'arrêtent sur une instruction invalide.
 

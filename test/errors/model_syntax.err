@@ -1,0 +1,6 @@
+[ERROR E0202] test/errors/model_syntax.thrt:1:13 => expected `has` after the name of the model but found `fn`
+    1 | model Shape fn area -> float64 end end
+      |             ^~
+[HELP] a model lists the signatures of its methods without the receiver: `model Shape has fn area -> float64 end end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0202`.

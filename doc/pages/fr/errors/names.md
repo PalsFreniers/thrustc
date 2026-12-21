@@ -285,6 +285,61 @@ Prendre la longueur de `#v` :
 fn main -> int as #v.len @int end
 ```
 
+## E0318: type qui ne satisfait pas son model
+
+Un type qui écrit `is <model>` doit avoir chaque méthode du model, avec la même signature et un pointeur vers le type comme receveur ; `is` ne nomme que des models. La vérification se fait une fois tout le programme lu, pour chaque instance d'un type générique.
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square is Shape float64 side end
+fn Square:area Square self -> float64 as self.side dup * end
+fn main -> int as 0 end
+```
+
+Prenez le receveur par son adresse :
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square is Shape float64 side end
+fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
+fn main -> int as 0 end
+```
+
+## E0319: valeur qui ne peut pas être un model
+
+`@<model>` prend l'adresse d'une valeur dont le type a chaque méthode du model, avec la même signature et un pointeur vers le type comme receveur, que le type écrive `is` ou non.
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square float64 side end
+fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+```
+
+Déclarez les méthodes du model pour le type :
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square float64 side end
+fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
+fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+```
+
+## E0320: méthode d'un model intégrée au langage
+
+Une valeur d'un model a `:type` et `:type_name`, ceux du type de sa valeur : un model ne peut pas déclarer de méthodes de ces noms.
+
+```thrust
+model Named has fn type_name -> str end end
+fn main -> int as 0 end
+```
+
+Choisissez un autre nom :
+
+```thrust
+model Named has fn name -> str end end
+fn main -> int as 0 end
+```
+
 ## W0301: binding qui masque un nom
 
 Un paramètre ou un binding peut avoir le nom d'une fonction, d'une constante ou d'un type déclaré hors de la fonction, mais pas d'une macro : dans sa portée, le nom est le binding. La bibliothèque standard ne donne pas cet avertissement.

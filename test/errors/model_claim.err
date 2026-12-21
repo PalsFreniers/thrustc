@@ -1,0 +1,7 @@
+[ERROR E0318] test/errors/model_claim.thrt:2:18 => `Circle` does not satisfy the model `Shape`: `Circle:area` is `fn float64 -> float64 end` without its receiver, the model wants `fn -> float64 end`
+    2 | struct Circle is Shape float64 radius end
+      |                  ^~~~~
+[NOTE] test/errors/model_claim.thrt:1:7 => the model is declared here
+[HELP] declare each method of the model for the type, with a pointer to it as the receiver: `fn Circle:<name> … ptr Circle self as … end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0318`.

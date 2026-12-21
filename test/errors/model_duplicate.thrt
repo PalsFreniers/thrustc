@@ -1,0 +1,2 @@
+model Shape has fn area -> float64 end fn area -> int end end
+fn main -> int as 0 end

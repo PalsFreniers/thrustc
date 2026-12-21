@@ -1,0 +1,2 @@
+model Shape has fn area -> float64 end end
+fn main -> int as 1.5 @Shape _ _ 0 end

@@ -54,6 +54,7 @@ enum OpKind : char (String label)
 	VA_OPEN       { "va_init" },
 	VA_CLOSE      { "end of va_init" },
 	VA_REBIND     { "va_rebind" },
+	MODEL_CAST    { "model cast" },
 }
 
 struct Variable

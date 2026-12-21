@@ -29,7 +29,7 @@ fn VaPromotion promotion(DataType type, int word)
 	if (base.is_int() && base.width(word) < 32) return base.is_signed() ? SIGNED : UNSIGNED;
 	return NONE;
 }
-const String[] VA_METHODS = { "len", "type", "type_name", "get", "is" };
+const String[] VA_METHODS = { "len", "type", "type_name", "get", "is", "as" };
 
 fn long Lowerer.va_entry_size(&self) => align_up(16 + 3 * (long)(self.bits / 8), 8);
 
@@ -150,7 +150,7 @@ fn void Lowerer.va_close(&self, Op* op)
 fn void bad_va_method(Token* token, String message) @noreturn
 {
 	report(token, VA_METHOD_FORM, "%s", message);
-	help("`i args :get[int]` reads the value `i` of `args` as an `int`, `i args :is[int]` tells whether it is one; `:len`, `:type` and `:type_name` take no type");
+	help("`i args :get[int]` reads the value `i` of `args` as an `int`, `i args :is[int]` tells whether it is one, `i args :as[Shape]` gives it as a value of the model `Shape` if its type satisfies it; `:len`, `:type` and `:type_name` take no type");
 	abort_compilation();
 }
 
@@ -160,7 +160,7 @@ fn void bad_va_method(Token* token, String message) @noreturn
 fn void Lowerer.va_method(&self, Op* op)
 {
 	bool typed = op.operand != 0;
-	if (typed != (op.text == "get" || op.text == "is"))
+	if (typed != (op.text == "get" || op.text == "is" || op.text == "as"))
 	{
 		bad_va_method(op.token, typed ? string::tformat("`:%s` of `va_list` takes no type between brackets", op.text) : string::tformat("`:%s` of `va_list` needs the type of the value between brackets: `:%s[int]`", op.text, op.text));
 	}
@@ -187,6 +187,13 @@ fn void Lowerer.va_method(&self, Op* op)
 			self.push_name(entry, op.token);
 		case "is":
 			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp eq i64 %s, %d", id.ir, type_id(op.type)), 0 });
+		case "as":
+			// An `option::Option` of the model: whether the type satisfies it, its table and the address of the value.
+			String table = self.model_lookup(id.ir, op.type.info().symbol, op.token);
+			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp ne ptr %s, null", table), 0 });
+			self.stack.push({ PTR, 0, false, op.token, table, 0 });
+			self.stack.push(self.load_cell(PTR, entry, 8, op.token));
+			foreach (&cell : self.stack.array_view()[self.stack.len() - 3..]) cell.group = group_of(op.symbol);
 		case "get":
 			long check = self.checks++;
 			String same = self.def("icmp eq i64 %s, %d", id.ir, type_id(op.type));
@@ -199,11 +206,13 @@ fn void Lowerer.va_method(&self, Op* op)
 	}
 }
 
-fn void Lowerer.push_name(&self, String entry, Token* token)
+// The `str` at `entry` + `at`, by default the name of the type of an entry of a `va_list`.
+fn void Lowerer.push_name(&self, String entry, Token* token, long at = 0)
 {
 	long word = self.bits / 8;
-	self.stack.push(self.load_cell(UINT, entry, 8 + word, token));
-	self.stack.push(self.load_cell(pointer_to(UINT8), entry, 8 + 2 * word, token));
+	if (!at) at = 8 + word;
+	self.stack.push(self.load_cell(UINT, entry, at, token));
+	self.stack.push(self.load_cell(pointer_to(UINT8), entry, at + word, token));
 	foreach (&cell : self.stack.array_view()[self.stack.len() - 2..]) cell.group = group_of(STR_TYPE.info().symbol);
 }
 

@@ -25,3 +25,5 @@ fn <type>[<paramètre>,…]:<nom> <paramètres> <receveur> -> <résultats> as <c
 ```
 
 déclare une méthode de toutes les instances d'une struct ou d'une union générique. Les paramètres de type sont ceux du type, dans l'ordre, sous les noms que la méthode leur donne. La méthode est créée pour une instance la première fois qu'elle est appelée dessus : `:push` sur un `ptr List[int]` crée `List[int]:push`, avec ses vérifications, voir [Génériques](generics). `List[int]:push` l'appelle directement.
+
+Les fonctions qui prennent un [model](models) prennent tout type qui a ses méthodes.

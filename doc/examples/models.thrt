@@ -1,0 +1,43 @@
+addin "std/io"
+addin "std/option"
+use std
+
+model Shape has
+  fn area -> float64 end
+  fn scale float64 factor end
+end
+
+// `is` asks the compiler to check the methods.
+struct Circle is Shape float64 radius end
+fn Circle:area ptr Circle self -> float64 as self ,Circle.radius dup * 3.0 * end
+fn Circle:scale float64 factor ptr Circle self as self ,Circle.radius factor * self .Circle.radius end
+
+// Without `is`, a type that has the methods is a `Shape` too.
+struct Square float64 side end
+fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
+fn Square:scale float64 factor ptr Square self as self ,Square.side factor * self .Square.side end
+
+fn show Shape shape as shape :type_name :print ": " :print shape :area :println end
+
+// The values of a `va_list` that are shapes, whatever their types.
+fn shapes va_list args as
+  0 @uint during dup args :len < go
+    peek uint i in
+      i args :as[Shape] let option::Option[Shape] found in
+        if found :is_some go found.value show end
+      end
+    end
+    1 +
+  end _
+end
+
+fn main -> int as
+  alloc Circle circle 1 end 1.0 circle .Circle.radius
+  alloc Square square 1 end 2.0 square .Square.side
+  circle @Shape show
+  // The method changes the value through its address.
+  2.0 square @Shape :scale
+  square @Shape show
+  va_init circle ,Circle 42 square ,Square end shapes
+  0
+end

@@ -1,0 +1,2 @@
+model Shape fn area -> float64 end end
+fn main -> int as 0 end

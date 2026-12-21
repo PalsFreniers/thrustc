@@ -285,6 +285,61 @@ Take the length of `#v`:
 fn main -> int as #v.len @int end
 ```
 
+## E0318: type that does not satisfy its model
+
+A type that writes `is <model>` must have each method of the model, with the same signature and a pointer to the type as its receiver; `is` names only models. It is checked once the whole program is read, for each instance of a generic type.
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square is Shape float64 side end
+fn Square:area Square self -> float64 as self.side dup * end
+fn main -> int as 0 end
+```
+
+Take the receiver by its address:
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square is Shape float64 side end
+fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
+fn main -> int as 0 end
+```
+
+## E0319: value that cannot be a model
+
+`@<model>` takes the address of a value whose type has each method of the model, with the same signature and a pointer to the type as its receiver, whether the type writes `is` or not.
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square float64 side end
+fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+```
+
+Declare the methods of the model for the type:
+
+```thrust
+model Shape has fn area -> float64 end end
+struct Square float64 side end
+fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
+fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+```
+
+## E0320: method of a model built into the language
+
+A value of a model has `:type` and `:type_name`, those of the type of its value: a model cannot declare methods with these names.
+
+```thrust
+model Named has fn type_name -> str end end
+fn main -> int as 0 end
+```
+
+Choose another name:
+
+```thrust
+model Named has fn name -> str end end
+fn main -> int as 0 end
+```
+
 ## W0301: binding that hides a name
 
 A parameter or a binding can have the name of a function, a constant or a type declared outside of the function, but not of a macro: in its scope, the name is the binding. The standard library does not give this warning.

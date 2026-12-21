@@ -1,0 +1,2 @@
+addin "std/option"
+fn main -> int as 0 va_init 1 end :as[int] _ _ _ 0 end

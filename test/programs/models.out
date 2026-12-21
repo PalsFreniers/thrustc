@@ -1,0 +1,21 @@
+Circle 12.000000
+Rect 12.000000
+Square 25.000000
+Circle 48.000000
+Square 100.000000
+true
+Circle is circle
+Size is big
+Meters is meters
+Box[int] is box
+Circle 48.000000
+Circle is circle
+Rect 12.000000
+Rect has no name
+Square 100.000000
+Square has no name
+Size is small
+Meters is meters
+Box[int] is box
+Plain has no name
+float64 has no name

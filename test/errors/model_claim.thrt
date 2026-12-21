@@ -1,0 +1,4 @@
+model Shape has fn area -> float64 end end
+struct Circle is Shape float64 radius end
+fn Circle:area float64 scale ptr Circle self -> float64 as self ,Circle.radius scale * end
+fn main -> int as 0 end

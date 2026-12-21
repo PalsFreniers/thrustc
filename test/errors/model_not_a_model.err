@@ -1,0 +1,7 @@
+[ERROR E0318] test/errors/model_not_a_model.thrt:2:18 => `Point` is a struct, not a model
+    2 | struct Circle is Point int radius end
+      |                  ^~~~~
+[NOTE] test/errors/model_not_a_model.thrt:1:8 => `Point` is defined here
+[HELP] `is` names models, declared as `model <name> has … end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0318`.

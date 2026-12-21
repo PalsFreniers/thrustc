@@ -1,0 +1,6 @@
+[ERROR E0320] test/errors/model_reserved.thrt:1:20 => `:type_name` of a value of a model is built into the language
+    1 | model Shape has fn type_name -> str end end
+      |                    ^~~~~~~~~
+[HELP] choose another name: a value of a model has `:type` and `:type_name`, those of its type
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0320`.

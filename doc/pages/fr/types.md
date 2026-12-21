@@ -39,6 +39,7 @@ Sur les autres cibles, les flottants ont besoin d'une unité de calcul flottant 
 
 - `alias <type> as <nom>` donne un autre nom au même type. Ils se convertissent librement.
 - `type <type> as <nom>` crée un type **distinct** avec la représentation de `<type>`. Seul un cast convertit de l'un à l'autre. Deux valeurs du type se combinent avec les opérateurs de sa source et redonnent le type, les comparaisons donnent un `bool`.
+- `model <nom> has … end` liste des méthodes : ses valeurs contiennent une valeur de n'importe quel type qui les a, voir [Models](models).
 
 @example nominal
 

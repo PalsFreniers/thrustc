@@ -16,6 +16,7 @@ struct Unit
 	HashMap{String, sz} files;
 	List{sz}            globals;
 	List{String}        declarations;
+	List{String}        tables;  // The tables of the models, `<model>|<type>`.
 }
 
 fn void Unit.declare(&self, String line)

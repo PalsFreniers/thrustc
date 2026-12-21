@@ -16,7 +16,7 @@ The values are copied into the frame of the function that runs `va_init`, as a l
 
 ## Reading a va_list
 
-`va_list` has five methods, built into the language. The index of a value is below the `va_list`, which is on top as for every method:
+`va_list` has six methods, built into the language. The index of a value is below the `va_list`, which is on top as for every method:
 
 | Word | Stack | Effect |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ The values are copied into the frame of the function that runs `va_init`, as a l
 | `:type_name` | `index va_list -> str` | The name of its type, such as `geo::Point`. |
 | `:is[T]` | `index va_list -> bool` | Whether the value is a `T`. |
 | `:get[T]` | `index va_list -> T` | The value, which must be a `T`. |
+| `:as[M]` | `index va_list -> Option[M]` | The value as a value of the model `M` when its type satisfies it, else `none`, see [Models](models). |
 
 The type between brackets is written without spaces, a pointer as `ptr(T)` (see [Generics](generics)). The index is checked: out of the values, the program stops as for an index out of an array. `:get` also checks the type: on Linux, when it differs, the program writes `<file>:<line>:<column>: value 0 of the va_list is a float64, not an int` on the standard error after the functions of `#pragma atexit`, and exits with the code 101. Without a system, both stop on an invalid instruction.
 

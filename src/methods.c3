@@ -68,7 +68,7 @@ fn void Parser.method(&self, Token* keyword, Token* name, sz colon, Pending* pen
 	if (owner.type == VA_LIST && is_va_method(method))
 	{
 		report(name, REDEFINITION, "the method `%s` is built into the language", key);
-		help("choose another name: `va_list` has `:len`, `:type`, `:type_name`, `:get[T]` and `:is[T]`");
+		help("choose another name: `va_list` has `:len`, `:type`, `:type_name`, `:get[T]`, `:is[T]` and `:as[M]`");
 		abort_compilation();
 	}
 	self.new_method(name, key);
@@ -200,6 +200,7 @@ fn void Parser.method_call(&self, Token* token)
 	String method = token.text[1..];
 	// `:get[int]`: the methods of `va_list` that read a type.
 	DataType argument = NO_TYPE;
+	Symbol* option;
 	if (try open = method.index_of_char('['))
 	{
 		if (!method.ends_with("]")) bad_type_arguments(token, string::tformat("`%s` does not end with `]`", token.text));
@@ -207,6 +208,7 @@ fn void Parser.method_call(&self, Token* token)
 		if (types.len != 1) bad_va_method(token, string::tformat("`%s` takes one type between brackets", token.text));
 		argument = types[0].type;
 		method = method[:open];
+		if (method == "as") option = self.model_option(token, types[0]);
 	}
 	if (!is_identifier(method))
 	{
@@ -214,7 +216,7 @@ fn void Parser.method_call(&self, Token* token)
 		help("a method call is `:` and the name of the method, for example `:norm`");
 		abort_compilation();
 	}
-	self.program.ops.push({ .kind = METHOD, .token = token, .text = method, .space = self.here_space(), .type = argument, .operand = argument != NO_TYPE ? 1 : 0 });
+	self.program.ops.push({ .kind = METHOD, .token = token, .text = method, .space = self.here_space(), .type = argument, .operand = argument != NO_TYPE ? 1 : 0, .symbol = option });
 }
 
 <*
@@ -241,6 +243,7 @@ fn void Lowerer.call_method(&self, Op* op)
 		self.va_method(op);
 		return;
 	}
+	if (!pointer && top.group && type.info().symbol && type.info().symbol.model && self.model_call(op, type.info().symbol)) return;
 	if (call.operand) bad_va_method(call.token, string::tformat("only `:get` and `:is` of `va_list` take a type between brackets, not `:%s` of `%s`", call.text, type.label()));
 	Method* method = program.find_method(type, call.text);
 	if (!method)

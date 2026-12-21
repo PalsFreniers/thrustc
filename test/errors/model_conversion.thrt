@@ -1,0 +1,4 @@
+model Shape has fn area -> float64 end end
+struct Square float64 side end
+fn Square:area Square self -> float64 as self.side dup * end
+fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end

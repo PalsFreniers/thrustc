@@ -96,6 +96,7 @@ struct Symbol
 	bool           parameter;  // A type parameter of a generic, bound to a type for an instance.
 	String         space;      // The namespace where it is declared, empty for the global names.
 	bool           is_private; // Seen only in `space`.
+	Model*         model;      // Of a `model`, a struct of the table of the methods and the address of the value.
 	Generic*       origin;     // The generic struct or union of an instance, with its types.
 	Symbol*[]      arguments;
 	String         global;     // An `alloc` of the compiler in a global of its own, such as `thrust.argv`.
@@ -153,6 +154,7 @@ struct Parser
 	List{Names}             outer;
 	List{Deferred}          deferred; // Of the blocks open in the function.
 	Token*                  returning; // The `ret` read again after the deferred code.
+	List{Claim}             claims;   // The `is` of the types, checked once the program is read.
 	List{PendingHook}       hooks;    // The pragmas `atinit` and `atexit`, resolved after the file.    // Those of the code that instantiates a generic, see `enter_generic`.
 }
 
@@ -234,7 +236,7 @@ fn Program parse_source(String path, String source, Options* options, Target* ta
 		if (!instancing && options.tests.len && !parser.tested) parser.test_runner();
 		instancing = true;
 	}
-	while (parser.next_instance());
+	while (parser.next_instance() || parser.check_claims());
 	compilation.recovery = null;
 	return parser.program;
 }
@@ -243,7 +245,7 @@ fn bool only_top_level(Keyword keyword)
 {
 	switch (keyword)
 	{
-		case MACRO: case CONST: case STRUCT: case UNION: case ENUM: case TYPE: case ALIAS: case FUNCTION: case EXTERN: case OPERATOR:
+		case MACRO: case CONST: case STRUCT: case UNION: case ENUM: case TYPE: case ALIAS: case FUNCTION: case EXTERN: case OPERATOR: case MODEL:
 		case NAMESPACE: case USE: case PRIVATE: case TEST: return true;
 		default: return false;
 	}
@@ -485,7 +487,9 @@ fn void Parser.word(&self, Token* token)
 {
 	if (token.text.starts_with("@"))
 	{
-		self.program.ops.push({ .kind = CAST, .token = token, .type = self.cast_type(token) });
+		DataType type = self.cast_type(token);
+		Symbol* symbol = type.info().symbol;
+		self.program.ops.push({ .kind = symbol && symbol.model ? MODEL_CAST : CAST, .token = token, .type = type });
 		return;
 	}
 	if (self.arguments_word(token)) return;
@@ -594,6 +598,7 @@ fn void Parser.keyword(&self, Token* token)
 		case ALIAS:    self.define_alias(token);
 		case TYPE:     self.define_type(token);
 		case ENUM:     self.enumeration(token);
+		case MODEL:    self.model(token);
 		case OPERATOR: self.operator(token);
 		case STRICT:   self.misplaced(token, "`strict` is only allowed in an `operator` declaration", "write it right after `operator`, for example `operator strict . int value ptr int target as ... end`");
 		case INCLUDE:  self.include(token);

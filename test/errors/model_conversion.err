@@ -1,0 +1,7 @@
+[ERROR E0319] test/errors/model_conversion.thrt:4:52 => a `Square` cannot be a `Shape`: the receiver of `Square:area` is a `Square`, a model gives it a `ptr Square`
+    4 | fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+      |                                                    ^~~~~~
+[NOTE] test/errors/model_conversion.thrt:1:7 => the model is declared here
+[HELP] declare each method of the model for the type, with a pointer to it as the receiver: `fn Square:<name> … ptr Square self as … end`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0319`.

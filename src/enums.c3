@@ -91,6 +91,7 @@ fn void Parser.enumeration(&self, Token* keyword)
 	Token* name = self.expect(type_token, WORD, "enum name");
 	self.check_new(name);
 	String full = self.qualified(name.text);
+	self.read_claims(full);
 	DataType type = enum_of(base, full, flags);
 	Symbol symbol = { .kind = TYPE, .token = name, .name = full, .type = type, .size = base.bytes(self.bytes), .align = base.bytes(self.bytes) };
 	symbol.members.push({ "", type, 0 });

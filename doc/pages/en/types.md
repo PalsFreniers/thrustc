@@ -39,6 +39,7 @@ On the other targets, floats need a floating point unit: without one, as on `elf
 
 - `alias <type> as <name>` gives another name to the same type. They convert freely.
 - `type <type> as <name>` makes a **distinct** type with the representation of `<type>`. Only a cast converts between them. Two values of the type combine with the operators of its source and give the type again, comparisons give a `bool`.
+- `model <name> has … end` lists methods: its values hold a value of any type that has them, see [Models](models).
 
 @example nominal
 

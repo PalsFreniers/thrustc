@@ -25,3 +25,5 @@ fn <type>[<parameter>,…]:<name> <parameters> <receiver> -> <results> as <body>
 ```
 
 declares a method of every instance of a generic struct or union. The type parameters are those of the type, in order, under the names that the method gives them. The method is made for an instance the first time it is called on it: `:push` on a `ptr List[int]` makes `List[int]:push`, with its checks, see [Generics](generics). `List[int]:push` calls it directly.
+
+The functions that take a [model](models) take every type that has its methods.

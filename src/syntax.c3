@@ -319,6 +319,7 @@ enum Keyword : char (String word)
 	VA_INIT  { "va_init" },
 	TYPEID   { "typeid" },
 	VA_REBIND { "va_rebind" },
+	MODEL    { "model" },
 }
 
 enum TokenKind : char (String label)

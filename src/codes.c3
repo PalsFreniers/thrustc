@@ -70,6 +70,9 @@ enum Code : ushort (String id)
 	METHOD_TYPE            { "E0315" },
 	METHOD_RECEIVER        { "E0316" },
 	REMOVED_WORD           { "E0317" },
+	MODEL_CLAIM            { "E0318" },
+	MODEL_CONVERSION       { "E0319" },
+	MODEL_RESERVED         { "E0320" },
 	// Stack and types: doc/pages/*/errors/stack.md
 	NOT_ENOUGH_VALUES      { "E0401" },
 	OPERAND_TYPES          { "E0402" },

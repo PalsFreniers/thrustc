@@ -552,6 +552,7 @@ fn String Parser.about(&self, Symbol* symbol)
 			String size = string::tformat("size %d, alignment %d", symbol.size, symbol.align);
 			if (!symbol.token) return code_block(name, string::tformat("built-in type, %s", size));
 			if (info.enumeration) return code_block(string::tformat("enum %s %s", symbol.type.base().label(), name), size);
+			if (symbol.model) return code_block(string::tformat("model %s", name), string::tformat("%d method%s", symbol.model.methods.len(), symbol.model.methods.len() == 1 ? "" : "s"));
 			switch (info.kind)
 			{
 				case STRUCTURE: return code_block(string::tformat("struct %s", name), size);
