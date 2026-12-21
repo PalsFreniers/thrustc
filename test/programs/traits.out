@@ -8,3 +8,6 @@ point
 labeled point
 an int
 false
+ordered
+false
+true

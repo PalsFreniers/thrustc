@@ -339,7 +339,13 @@ fn bool Parser.check_claims(&self)
 		DataType type = claim.type.len ? self.symbols.get_ref(claim.type)!!.type : claim.known;
 		String type_name = claim.type.len ? claim.type : type.label();
 		String problem = self.unsatisfied(&self.program, type, claim.model, claim.token, false, claim.space);
-		if (!problem.len) continue;
+		if (!problem.len)
+		{
+			if (claim.bound) continue;
+			self.claimed.set(claim_key(type, claim.model), true);
+			foreach (ancestor : claim.model.model.ancestors) self.claimed.set(claim_key(type, ancestor), true);
+			continue;
+		}
 		if (claim.bound)
 		{
 			report(claim.token, MODEL_BOUND, "`%s` does not satisfy the model `%s` that `%s` of `%s` wants: %s", type_name, claim.model.name, claim.parameter, claim.generic.name.text, problem);
@@ -355,6 +361,8 @@ fn bool Parser.check_claims(&self)
 	return self.next_instance();
 }
 
+fn String claim_key(DataType type, Symbol* model) => string::tformat("%s|%s", model.name, type.label());
+
 fn void model_help(String problem, String type_name)
 {
 	if (problem.contains("is private to the namespace"))
@@ -367,9 +375,10 @@ fn void model_help(String problem, String type_name)
 
 <*
  Why `type` does not satisfy `model`, empty when it does. The methods of an instance of a generic type are made
- when they are missing, while the program is lowered when `lowering`.
+ when they are missing, while the program is lowered when `lowering`; those of the bodies of the model too, unless
+ `!bodies`, which also leaves out those already made.
 *>
-fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* model, Token* use, bool lowering, String space)
+fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* model, Token* use, bool lowering, String space, bool bodies = true)
 {
 	foreach (&wanted : model.model.methods)
 	{
@@ -387,7 +396,7 @@ fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* mod
 			}
 			found = program.find_method(type, wanted.name);
 		}
-		if (!found && wanted.has_body)
+		if (!found && wanted.has_body && bodies)
 		{
 			if (lowering)
 			{
@@ -398,7 +407,9 @@ fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* mod
 				(void)self.default_instance(use, type, wanted);
 			}
 			found = program.find_method(type, wanted.name);
+			if (found) found.from_body = true;
 		}
+		if (found && found.from_body && !bodies) found = null;
 		String name = string::tformat("%s:%s", type.label(), wanted.name);
 		if (!found) return string::tformat("it has no method `%s`", name);
 		// As a call, a conversion out of the namespace of a private method does not see it.
@@ -432,20 +443,17 @@ fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* mod
 *>
 fn bool Lowerer.may_satisfy(&self, DataType type, Symbol* model)
 {
+	// Only a type that says it is the model takes its bodies: the others have each method themselves.
+	if (method_parser.claimed.has_key(claim_key(type, model))) return true;
 	Symbol* owner = type.info().symbol;
-	// A type that has none of the methods does not take the bodies of the model, unless it says that it is one.
-	bool own = !model.model.methods.len();
 	foreach (&wanted : model.model.methods)
 	{
-		if (self.unit.program.find_method(type, wanted.name) || (owner && owner.origin && @ok(method_parser.generics.get(string::tformat("%s:%s", owner.origin.full, wanted.name)))))
-		{
-			own = true;
-			continue;
-		}
-		if (wanted.has_body) continue;
+		Method* found = self.unit.program.find_method(type, wanted.name);
+		if (found && !found.from_body) continue;
+		if (owner && owner.origin && @ok(method_parser.generics.get(string::tformat("%s:%s", owner.origin.full, wanted.name)))) continue;
 		return false;
 	}
-	return own;
+	return true;
 }
 
 <*
@@ -631,7 +639,7 @@ fn String Lowerer.model_lookup(&self, String id, Symbol* model, Token* token, St
 	{
 		DataType type = (DataType)i;
 		if (type == NO_TYPE || type == STRING || type.info().symbol == model || !self.may_satisfy(type, model)) continue;
-		if (method_parser.unsatisfied(self.unit.program, type, model, token, true, space).len) continue;
+		if (method_parser.unsatisfied(self.unit.program, type, model, token, true, space, method_parser.claimed.has_key(claim_key(type, model))).len) continue;
 		long found = type_id(type);
 		bool seen;
 		foreach (other : ids) if (other == found) seen = true;

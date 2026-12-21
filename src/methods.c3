@@ -13,6 +13,7 @@ struct Method
 	bool      pointer;     // The receiver is a pointer to the type.
 	String    space;       // The namespace of the declaration, for `private`.
 	bool      is_private;
+	bool      from_body;   // Made from the body of a method of a model.
 }
 
 // The parser of the program being compiled: the methods of generic structs are instantiated when their
@@ -83,7 +84,7 @@ fn void Parser.method(&self, Token* keyword, Token* name, sz colon, Pending* pen
 	bool pointer = self.receiver(name, owner, params.array_view(), method);
 	self.program.functions.push(function);
 	self.declare(key, { .kind = FUNCTION, .token = name, .function = function, .text = header.str_view(), .deprecated = pending.deprecated });
-	self.program.methods.push({ owner.type, method, function, pointer, self.here_space(), self.privacy });
+	self.program.methods.push({ owner.type, method, function, pointer, self.here_space(), self.privacy, false });
 	self.bind_parameters(function, &params);
 }
 
@@ -186,7 +187,7 @@ fn Function* Parser.made_method(&self, Token* use, Generic* generic, Symbol* own
 	self.instantiate(use, generic, name, arguments);
 	Instance* instance = &self.instances[self.instances.len() - 1];
 	bool pointer = self.receiver(instance.function.token, owner, instance.params.array_view(), method);
-	self.program.methods.push({ owner.type, method, instance.function, pointer, space, is_private });
+	self.program.methods.push({ owner.type, method, instance.function, pointer, space, is_private, false });
 	return instance.function;
 }
 

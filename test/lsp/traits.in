@@ -1,0 +1,8 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/traits.thrt", "languageId": "thrust", "version": 1, "text": "model Ordered has fn less ptr Self other -> bool end end\nstruct Num is Ordered int v end\nfn Num:less ptr Num other ptr Num self -> bool as self ,Num.v other ,Num.v < end\nfn smaller[T is Ordered] ptr T a ptr T b -> ptr T as if b a :less go b else a end end\nfn main -> int as alloc Num x 1 end alloc Num y 1 end x y smaller[Num] _ 0 end\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/traits.thrt"}, "position": {"line": 0, "character": 30}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/traits.thrt"}, "position": {"line": 0, "character": 30}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/traits.thrt"}, "position": {"line": 3, "character": 16}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/traits.thrt"}, "position": {"line": 3, "character": 61}}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

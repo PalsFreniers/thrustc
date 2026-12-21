@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/traits.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","id":10,"result":{"contents":{"kind":"markdown","value":"```thrust\nSelf\n```\nthe type that satisfies the model `Ordered`"},"range":{"start":{"line":0,"character":30},"end":{"line":0,"character":34}}}}
+{"jsonrpc":"2.0","id":11,"result":{"uri":"file:///virtual/traits.thrt","range":{"start":{"line":0,"character":6},"end":{"line":0,"character":13}}}}
+{"jsonrpc":"2.0","id":12,"result":{"contents":{"kind":"markdown","value":"```thrust\nmodel Ordered\n```\n1 method"},"range":{"start":{"line":3,"character":16},"end":{"line":3,"character":23}}}}
+{"jsonrpc":"2.0","id":13,"result":{"contents":{"kind":"markdown","value":"```thrust\nfn Num:less ptr Num other ptr Num self -> bool\n```\nstack: `ptr Num ptr Num -> bool`"},"range":{"start":{"line":3,"character":61},"end":{"line":3,"character":65}}}}
+{"jsonrpc":"2.0","id":2,"result":null}

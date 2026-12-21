@@ -40,6 +40,13 @@ fn biggest[T is Ordered] T a T b -> T as
   end
 end
 
+// `Half` has the methods of `Ordered` without a body but does not say that it is one: `:as` does not give it the
+// bodies, even once `@Ordered` has made them.
+struct Half int x end
+fn Half:same Half other ptr Half self -> bool as true end
+fn Half:less Half other ptr Half self -> bool as false end
+fn ordered uint i va_list args -> bool as i args :as[Ordered] :is_some end
+
 // A generic struct whose type parameter wants a model.
 struct Labeled[T is Named] T value end
 fn Labeled[T]:show ptr Labeled[T] self as "labeled " :print addrof self.value :name :println end
@@ -66,5 +73,9 @@ fn main -> int as
   end
   alloc int number 1 end
   number @Ordered let Ordered o in o :kind :println o :as[Named] let option::Option[Named] n in n.present :println end end
+  alloc Half half 1 end
+  half @Ordered :kind :println
+  alloc Point point 1 end
+  va_init half ,Half point ,Point 2 end let va_list args in 0 @uint args ordered :println 1 @uint args ordered :println end
   0
 end

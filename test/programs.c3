@@ -501,6 +501,19 @@ fn void libraries_flush_their_own_buffer() @test
 	test::eq(run.code, 0);
 }
 
+fn void libraries_make_the_bodies_of_their_models() @test
+{
+	Options library = test_options(string::tformat("%s/default_body", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/default_body.thrt", PROGRAMS), {});
+	Options program = test_options(string::tformat("%s/use_default_body", BUILD));
+	program.link_args.push(string::tformat("%s/default_body.a", BUILD));
+	compile(&program, string::tformat("%s/library/use_default_body.thrt", PROGRAMS), {});
+	Run run = execute({ string::tformat("%s/use_default_body", BUILD) });
+	test::eq(run.out, "dog says hello from the body\ndone\n");
+	test::eq(run.code, 0);
+}
+
 fn void libraries_share_the_standard_library_with_the_program() @test
 {
 	Options library = test_options(string::tformat("%s/shared", build_dir()));

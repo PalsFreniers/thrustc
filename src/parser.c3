@@ -52,7 +52,10 @@ bool recording;
 *>
 fn void Parser.refer(&self, Token* use, Symbol* symbol, sz start = 0, sz len = -1)
 {
-	if (recording && symbol.token) mark(use, symbol.token, self.about(symbol), symbol.kind != BINDING, start, len);
+	if (!recording || !symbol.token) return;
+	// `Self` in the declaration of a model is bound to the model, whose methods are not all read yet.
+	String info = use.text == "Self" && symbol.model ? code_block("Self", string::tformat("the type that satisfies the model `%s`", symbol.name)) : self.about(symbol);
+	mark(use, symbol.token, info, symbol.kind != BINDING, start, len);
 }
 
 <*
@@ -156,6 +159,7 @@ struct Parser
 	List{Deferred}          deferred; // Of the blocks open in the function.
 	Token*                  returning; // The `ret` read again after the deferred code.
 	List{Claim}             claims;   // The `is` of the types, checked once the program is read.
+	HashMap{String, bool}   claimed;  // `<model>|<type>` for each type that says it is the model, or one of its descendants.
 	List{PendingHook}       hooks;    // The pragmas `atinit` and `atexit`, resolved after the file.    // Those of the code that instantiates a generic, see `enter_generic`.
 }
 
@@ -182,6 +186,7 @@ fn Parser* new_parser(String path, Options* options, Target* target)
 	parser.multiple.init(tmem);
 	parser.packages.init(tmem);
 	parser.generics.init(tmem);
+	parser.claimed.init(tmem);
 	reset_types();
 	begin_compilation(options.error_limit);
 	references.tinit();

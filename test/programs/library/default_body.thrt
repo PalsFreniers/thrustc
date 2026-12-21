@@ -1,0 +1,9 @@
+// A library whose type takes the body of a method of its model.
+addin "std/io"
+use std
+model Greet has fn hello -> str as "hello from the body" end fn name -> str end end
+struct Dog is Greet int x end
+fn Dog:name ptr Dog self -> str as "dog" end
+fn speak Greet g as g :name :print " says " :print g :hello :println end
+#pragma export "default_body_run"
+fn run as alloc Dog d 1 end d @Greet speak end

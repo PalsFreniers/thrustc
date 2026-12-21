@@ -1,0 +1,4 @@
+addin "std/io"
+use std
+extern default_body_run end
+fn main -> int as default_body_run "done" :println 0 end
