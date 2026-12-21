@@ -58,3 +58,18 @@ Give the directory of its project, such as `path "../shapes"`, or remove it:
 ```thrust
 executable demo as main "main.thrt" end
 ```
+
+## W1101: git dependency over ssh
+
+A git dependency cloned over ssh, with an url `ssh://…` or `user@host:path`, needs a key that the host knows: a public repository rarely lets anyone in that way, so the project does not build for its other users. It is cloned all the same.
+
+```thrust
+dependency json as git "git@example.invalid:json.git" end
+executable demo as main "main.thrt" end
+```
+
+Give its https url, such as `git "https://example.com/json.git"`, or remove it:
+
+```thrust
+executable demo as main "main.thrt" end
+```

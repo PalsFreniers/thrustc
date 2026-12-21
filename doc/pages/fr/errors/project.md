@@ -58,3 +58,18 @@ Donnez le dossier de son projet, comme `path "../shapes"`, ou retirez-la :
 ```thrust
 executable demo as main "main.thrt" end
 ```
+
+## W1101: dépendance git par ssh
+
+Une dépendance git clonée par ssh, avec une url `ssh://…` ou `utilisateur@hôte:chemin`, demande une clé que l'hôte connaît : un dépôt public laisse rarement entrer ainsi, si bien que le projet ne se construit pas chez ses autres utilisateurs. Elle est clonée quand même.
+
+```thrust
+dependency json as git "git@example.invalid:json.git" end
+executable demo as main "main.thrt" end
+```
+
+Donnez son url https, comme `git "https://example.com/json.git"`, ou retirez-la :
+
+```thrust
+executable demo as main "main.thrt" end
+```

@@ -229,7 +229,26 @@ fn void Project.dependency(&self, Parser* parser, Token* keyword)
 	if (!block.path && !block.git) project_error(name, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has no `path` and no `git`", name.text), "give the directory of its project, for example `path \"../shapes\"`, or the url of its repository, `git \"https://…\"`");
 	if (block.path && block.git) project_error(block.git, PROJECT_DEPENDENCY, string::tformat("the dependency `%s` has both a `path` and a `git`", name.text), "keep one: `path` for a project on this disk, `git` for a repository");
 	if (block.kind && !block.git) project_error(block.kind, PROJECT_DEPENDENCY, string::tformat("`%s` belongs to a git dependency", block.kind.text), "give the url of its repository with `git`, or remove it");
+	if (block.git && is_ssh_url(block.git.str))
+	{
+		warn(block.git, SSH_DEPENDENCY, "the git dependency `%s` is cloned over ssh, which needs a key that the host knows", name.text);
+		help("give its https url: a public repository rarely lets anyone in over ssh");
+	}
 	self.dependencies.push(block);
+}
+
+<*
+ Whether git reaches `url` over ssh: `ssh://`, `git+ssh://`, or `user@host:path`, a `:` before any `/` without `://`.
+*>
+fn bool is_ssh_url(String url)
+{
+	if (url.starts_with("ssh://") || url.starts_with("git+ssh://")) return true;
+	if (url.contains("://")) return false;
+	sz? colon = url.index_of_char(':');
+	if (catch colon) return false;
+	sz? slash = url.index_of_char('/');
+	if (catch slash) return true;
+	return colon < slash;
 }
 
 fn void project_error(Token* token, Code code, String message, String advice) @noreturn
@@ -416,6 +435,9 @@ fn int project_command(String command, Options* options, String[] library, Strin
 	String? file = find_project();
 	if (catch file) die("no `%s` in this directory or above it: `thrust %s` builds a project", PROJECT_FILE, command);
 	Project project = read_project(file, options);
+	// The compilation of a target starts its own diagnostics: those of `project.phrt` are shown first.
+	// shortcut: the warnings of the project files of the dependencies are shown only with an error, until one matters.
+	if (count(WARNING)) print_diagnostics();
 	switch (command)
 	{
 		case "clean":

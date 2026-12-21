@@ -250,6 +250,37 @@ fn void git_dependencies_are_cloned_at_the_commits_of_the_lock() @test
 	test::@check(file::is_dir(string::tformat("%s/build/deps/math", app)), "cloned in the project");
 }
 
+fn void ssh_urls_are_told_apart() @test
+{
+	foreach (String url : { "ssh://git@github.com/a/b.git", "git+ssh://host/b", "git@github.com:a/b.git", "host:b" }) test::@check(is_ssh_url(url), "%s is ssh", url);
+	foreach (String url : { "https://github.com/a/b.git", "file:///tmp/b", "/tmp/b", "../b", "./a:b", "b" }) test::@check(!is_ssh_url(url), "%s is not ssh", url);
+}
+
+<*
+ A dependency over ssh warns, and is cloned: ssh is a script that runs the command of git here.
+*>
+fn void ssh_dependencies_warn_and_are_cloned() @test
+{
+	if (catch find_in_path("git")) return;
+	String root = (String)path::tnew(fresh_directory(string::tformat("%s/ssh_dependency", build_dir())))!!.absolute(tmem)!!;
+	String ssh = string::tformat("%s/ssh", root);
+	file::save(ssh, (char[])"#!/bin/sh\nfor last; do :; done\nexec sh -c \"$last\"\n")!!;
+	test::eq(execute({ "chmod", "+x", ssh }).code, 0);
+	String math = string::tformat("%s/math", root);
+	test::eq(execute({ "cp", "-r", string::tformat("%s/math", PROJECTS), math }).code, 0);
+	test::eq(execute({ "git", "init", "-q", math }).code, 0);
+	test::eq(execute({ "git", "-C", math, "add", "-A" }).code, 0);
+	commit_all(math, "three");
+	String app = string::tformat("%s/app", root);
+	path::mkdir(string::tformat("%s/src", app), true)!!;
+	file::save(string::tformat("%s/src/main.thrt", app), (char[])"addin \"std/io\" use std addin \"math\"\nfn main -> int as math::three :println 0 end\n")!!;
+	String header = string::tformat("project \"app\" as addin \"%s/test/programs/lib\" end\nexecutable app as main \"src/main.thrt\" end\n", (String)path::tcwd()!!);
+	file::save(string::tformat("%s/project.phrt", app), (char[])string::tformat("%sdependency math as git \"ssh://here%s\" end\n", header, math))!!;
+	Run run = thrust({ "run", "-s" }, app, { string::tformat("GIT_SSH_COMMAND=%s", ssh) });
+	test::eq(run.out, "3\n");
+	test::@check(run.err.contains("[WARNING W1101]") && run.err.contains("is cloned over ssh"), "%s", run.err);
+}
+
 fn void projects_run_their_tests() @test
 {
 	standard_library();
@@ -278,8 +309,8 @@ fn void projects_run_their_tests() @test
 const String NETWORK_REPOSITORY = "github.com/PalsFreniers/thrustlibrepotest.git";
 
 <*
- The copy of `test/libRepo` on GitHub, cloned over https, http, ssh and, when it is here, from the disk. Only
- with THRUST_NETWORK set: it needs the network, and for ssh a key that GitHub knows.
+ The copy of `test/libRepo` on GitHub, cloned over https, http and, when it is here, from the disk. Only with
+ THRUST_NETWORK set: it needs the network. Not over ssh, which needs a key that GitHub knows (W1101).
 *>
 fn void git_dependencies_over_the_network() @test
 {
@@ -288,12 +319,8 @@ fn void git_dependencies_over_the_network() @test
 	String root = (String)path::tnew(fresh_directory(string::tformat("%s/network", build_dir())))!!.absolute(tmem)!!;
 	List{String} urls;
 	urls.tinit();
-	urls.push_all({ string::tformat("https://%s", NETWORK_REPOSITORY), string::tformat("http://%s", NETWORK_REPOSITORY), "git@github.com:PalsFreniers/thrustlibrepotest.git", "ssh://git@github.com/PalsFreniers/thrustlibrepotest.git" });
+	urls.push_all({ string::tformat("https://%s", NETWORK_REPOSITORY), string::tformat("http://%s", NETWORK_REPOSITORY) });
 	if (file::is_dir("test/libRepo/.git")) urls.push(string::tformat("file://%s/test/libRepo", (String)path::tcwd()!!));
-	// ssh finds the key of the user through them.
-	List{String} extra;
-	extra.tinit();
-	foreach (String name : { "HOME", "SSH_AUTH_SOCK" }) if (try value = env::tget_var(name)) extra.push(string::tformat("%s=%s", name, value));
 	foreach (i, url : urls)
 	{
 		String app = string::tformat("%s/app%d", root, i);
@@ -304,7 +331,7 @@ fn void git_dependencies_over_the_network() @test
 		foreach (revision : (String[4]){ " commit \"4d362047\"", " tag \"v1\"", " branch \"matser\"", "" })
 		{
 			file::save(string::tformat("%s/project.phrt", app), (char[])string::tformat("%sdependency librepo as git \"%s\"%s end\n", header, url, revision))!!;
-			Run run = thrust({ "run", "-s" }, app, extra.array_view());
+			Run run = thrust({ "run", "-s" }, app);
 			test::@check(run.out == "42\n42\n", "%s%s:\n%s%s", url, revision, run.out, run.err);
 		}
 	}

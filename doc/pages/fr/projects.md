@@ -77,6 +77,8 @@ dependency json as git "https://example.com/json.git" tag "v1.0" end
 
 prend le projet dans un dépôt git, à un `tag`, une `branch` ou un `commit` ; sans eux, à sa branche par défaut. Le premier build le clone dans `build/deps/json`, avec la commande `git`, et écrit son commit dans `lock.phrt`, à côté de `project.phrt` : gardez ce fichier avec le projet. Les builds suivants prennent ce commit, sans le réseau, même quand la branche a avancé. `thrust update` reprend les commits des tags et des branches, et `thrust update json` seulement celui de `json`. `thrust fetch` les clone sans construire, pour l'éditeur, qui n'utilise pas le réseau.
 
+Donnez l'url https d'un dépôt : git clone aussi par ssh, `ssh://…` ou `git@hôte:chemin`, avec une clé que l'hôte connaît, mais un dépôt public laisse rarement entrer ainsi, si bien que le projet avertit ([W1101](errors/project)).
+
 Quand `project.phrt` change l'url ou la révision d'une dépendance, le build suivant la reprend, elle seule. Les dépendances git des dépendances sont aussi clonées dans le `build/deps` du projet, avec leurs commits dans son `lock.phrt` : deux d'entre elles de même nom doivent venir de la même url, à la même révision. Deux dépendances de même nom, dans le projet et dans ses dépendances, doivent être le même projet. `thrust clean` supprime les clones avec le reste de `build` : le build suivant les clone à nouveau aux commits de `lock.phrt`.
 
 ## Commandes

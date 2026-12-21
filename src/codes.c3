@@ -167,6 +167,7 @@ enum Code : ushort (String id)
 	PROJECT_SETTING        { "E1102" },
 	PROJECT_TARGET         { "E1103" },
 	PROJECT_DEPENDENCY     { "E1104" },
+	SSH_DEPENDENCY         { "W1101" },
 	WARNING_DIRECTIVE      { "W0101" },
 	UNKNOWN_PRAGMA         { "W0102" },
 	UNUSED_PRAGMAS         { "W0103" },
