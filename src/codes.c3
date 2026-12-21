@@ -157,6 +157,8 @@ enum Code : ushort (String id)
 	DUPLICATE_TYPE_PARAMETER { "E1006" },
 	TYPE_PARAMETER_CONFLICT { "E1007" },
 	INSTANTIATION_LIMIT    { "E1008" },
+	CONSTANT_PARAMETER_TYPE { "E1009" },
+	CONSTANT_ARGUMENT      { "E1010" },
 	// Projects: doc/pages/*/errors/project.md
 	PROJECT_BLOCK          { "E1101" },
 	PROJECT_SETTING        { "E1102" },

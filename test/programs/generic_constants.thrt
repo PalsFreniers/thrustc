@@ -1,0 +1,35 @@
+// Generics with constant parameters: `[uint N]` takes a value known while compiling, here a size, a mode and a flag.
+addin "std/io"
+use std
+
+const SIZE 4 end
+enum uint8 Mode FAST SLOW end
+
+// A buffer of `N` values of `T`.
+struct Buffer[T,uint N] alloc T items N end uint used end
+
+fn Buffer[T,N]:push T value ptr Buffer[T,N] self as
+  static_assert "the buffer has room" N 0 > end
+  value at self.items self ,Buffer[T,N].used end .
+  self ,Buffer[T,N].used 1 + self .Buffer[T,N].used
+end
+
+fn capacity[T,uint N] -> uint as N end
+fn twice[uint N] -> uint as capacity[int, N 2 *] end
+fn mode_name[Mode M] -> str as if M Mode::FAST = go "fast" else "slow" end end
+fn flag[bool B] -> bool as B ! end
+
+fn main -> int as
+  alloc Buffer[int, SIZE 2 *] b 1 end
+  0 @uint b .Buffer[int,8].used
+  5 b :push 7 b :push
+  b ,Buffer[int,8].used :println
+  at b.items 1 end , :println
+  capacity[int,16] :println
+  twice[3] :println
+  mode_name[Mode::SLOW] :println
+  flag[true] :println
+  alloc Buffer[int8, 3] small 1 end
+  small.items let array int8 view in view.len :println end
+  0
+end

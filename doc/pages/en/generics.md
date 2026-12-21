@@ -31,6 +31,14 @@ declare a family of types. `Pair[int,float64]` is a type wherever a type is writ
 
 An instance is made at its first use, since its size is needed right away: its members see the names declared before that use. A member can be a pointer to the instance itself, such as `ptr Node[T]`, but not the instance itself, whose size would be infinite. A generic function can take and give instances that use its parameters, such as `Pair[A,B]`.
 
+## Constant parameters
+
+A parameter written as a type then a name, `[T,uint N]`, is a constant: an instance gives it a value known while compiling, as the expression of a `const`, spaces allowed between the brackets: `Stack[int,16]`, `Stack[int, SIZE 2 *]`. Its type is an integer, `bool` or an enum ([E1009](errors/generics)), and the value must fit it ([E1010](errors/generics)). The instance is named with the value, so `Stack[int,8]` and `Stack[int, 4 2 *]` are the same type.
+
+In the generic, the parameter is a constant: it pushes its value, and works in the compile time expressions, the sizes of `alloc` and the types of other instances, `Stack[T, N 2 *]`. The methods of a generic struct name it without its type: `fn Stack[T,N]:push`.
+
+@example generic_constants
+
 ## Checks
 
 At the declaration, the compiler checks the type parameters and the blocks of the function. The rest is checked for each instance, as if the function were written with its types: `a b >` must be valid for the types given. An error in an instance shows where the instance comes from, with a note `instantiated from max[int]`. A generic function that is never used is not checked further. `static_assert` with `istype` can require a type.

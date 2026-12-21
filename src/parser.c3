@@ -436,6 +436,7 @@ fn void Parser.unknown_type(&self, Token* token, String name, String where = "")
 
 fn Symbol* Parser.type_named(&self, Token* name)
 {
+	name = self.joined(name);
 	if (try instance = self.generic_type(name, 0, name.text)) return instance;
 	Symbol*? symbol = self.lookup_type(name.text);
 	if (catch symbol) self.unknown_type(name, name.text);
@@ -492,6 +493,7 @@ fn void Parser.parse(&self, Token* token)
 
 fn void Parser.word(&self, Token* token)
 {
+	token = self.joined(token);
 	if (!self.current && self.type_claims(token)) return;
 	if (token.text.starts_with("@"))
 	{

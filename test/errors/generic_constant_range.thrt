@@ -1,0 +1,2 @@
+fn small[uint8 N] -> uint8 as N end
+fn main -> int as small[300] _ 0 end

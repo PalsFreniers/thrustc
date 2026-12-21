@@ -70,7 +70,7 @@ fn main -> int as value first[int] end
 
 ## E1005: paramètres de type mal formés
 
-Les paramètres de type d'une fonction générique sont des noms, séparés par des virgules entre `[` et `]`, sans espace. Un nom est fait de lettres, de chiffres et de `_`, et ne commence pas par un chiffre.
+Les paramètres d'un générique sont séparés par des virgules entre `[` et `]` : un paramètre de type est un nom, suivi peut-être de `is` et de ses models, et un paramètre constant est un type puis un nom, `uint N`. Un nom est fait de lettres, de chiffres et de `_`, et ne commence pas par un chiffre.
 
 ```thrust
 fn max[T,] T a T b -> T as if a b > go a else b end end
@@ -130,4 +130,36 @@ Utilisez les mêmes types, ou arrêtez la récursion avec une fonction qui n'est
 ```thrust
 fn deep[T] T a -> T as a end
 fn main -> int as 1 deep[int] end
+```
+
+## E1009: type d'un paramètre constant
+
+Un paramètre constant nomme ses instances par sa valeur : son type est un entier, `bool` ou un enum.
+
+```thrust
+fn scaled[float64 F] -> float64 as F end
+fn main -> int as 0 end
+```
+
+Lui donner l'un de ces types :
+
+```thrust
+fn scaled[int F] -> int as F end
+fn main -> int as 0 end
+```
+
+## E1010: valeur d'un paramètre constant
+
+Une instance donne à un paramètre constant une valeur connue à la compilation, de son type et dans ses bornes, pas un type.
+
+```thrust
+fn small[uint8 N] -> uint8 as N end
+fn main -> int as small[300] _ 0 end
+```
+
+Donner une valeur qui tient :
+
+```thrust
+fn small[uint8 N] -> uint8 as N end
+fn main -> int as small[200] _ 0 end
 ```

@@ -31,6 +31,14 @@ déclarent une famille de types. `Pair[int,float64]` est un type partout où un 
 
 Une instance est créée à sa première utilisation, puisque sa taille sert tout de suite : ses membres voient les noms déclarés avant cette utilisation. Un membre peut être un pointeur vers l'instance elle-même, comme `ptr Node[T]`, mais pas l'instance elle-même, dont la taille serait infinie. Une fonction générique peut prendre et rendre des instances qui utilisent ses paramètres, comme `Pair[A,B]`.
 
+## Paramètres constants
+
+Un paramètre écrit comme un type puis un nom, `[T,uint N]`, est une constante : une instance lui donne une valeur connue à la compilation, comme l'expression d'une `const`, avec des espaces permis entre les crochets : `Stack[int,16]`, `Stack[int, SIZE 2 *]`. Son type est un entier, `bool` ou un enum ([E1009](errors/generics)), et la valeur doit y tenir ([E1010](errors/generics)). L'instance est nommée par la valeur : `Stack[int,8]` et `Stack[int, 4 2 *]` sont donc le même type.
+
+Dans le générique, le paramètre est une constante : il pousse sa valeur, et sert dans les expressions de compilation, les tailles d'`alloc` et les types d'autres instances, `Stack[T, N 2 *]`. Les méthodes d'une struct générique le nomment sans son type : `fn Stack[T,N]:push`.
+
+@example generic_constants
+
 ## Vérifications
 
 À la déclaration, le compilateur vérifie les paramètres de type et les blocs de la fonction. Le reste est vérifié pour chaque instance, comme si la fonction était écrite avec ses types : `a b >` doit être valide pour les types donnés. Une erreur dans une instance montre d'où vient l'instance, avec une note `instantiated from max[int]`. Une fonction générique jamais utilisée n'est pas vérifiée davantage. `static_assert` avec `istype` peut exiger un type.

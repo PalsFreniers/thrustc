@@ -1,0 +1,3 @@
+model Named has fn name -> str end end
+fn first[uint N is Named] -> uint as N end
+fn main -> int as 0 end

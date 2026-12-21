@@ -1,0 +1,6 @@
+[ERROR E1009] test/errors/generic_constant_type.thrt:1:11 => a constant parameter cannot be a `float64`
+    1 | fn scaled[float64 F] -> float64 as F end
+      |           ^~~~~~~
+[HELP] its value is known while compiling and names its instance: give it an integer type, `bool` or an enum, such as `[uint N]`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E1009`.

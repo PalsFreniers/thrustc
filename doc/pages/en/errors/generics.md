@@ -70,7 +70,7 @@ fn main -> int as value first[int] end
 
 ## E1005: malformed type parameters
 
-The type parameters of a generic function are names, separated by commas between `[` and `]`, without spaces. A name is made of letters, digits and `_`, and does not start with a digit.
+The parameters of a generic are separated by commas between `[` and `]`: a type parameter is a name, maybe followed by `is` and its models, and a constant parameter is a type then a name, `uint N`. A name is made of letters, digits and `_`, and does not start with a digit.
 
 ```thrust
 fn max[T,] T a T b -> T as if a b > go a else b end end
@@ -130,4 +130,36 @@ Use the same types, or end the recursion with a function that is not generic:
 ```thrust
 fn deep[T] T a -> T as a end
 fn main -> int as 1 deep[int] end
+```
+
+## E1009: type of a constant parameter
+
+A constant parameter names its instances by its value: its type is an integer, `bool` or an enum.
+
+```thrust
+fn scaled[float64 F] -> float64 as F end
+fn main -> int as 0 end
+```
+
+Give it one of these types:
+
+```thrust
+fn scaled[int F] -> int as F end
+fn main -> int as 0 end
+```
+
+## E1010: value of a constant parameter
+
+An instance gives a constant parameter a value known while compiling, of its type and in its range, not a type.
+
+```thrust
+fn small[uint8 N] -> uint8 as N end
+fn main -> int as small[300] _ 0 end
+```
+
+Give a value that fits:
+
+```thrust
+fn small[uint8 N] -> uint8 as N end
+fn main -> int as small[200] _ 0 end
 ```

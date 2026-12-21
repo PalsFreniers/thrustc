@@ -19,6 +19,7 @@ struct Generic
 	Names        names;       // The namespaces and the `use` of its declaration, for its instances.
 	String       full;        // Its name with its namespaces, `io::max`, or `List:push` for a method.
 	List{Bound}  bounds;      // The models that its type parameters want, `[T is Ordered]`.
+	List{DataType} values;    // For each parameter, the type of its value, `uint` for `[uint N]`, or NO_TYPE for a type.
 }
 
 struct Bound
@@ -62,6 +63,13 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 			bad_type_parameters(token, "a type parameter is missing in the list");
 		}
 		Token* token = pieces[at++];
+		DataType value_type = NO_TYPE;
+		if (at < pieces.len() && names_piece(pieces[at]))
+		{
+			// `uint N`: a constant parameter, the type of its value then its name.
+			value_type = self.constant_parameter_type(token);
+			token = pieces[at++];
+		}
 		String parameter = token.text;
 		if (!is_identifier(parameter)) bad_type_parameters(token, string::tformat("`%s` is not a valid type parameter name", parameter));
 		foreach (other : generic.parameters)
@@ -81,8 +89,10 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 			abort_compilation();
 		}
 		generic.parameters.push(token);
+		generic.values.push(value_type);
 		if (at < pieces.len() && pieces[at].text == "is")
 		{
+			if (value_type != NO_TYPE) bad_type_parameters(pieces[at], string::tformat("the constant parameter `%s` takes a value, which satisfies no model", parameter));
 			if (method.len) bad_type_parameters(pieces[at], "the methods of a generic type take the models of its type parameters from its declaration");
 			while (true)
 			{
@@ -195,6 +205,115 @@ fn List{Token*} Parser.parameter_pieces(&self, Token* name, sz open)
 	}
 }
 
+fn bool names_piece(Token* piece) => piece.text != "," && piece.text != "]" && piece.text != "is" && piece.text != "and";
+
+<*
+ The type of the value of a constant parameter, which `token` names: an integer, `bool` or an enum.
+*>
+fn DataType Parser.constant_parameter_type(&self, Token* token)
+{
+	Symbol*? symbol = self.lookup_type(token.text);
+	if (catch symbol) self.unknown_type(token, token.text, " of the constant parameter");
+	if (symbol.kind != TYPE) not_a_type(token, token.text, symbol);
+	self.refer(token, symbol);
+	DataType type = symbol.type;
+	if (type.base().is_int() || type == BOOL || type.is_enum()) return type;
+	report(token, CONSTANT_PARAMETER_TYPE, "a constant parameter cannot be %s `%s`", article(type.label()), type.label());
+	help("its value is known while compiling and names its instance: give it an integer type, `bool` or an enum, such as `[uint N]`");
+	abort_compilation();
+}
+
+<*
+ `token` with the next words when it opens a `[` that it does not close, `Buffer[int, SIZE 2 *]`: the words of the
+ brackets, separated by spaces.
+*>
+fn Token* Parser.joined(&self, Token* token)
+{
+	if (token.kind != WORD || !token.text.contains("[")) return token;
+	int depth;
+	foreach (c : token.text)
+	{
+		if (c == '[') depth++;
+		if (c == ']') depth--;
+	}
+	if (depth <= 0) return token;
+	DString text;
+	text.tinit();
+	text.append(token.text);
+	while (depth > 0)
+	{
+		Token*? next = self.next();
+		if (catch next) bad_type_arguments(token, string::tformat("`%s` opens a `[` that is never closed", token.text));
+		text.appendf(" %s", next.text);
+		foreach (c : next.text)
+		{
+			if (c == '[') depth++;
+			if (c == ']') depth--;
+		}
+	}
+	Token* whole = self.renamed(token, text.str_view());
+	whole.loc.len = (int)whole.text.len;
+	return whole;
+}
+
+<*
+ The value of the constant parameter `parameter` of type `type`, from the expression `text` between the brackets of
+ `token`: a constant that the instance binds to the name of the parameter.
+*>
+fn Symbol* Parser.constant_argument(&self, Token* token, String text, DataType type, Token* parameter)
+{
+	Lexer* lexer = new_lexer(token.loc.file, text);
+	List{Token*} words;
+	words.tinit();
+	while (true)
+	{
+		Token* word = lexer.next();
+		if (!word) break;
+		word.loc = token.loc;
+		words.push(word);
+	}
+	Token* end = mem::tnew(Token, { .kind = KEYWORD, .keyword = END, .text = "end", .loc = token.loc });
+	words.push(end);
+	if (words.len() == 2 && words[0].kind == WORD)
+	{
+		Symbol*? named = self.lookup_type(words[0].text);
+		if (try named) if (named.kind == TYPE || named.kind == GENERIC_TYPE)
+		{
+			report(token, CONSTANT_ARGUMENT, "`%s` is a type, but the parameter `%s` takes a value of `%s`", words[0].text, parameter.text, type.label());
+			note(parameter.loc, "the parameter is declared here");
+			help("give a value known while compiling: a literal, a constant, an enumerator or an expression such as `SIZE 2 *`");
+			abort_compilation();
+		}
+	}
+	self.push_buffer(words.array_view());
+	Cell value = self.eval(token);
+	bool fits = type == BOOL ? value.type == BOOL : type.is_enum() ? value.type == type : value.type.base().is_int() && !value.type.is_enum() && normalize(type, value.value, self.bits) == value.value && (type.is_signed() || value.value >= 0 || value.type.is_unsigned_wide(self.bits));
+	if (!fits)
+	{
+		report(token, CONSTANT_ARGUMENT, "the parameter `%s` takes a value of `%s`, but `%s` is %s `%s` of value %s", parameter.text, type.label(), text.trim(), article(value.type.label()), value.type.label(), value.text());
+		note(parameter.loc, "the parameter is declared here");
+		help("give a value of `%s` known while compiling, in its range", type.label());
+		abort_compilation();
+	}
+	long normal = normalize(type, value.value, self.bits);
+	return mem::tnew(Symbol, { .kind = CONST, .token = parameter, .name = parameter.text, .type = type, .value = normal, .text = constant_text(type, normal) });
+}
+
+<*
+ A value of a constant parameter as the name of an instance writes it: `16`, `true`, `Color::RED`.
+*>
+fn String constant_text(DataType type, long value)
+{
+	if (type == BOOL) return value ? "true" : "false";
+	if (type.is_enum())
+	{
+		Symbol* symbol = type.info().symbol;
+		if (symbol) foreach (field : symbol.fields) if (field.offset == value) return string::tformat("%s::%s", type.label(), field.name);
+		return string::tformat("%d", value);
+	}
+	return type.is_signed() ? string::tformat("%d", value) : string::tformat("%d", (ulong)value);
+}
+
 fn Token* Parser.piece(&self, Token* word, sz start, String text)
 {
 	Token* token = self.renamed(word, text);
@@ -224,7 +343,7 @@ fn bool is_type_path(String text)
 fn void bad_type_parameters(Token* token, String message) @noreturn
 {
 	report(token, TYPE_PARAMETERS_SYNTAX, "%s", message);
-	help("write the names of the parameters between brackets, separated by commas, each with the models it wants after `is`: `fn max[T] T a T b -> T as`, `fn max[T is Ordered] T a T b -> T as`");
+	help("write the parameters between brackets, separated by commas: a type is a name, `T`, with the models it wants after `is`, `T is Ordered`, and a constant its type then its name, `uint N`");
 	abort_compilation();
 }
 
@@ -303,7 +422,7 @@ fn String Parser.instance_name(&self, Token* token, sz start, String text, sz op
 	String base = text[:open];
 	String list = text[open + 1..];
 	if (!list.ends_with("]") || list.len == 1) bad_type_arguments(token, "the types must be between `[` and `]`, separated by commas");
-	*arguments = self.type_arguments(token, start + open + 1, list[:list.len - 1]);
+	*arguments = self.type_arguments(token, start + open + 1, list[:list.len - 1], generic);
 	if (arguments.len != generic.parameters.len())
 	{
 		report(token, TYPE_ARGUMENT_COUNT, "`%s` takes %d type%s but %d %s given", base, generic.parameters.len(), generic.parameters.len() == 1 ? "" : "s", arguments.len, arguments.len == 1 ? "is" : "are");
@@ -314,7 +433,7 @@ fn String Parser.instance_name(&self, Token* token, sz start, String text, sz op
 	DString name;
 	name.tinit();
 	name.appendf("%s[", generic.full);
-	foreach (i, argument : *arguments) name.appendf(i ? ",%s" : "%s", spelled(argument.type));
+	foreach (i, argument : *arguments) name.appendf(i ? ",%s" : "%s", argument.kind == CONST ? argument.text : spelled(argument.type));
 	name.append_char(']');
 	return name.str_view();
 }
@@ -329,7 +448,7 @@ fn void bad_type_arguments(Token* token, String message) @noreturn
 <*
  The types of a list such as `int,ptr(Point)`, which starts at byte `start` of the word.
 *>
-fn Symbol*[] Parser.type_arguments(&self, Token* token, sz start, String list)
+fn Symbol*[] Parser.type_arguments(&self, Token* token, sz start, String list, Generic* generic = null)
 {
 	List{Symbol*} types;
 	types.tinit();
@@ -340,11 +459,27 @@ fn Symbol*[] Parser.type_arguments(&self, Token* token, sz start, String list)
 		if (c == '(' || c == '[') depth++;
 		if (c == ')' || c == ']') depth--;
 		if (c != ',' || depth) continue;
-		types.push(self.type_argument(token, start + first, list[first:i - first]));
+		types.push(self.generic_argument(token, start + first, list[first:i - first], generic, types.len()));
 		first = i + 1;
 	}
-	types.push(self.type_argument(token, start + first, list[first..]));
+	types.push(self.generic_argument(token, start + first, list[first..], generic, types.len()));
 	return types.array_view();
+}
+
+<*
+ The argument `index` of an instance of `generic`: a value for a constant parameter, else a type, the spaces around it
+ left out.
+*>
+fn Symbol* Parser.generic_argument(&self, Token* token, sz start, String text, Generic* generic, sz index)
+{
+	if (generic && index < generic.values.len() && generic.values[index] != NO_TYPE)
+	{
+		if (!text.trim().len) bad_type_arguments(token, "a value is missing in the list");
+		return self.constant_argument(token, text, generic.values[index], generic.parameters[index]);
+	}
+	String trimmed = text.trim();
+	sz skipped = text.len - text.trim_left().len;
+	return self.type_argument(token, start + skipped, trimmed);
 }
 
 fn Symbol* Parser.type_argument(&self, Token* token, sz start, String text)
@@ -500,7 +635,7 @@ fn Token*[] expanded(Token*[] words, Token* origin)
 fn Symbol*? Parser.lookup(&self, String name)
 {
 	Symbol* symbol = self.find(name)!;
-	return symbol.parameter ? self.symbol_of(symbol.type) : symbol;
+	return symbol.parameter && symbol.kind != CONST ? self.symbol_of(symbol.type) : symbol;
 }
 
 <*
@@ -508,7 +643,7 @@ fn Symbol*? Parser.lookup(&self, String name)
 *>
 fn Symbol*? Parser.lookup_type(&self, String name)
 {
-	if (try symbol = self.find(name, true)) return symbol.parameter ? self.symbol_of(symbol.type) : symbol;
+	if (try symbol = self.find(name, true)) return symbol.parameter && symbol.kind != CONST ? self.symbol_of(symbol.type) : symbol;
 	return self.lookup(name);
 }
 

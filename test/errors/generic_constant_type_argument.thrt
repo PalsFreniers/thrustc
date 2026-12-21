@@ -1,0 +1,2 @@
+fn capacity[T,uint N] -> uint as N end
+fn main -> int as capacity[int,int] _ 0 end

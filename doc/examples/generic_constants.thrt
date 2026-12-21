@@ -1,0 +1,24 @@
+addin "std/io"
+use std
+
+const SIZE 4 end
+
+// `N` is a value known while compiling: each instance has its own.
+struct Stack[T,uint N] alloc T items N end uint used end
+
+fn Stack[T,N]:push T value ptr Stack[T,N] self as
+  value at self.items self ,Stack[T,N].used end .
+  self ,Stack[T,N].used 1 + self .Stack[T,N].used
+end
+
+fn room[T,uint N] ptr Stack[T,N] stack -> uint as N stack ,Stack[T,N].used - end
+
+fn main -> int as
+  // An expression as for a `const`, with spaces: the same type as `Stack[int,8]`.
+  alloc Stack[int, SIZE 2 *] numbers 1 end
+  0 @uint numbers .Stack[int,8].used
+  10 numbers :push 20 numbers :push
+  numbers room[int,8] :println
+  sizeof Stack[uint8,3] :println
+  0
+end

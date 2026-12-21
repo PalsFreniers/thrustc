@@ -1,0 +1,2 @@
+fn scaled[float64 F] -> float64 as F end
+fn main -> int as 0 end
