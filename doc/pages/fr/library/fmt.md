@@ -57,7 +57,7 @@ Un trou sans numéro prend la valeur suivante, `{1}` prend la valeur 1, et les d
 | `c` | Un entier de 0 à 255, comme l'octet de ce code. |
 | `e`, `E` | Un flottant en puissance de dix, comme `fmt::scientific`. |
 
-Un flottant sans précision s'écrit avec ses décimales les plus courtes, comme `fmt::shortest`. Un trou qui ne peut pas être rempli arrête le programme comme `unwrap`, avec la place de l'appel de `format` : une valeur qui manque, un type sans `:format`, des réglages ou une lettre inconnus ou qui ne vont pas à la valeur, `{:c}` au-delà de 255, ou un `}` seul. `fmt::format_to` (`str text va_list args fn str ptr end sink ptr context str place`) donne chaque morceau de texte à `sink` avec `context`, comme le fait `io::printf` ; `place` est la place des erreurs, `here` ou celle que reçoit une fonction de `#pragma caller_place`.
+Un flottant sans précision s'écrit avec ses décimales les plus courtes, comme `fmt::shortest`. Un trou qui ne peut pas être rempli arrête le programme comme `unwrap`, avec la place de l'appel de `format` : une valeur qui manque, un type sans `:format`, des réglages ou une lettre inconnus ou qui ne vont pas à la valeur, `{:c}` au-delà de 255, un flottant de plus de 1000 décimales, ou un `}` seul. Un message de plus de 200 octets, avec un long nom de type, est coupé et finit par `...`. `fmt::format_to` (`str text va_list args fn str ptr end sink ptr context str place`) donne chaque morceau de texte à `sink` avec `context`, comme le fait `io::printf` ; `place` est la place des erreurs, `here` ou celle que reçoit une fonction de `#pragma caller_place`.
 
 ## Écrire un type
 

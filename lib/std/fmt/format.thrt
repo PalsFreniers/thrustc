@@ -24,6 +24,15 @@ namespace fmt
     fn format ptr Formatter f end
   end
 
+  // The text of a message, ended by `...` when it is longer than its buffer.
+  private fn Out:message ptr Out self -> str as
+    if self.used self.len = go
+      self.len 3 - self .Out.used
+      "..." self :bytes
+    end
+    self :text
+  end
+
   // Writes `text` as it is.
   fn Formatter:write str text ptr Formatter self as
     if self.buffered go
@@ -95,7 +104,7 @@ namespace fmt
     alloc Out out 1 end
     room out :start
     "format: a hole with `" out :bytes self.kind out :byte "` does not take " out :bytes what out :bytes
-    out :text self :fail
+    out :message self :fail
   end
 
   private fn sign_length str text -> uint as
@@ -151,9 +160,13 @@ namespace fmt
 
   // A float: the shortest decimals, or with a precision that many decimals; `e` and `E` in powers of ten.
   private fn Formatter:real float64 value bool small ptr Formatter self as
-    // shortcut: 1400 bytes, enough for a float64 with 1000 decimals; a buffer of the size needed if a hole asks more.
+    // shortcut: 1400 bytes, enough for a float64 with 1000 decimals, the most that a hole asks; a buffer of the size
+    // needed if a program needs more.
     alloc uint8 text 1400 end
     self.spec bare self.kind let Spec options uint8 kind in
+      if options.precise options.precision 1000 @uint > & go
+        "format: a float is written with at most 1000 decimals, the hole asks " options.precision "" self :message_at
+      end
       if kind 0 @uint8 = go
         if options.precise go value options text float
         elif small go value @float32 options text shortest32
@@ -248,7 +261,7 @@ namespace fmt
     alloc Out out 1 end
     room out :start
     before out :bytes value @uint64 spec digits_room uint out :bytes after out :bytes
-    out :text self :fail
+    out :message self :fail
   end
 
   // `<before><value><middle><other>`, from the parts of the message.
@@ -260,7 +273,7 @@ namespace fmt
     room out :start
     before out :bytes value @uint64 spec digits_room uint out :bytes
     middle out :bytes other @uint64 spec digits_room uint out :bytes
-    out :text self :fail
+    out :message self :fail
   end
 
   // The hole whose `{` is before `i`: writes its value, then where the text goes on and the next value of the holes
@@ -286,7 +299,7 @@ namespace fmt
                 room out :start
                 "format: cannot format a " out :bytes index args :type_name out :bytes
                 ", which has no method `:format`" out :bytes
-                out :text self :fail
+                out :message self :fail
               end
               self value.value :format
             end

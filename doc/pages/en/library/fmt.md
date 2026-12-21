@@ -57,7 +57,7 @@ A hole without a number takes the next value, `{1}` takes the value 1, and both 
 | `c` | An integer from 0 to 255 as the byte of that code. |
 | `e`, `E` | A float in powers of ten, as `fmt::scientific`. |
 
-A float without a precision is written with its shortest decimals, as `fmt::shortest`. A hole that cannot be filled stops the program as `unwrap` does, with the place of the call of `format`: a value that is missing, a type without `:format`, options or a letter that are not known or do not apply to the value, `{:c}` above 255, or a `}` alone. `fmt::format_to` (`str text va_list args fn str ptr end sink ptr context str place`) gives each piece of text to `sink` with `context`, as `io::printf` does; `place` is the place of the errors, `here` or the one that a function of `#pragma caller_place` is given.
+A float without a precision is written with its shortest decimals, as `fmt::shortest`. A hole that cannot be filled stops the program as `unwrap` does, with the place of the call of `format`: a value that is missing, a type without `:format`, options or a letter that are not known or do not apply to the value, `{:c}` above 255, a float with more than 1000 decimals, or a `}` alone. A message longer than 200 bytes, with a long type name, is cut and ends with `...`. `fmt::format_to` (`str text va_list args fn str ptr end sink ptr context str place`) gives each piece of text to `sink` with `context`, as `io::printf` does; `place` is the place of the errors, `here` or the one that a function of `#pragma caller_place` is given.
 
 ## Formatting a type
 

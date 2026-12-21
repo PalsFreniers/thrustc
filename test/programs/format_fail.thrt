@@ -6,10 +6,13 @@ addin "std/str"
 use std
 
 struct Plain int x end
+// Its name does not fit in the message, which is cut.
+struct TheNameOfThisStructIsLongerThanWhatTheMessageOfFormatCanHoldInItsBufferOfTwoHundredBytesSoTheMessageIsCutAndEndsWithThreeDotsBecauseItIsMuchTooLongForThatBuffer int x end
 
 fn main -> int as
   alloc uint8 buffer 64 end
   alloc Plain plain 1 end
+  alloc TheNameOfThisStructIsLongerThanWhatTheMessageOfFormatCanHoldInItsBufferOfTwoHundredBytesSoTheMessageIsCutAndEndsWithThreeDotsBecauseItIsMuchTooLongForThatBuffer long 1 end
   "{}" va_init 1 end buffer fmt::format :println
   if #v.len 1 @uint = go "" else #v let array str all in at all 1 end , end end let str which in
     if which "missing" = go "{} {}" va_init 1 end buffer fmt::format :println
@@ -22,6 +25,8 @@ fn main -> int as
     elif which "float" = go "{:e}" va_init 5 end buffer fmt::format :println
     elif which "precision" = go "{:.}" va_init 1.5 end buffer fmt::format :println
     elif which "printf" = go "{3}\n" va_init 1 end io::printf
+    elif which "decimals" = go "{:.1001}" va_init 1.5 end buffer fmt::format :println
+    elif which "long" = go "{}" va_init long ,TheNameOfThisStructIsLongerThanWhatTheMessageOfFormatCanHoldInItsBufferOfTwoHundredBytesSoTheMessageIsCutAndEndsWithThreeDotsBecauseItIsMuchTooLongForThatBuffer end buffer fmt::format :println
     end
   end
   2 :println

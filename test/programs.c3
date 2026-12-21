@@ -64,18 +64,20 @@ fn void indices_are_checked_when_the_program_runs() @test
 
 fn void format_stops_on_a_hole_it_cannot_fill() @test
 {
-	String[] cases = { "missing", "type", "options", "open", "close", "code", "letter", "float", "precision", "printf" };
+	String[] cases = { "missing", "type", "options", "open", "close", "code", "letter", "float", "precision", "printf", "decimals", "long" };
 	String[] errors = {
-		"15:58: format: no value 1 for the hole, the va_list has 1",
-		"16:65: format: cannot format a Plain, which has no method `:format`",
-		"17:59: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
-		"18:54: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
-		"19:56: format: a `}` without its `{`, write `}}` for one",
-		"20:58: format: `{:c}` takes a code from 0 to 255",
-		"21:63: format: a hole with `x` does not take a str",
-		"22:57: format: a hole with `e` does not take an int",
-		"23:63: format: a `.` without the digits of the precision",
-		"24:52: format: no value 3 for the hole, the va_list has 1",
+		"18:58: format: no value 1 for the hole, the va_list has 1",
+		"19:65: format: cannot format a Plain, which has no method `:format`",
+		"20:59: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
+		"21:54: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
+		"22:56: format: a `}` without its `{`, write `}}` for one",
+		"23:58: format: `{:c}` takes a code from 0 to 255",
+		"24:63: format: a hole with `x` does not take a str",
+		"25:57: format: a hole with `e` does not take an int",
+		"26:63: format: a `.` without the digits of the precision",
+		"27:52: format: no value 3 for the hole, the va_list has 1",
+		"28:66: format: a float is written with at most 1000 decimals, the hole asks 1001",
+		"29:219: format: cannot format a TheNameOfThisStructIsLongerThanWhatTheMessageOfFormatCanHoldInItsBufferOfTwoHundredBytesSoTheMessageIsCutAndEndsWithThreeDotsBecauseItIsMuchTooLongForThatBuffer, which has n...",
 	};
 	foreach (target : LINUX_TARGETS)
 	{
