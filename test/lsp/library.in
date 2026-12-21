@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"$URI/build/lib/std/io.thrt","languageId":"thrust","version":1,"text":"fn root -> int as 1 end\nfn main -> int as root 3 let int root in root + end end\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"$URI/build/test/lib_link/std/str.thrt","languageId":"thrust","version":1,"text":"fn root -> int as 1 end\nfn main -> int as root 3 let int root in root + end end\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///virtual/hide.thrt","languageId":"thrust","version":1,"text":"fn root -> int as 1 end\nfn main -> int as root 3 let int root in root + end end\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/build/lib/std/io.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"$URI/build/test/lib_link/std/str.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/hide.thrt","diagnostics":[{"range":{"start":{"line":1,"character":33},"end":{"line":1,"character":37}},"severity":2,"source":"thrust","message":"the binding `root` hides a function of the same name\nhelp: rename the binding, or reach the declaration by its full name, with its namespace","code":"W0301","relatedInformation":[{"location":{"uri":"file:///virtual/hide.thrt","range":{"start":{"line":0,"character":3},"end":{"line":0,"character":7}}},"message":"declared here"}]}]}}
+{"jsonrpc":"2.0","id":2,"result":null}

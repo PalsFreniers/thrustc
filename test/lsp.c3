@@ -13,6 +13,8 @@ fn void lsp_child() @init
 	String? input = env::tget_var(LSP_VARIABLE);
 	if (catch input) return;
 	Options options = default_options();
+	// As `main` does: the standard library, whose files do not warn.
+	editor_library = options.library_paths;
 	File messages = file::open(input, "rb")!!;
 	int code = serve(&options, &messages, io::stdout());
 	(void)messages.close();
@@ -86,6 +88,14 @@ fn void lsp_knows_methods() @test => expect_session("methods", 0);
 fn void lsp_knows_models() @test => expect_session("models", 0);
 fn void lsp_knows_traits() @test => expect_session("traits", 0);
 fn void lsp_knows_the_project_of_a_file() @test => expect_session("project", 0);
+
+fn void lsp_knows_the_standard_library_through_a_link() @test
+{
+	// The standard library of the tests, build/lib, also reached through a link.
+	Run link = execute({ "ln", "-sfn", "../lib", string::tformat("%s/lib_link", build_dir()) });
+	test::eq(link.code, 0);
+	expect_session("library", 0);
+}
 
 fn void lsp_completes_the_paths_of_addin() @test
 {

@@ -44,8 +44,18 @@ struct Stream
 	Names        names;  // Those of the file that includes it, given back at its end.
 }
 
+extern fn ZString realpath(ZString path, char* resolved) @cname("realpath");
+
+<*
+ `file` with its links followed, as an absolute path; only absolute when it does not exist.
+*>
 fn String canonical_path(String file)
 {
+	$if !env::WIN32:
+		char[4096] buffer;
+		// shortcut: a file not yet written keeps the links of its directories, until a new file in a linked folder matters.
+		if (realpath(file.zstr_tcopy(), &buffer)) return ((ZString)&buffer).str_view().tcopy();
+	$endif
 	if (try absolute = path::tnew(file)!!.absolute(tmem)) return (String)absolute;
 	return file;
 }
