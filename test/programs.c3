@@ -2,7 +2,7 @@ module thrust;
 import std::io::file, std::collections;
 
 const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
-const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format", "traits", "generic_constants", "generic_packs", "array_items" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format", "traits", "generic_constants", "generic_packs", "array_items", "float_mass" };
 
 fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
 {

@@ -311,7 +311,7 @@ fn String generate(Program* program, Options* options, Target* target)
 	out.append(global_memory.str_view());
 	out.append(functions.str_view());
 	foreach (line : unit.declarations) out.appendf("\n%s", line);
-	bool[] wanted = mem::talloc_array(bool, unit.tables.len());
+	bool[] wanted = mem::temp_array(bool, unit.tables.len());
 	foreach (function : program.functions) if (function.reached) foreach (table : function.tables) wanted[table] = true;
 	foreach (i, line : unit.table_lines) if (wanted[i]) out.appendf("\n%s", line);
 	out.append("\ndeclare void @llvm.dbg.declare(metadata, metadata, metadata)\ndeclare void @llvm.dbg.value(metadata, metadata, metadata)\n");

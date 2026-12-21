@@ -83,7 +83,7 @@ fn DataType literal_type(long value, Token* token, int word)
 {
 	if (word >= 64 || (value >= -(1L << (word - 1)) && value < (1L << (word - 1)))) return INT;
 	if (value >= 0 && value <= (long)unsigned_mask(word)) return UINT;
-	report(token, LITERAL_RANGE, "the literal `%d` is out of the range of `int` and `uint`", value);
+	report(token, LITERAL_RANGE, "the literal `%s` is out of the range of `int` and `uint`", token.text);
 	help("on this target `int` and `uint` have %d bits, a larger value needs a computation or a float", word);
 	abort_compilation();
 }

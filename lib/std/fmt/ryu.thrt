@@ -287,12 +287,31 @@ namespace fmt
     0 @uint during dup count < go let uint i in value data i + .8 i 1 + end end _
   end
 
+  // The decimals of the exact value of `value`, finite and above 0: its mantissa times 2 to the power -k has k.
+  private fn exact_decimals float64 value -> uint as
+    alloc float64 cell 1 end
+    value cell .
+    cell @ptr ,uint64 let uint64 bits in
+      bits 52 @uint64 >> 2047 @uint64 & @int
+      bits 1 @uint64 52 @uint64 << 1 @uint64 - &
+    end
+    let int biased uint64 fraction in
+      if biased 0 = go fraction -1074 else fraction 1 @uint64 52 @uint64 << | biased 1075 - end
+    end
+    // Each zero bit at the end of the mantissa is one decimal less.
+    during <+> 1 @uint64 & 0 @uint64 = go let uint64 m int k in m 1 @uint64 >> k 1 + end end
+    let uint64 m int k in if k 0 >= go 0 @uint else 0 k - @uint end end
+  end
+
   // The first `places` + 1 digits of `value`, finite and above 0, rounded to the nearest and a tie to the even one,
   // and the power of ten of the first: from all its decimals in `exact`, where the digits are put back.
   private fn exact_digits float64 value uint places array uint8 exact -> str int as
     // shortcut: at most 1399 digits, the room of `exact`; give it more room if a precision ever needs it.
+    // shortcut: all the exact decimals, up to 1074 for the smallest floats, about 1 ms for 5e-324; to compute only
+    // the digits kept and whether the rest is above one half, if it is ever too slow.
     places 1 + exact.len 1 - [-] let uint wanted in
-      value spec 1074 @uint precision exact float let str text in
+      // At least one decimal: the point of the text tells the power of ten.
+      value spec value exact_decimals 1 @uint [+] precision exact float let str text in
         // The digits from the first that is not 0, without the point, at the start of `exact`; `point` is where the
         // point is in `text`, `first` where that digit is.
         0 @uint 0 @uint 0 @uint false
