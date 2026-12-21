@@ -167,6 +167,7 @@ enum Code : ushort (String id)
 	UNUSED_PRAGMAS         { "W0103" },
 	IGNORED_PRAGMAS        { "W0104" },
 	DEPRECATED             { "W0105" },
+	REPEATED_PRAGMA        { "W0106" },
 	HIDDEN_NAME            { "W0301" },
 	UNCHECKED_BOUNDS       { "W0501" },
 	SIGNED_FLAGS           { "W0601" },

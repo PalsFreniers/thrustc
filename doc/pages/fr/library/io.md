@@ -18,7 +18,7 @@ Une écriture qui échoue n'arrête pas le programme : ses octets sont perdus, e
 
 | Mot | Pile | Effet |
 | --- | --- | --- |
-| `std::io::printf` | `str text va_list args ->` | Écrit `text` sur la sortie standard, ses trous `{}` remplis par les valeurs de `args`, comme le fait [`fmt::format`](library/fmt), quelle que soit sa longueur. |
+| `std::io::printf` | `str text va_list args ->` | Écrit `text` sur la sortie standard, ses trous `{}` remplis par les valeurs de `args`, comme le fait [`fmt::format`](library/fmt), quelle que soit sa longueur ; avec `addin "std/io/printf"`, qui apporte `std/fmt/format`. |
 | `std::io::eprintf` | `str text va_list args ->` | La même chose sur la sortie d'erreur. |
 | `std::io::flush` | `-> Result[bool,std::sys::Error]` | Donne le tampon de la sortie standard au système : la première erreur depuis le dernier flush. |
 | `std::io::read` | `array uint8 buffer -> Result[uint,std::sys::Error]` | Lit au plus `buffer.len` octets de l'entrée standard : le nombre d'octets lus, 0 à la fin. |

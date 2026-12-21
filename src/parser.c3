@@ -378,12 +378,19 @@ fn void Parser.check_new(&self, Token* name, bool local = false, bool shadow = f
 <*
  Whether the code of `token` is in the standard library.
 *>
-fn bool Parser.in_library(&self, Token* token)
+fn bool Parser.in_library(&self, Token* token) => in_library_file(token.loc.file, self.options.library_paths);
+
+<*
+ Whether `file` is in one of the directories `paths`, the two compared as absolute paths: `build/lib` holds
+ `/home/me/thrust/build/lib/std/io.thrt`.
+*>
+fn bool in_library_file(String file, String[] paths)
 {
-	String file = token.loc.file;
-	foreach (path : self.options.library_paths)
+	String absolute = canonical_path(file);
+	foreach (raw : paths)
 	{
-		if (file.len > path.len && file.starts_with(path) && file[path.len] == '/') return true;
+		String path = canonical_path(raw);
+		if (absolute.len > path.len && absolute.starts_with(path) && absolute[path.len] == '/') return true;
 	}
 	return false;
 }

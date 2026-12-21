@@ -1,5 +1,4 @@
 // The input and the output of the program: `:print` and its kin, `std::io::Writer` and `std::io::Reader`.
 addin "std/io/writer"
 addin "std/io/print"
-addin "std/io/printf"
 addin "std/io/read"

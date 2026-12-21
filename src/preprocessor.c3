@@ -29,7 +29,11 @@ struct Pending
 	int        pack;
 	bool       caller_place;  // The last parameter, a `str`, is the place of the call.
 	bool       noreturn;
+	Token*[8]  given;         // The first of each pragma of `DECLARATION_PRAGMAS`, for those given twice.
 }
+
+// The pragmas that apply to the next declaration.
+const String[] DECLARATION_PRAGMAS = { "deprecated", "inline", "noinline", "export", "internal", "pack", "caller_place", "noreturn" };
 
 fn bool Pending.active(&self) => self.deprecated.len || self.export_name.len || self.internal || self.inline_mode != AUTOMATIC || self.pack || self.caller_place || self.noreturn;
 
@@ -382,6 +386,19 @@ fn void Parser.pragma(&self, Lexer* lexer, Token* directive)
 	arguments.remove_at(0);
 	if (name.kind != WORD) self.pragma_name(name, "`#pragma` expects a name but found %s", name.kind.label);
 	if (!self.pending.token) self.pending.token = name;
+	foreach (i, pragma : DECLARATION_PRAGMAS)
+	{
+		if (pragma != name.text) continue;
+		Token* first = self.pending.given[i];
+		if (!first)
+		{
+			self.pending.given[i] = name;
+			break;
+		}
+		warn(name, REPEATED_PRAGMA, "`#pragma %s` is already given for this declaration", name.text);
+		note(first.loc, "first given here");
+		help(i == 0 || i == 3 || i == 5 ? "remove one of them: the last one is used" : "remove one of them, it changes nothing");
+	}
 	switch (name.text)
 	{
 		case "multiple":

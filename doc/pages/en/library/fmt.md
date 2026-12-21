@@ -39,7 +39,7 @@ A float is written as `printf` writes it with `%f`: the digits of its exact valu
 
 ## format
 
-`fmt::format` (`str text va_list args array uint8 buffer -> str`) writes `text` to `buffer`, each hole `{}` filled with a value of `args` (see [Variadic functions](variadics)): the text written, cut at the end of the buffer as `snprintf` does. `io::printf` writes it to the standard output, whatever its length (see [io](library/io)).
+`fmt::format` (`str text va_list args array uint8 buffer -> str`) writes `text` to `buffer`, each hole `{}` filled with a value of `args` (see [Variadic functions](variadics)): the text written, cut at the end of the buffer as `snprintf` does. `io::printf` writes it to the standard output, whatever its length, with `addin "std/io/printf"` (see [io](library/io)).
 
 @example format_holes
 

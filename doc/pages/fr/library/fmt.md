@@ -39,7 +39,7 @@ Un flottant s'écrit comme `printf` l'écrit avec `%f` : les chiffres de sa vale
 
 ## format
 
-`fmt::format` (`str text va_list args array uint8 buffer -> str`) écrit `text` dans `buffer`, chaque trou `{}` rempli par une valeur de `args` (voir [Fonctions variadiques](variadics)) : le texte écrit, coupé à la fin du tampon comme le fait `snprintf`. `io::printf` l'écrit sur la sortie standard, quelle que soit sa longueur (voir [io](library/io)).
+`fmt::format` (`str text va_list args array uint8 buffer -> str`) écrit `text` dans `buffer`, chaque trou `{}` rempli par une valeur de `args` (voir [Fonctions variadiques](variadics)) : le texte écrit, coupé à la fin du tampon comme le fait `snprintf`. `io::printf` l'écrit sur la sortie standard, quelle que soit sa longueur, avec `addin "std/io/printf"` (voir [io](library/io)).
 
 @example format_holes
 

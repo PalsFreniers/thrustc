@@ -1,5 +1,6 @@
 // `format` stops the program with the place of its call, after what it wrote, when a hole cannot be filled.
 addin "std/io"
+addin "std/io/printf"
 addin "std/fmt"
 addin "std/str"
 use std

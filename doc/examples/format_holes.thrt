@@ -1,4 +1,5 @@
 addin "std/io"
+addin "std/io/printf"
 addin "std/fmt"
 use std
 

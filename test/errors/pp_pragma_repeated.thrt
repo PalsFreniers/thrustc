@@ -1,0 +1,4 @@
+#pragma inline
+#pragma inline
+fn one -> int as 1 end
+fn main -> int as one 1 - end

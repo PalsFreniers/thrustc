@@ -1,0 +1,14 @@
+// Calls the functions of `shared.thrt`, built apart as a static library; both have `std/io`.
+addin "std/io"
+use std
+
+extern lib_show int value end
+extern lib_pick int i -> int end
+
+fn main -> int as
+  "program " :print 1 :println
+  2 lib_show
+  #v.len @int lib_pick :println
+  #v.len @int 2 + lib_pick :println
+  0
+end

@@ -538,3 +538,22 @@ Utilisez le remplaçant :
 fn add int a int b -> int as a b + end
 fn main -> int as 1 2 add _ 0 end
 ```
+
+## W0106: pragma donné deux fois
+
+Un pragma donné deux fois avant la même déclaration ne change rien la seconde fois ; pour `deprecated`, `export` et `pack`, qui prennent une valeur, c'est le dernier qui compte.
+
+```thrust
+#pragma inline
+#pragma inline
+fn one -> int as 1 end
+fn main -> int as one 1 - end
+```
+
+Donner chaque pragma une seule fois :
+
+```thrust
+#pragma inline
+fn one -> int as 1 end
+fn main -> int as one 1 - end
+```

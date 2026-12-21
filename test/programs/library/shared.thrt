@@ -1,0 +1,14 @@
+// A library built apart from `use_shared.thrt`, with `std/io` as the program: the standard library, its methods
+// too, is weak in it, and an index out of the bounds stops with its message.
+addin "std/io"
+use std
+
+#pragma export "lib_show"
+fn show int value as "library " :print value :println end
+
+#pragma export "lib_pick"
+fn pick int i -> int as
+  alloc int three 3 end
+  10 at three 0 end . 20 at three 1 end . 30 at three 2 end .
+  at three i end ,
+end

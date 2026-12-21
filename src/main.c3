@@ -23,7 +23,7 @@ struct Options
 	String       optimize;
 	List{String} defines;
 	List{String} include_paths;
-	String[]     library_paths; // Those of the standard library, whose code never warns that a binding hides a name.
+	String[]     library_paths; // Those of the standard library, whose code never warns that a binding hides a name, weak in a library.
 	List{String} link_args;
 	List{Token*} prelude;   // The macros of a project, `define <name> … end`, read before the root file.
 	Package*     package;   // The dependencies of a project, for `addin "<dependency>/<file>"`.

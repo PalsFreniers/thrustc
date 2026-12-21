@@ -66,16 +66,16 @@ fn void format_stops_on_a_hole_it_cannot_fill() @test
 {
 	String[] cases = { "missing", "type", "options", "open", "close", "code", "letter", "float", "precision", "printf" };
 	String[] errors = {
-		"14:58: format: no value 1 for the hole, the va_list has 1",
-		"15:65: format: cannot format a Plain, which has no method `:format`",
-		"16:59: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
-		"17:54: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
-		"18:56: format: a `}` without its `{`, write `}}` for one",
-		"19:58: format: `{:c}` takes a code from 0 to 255",
-		"20:63: format: a hole with `x` does not take a str",
-		"21:57: format: a hole with `e` does not take an int",
-		"22:63: format: a `.` without the digits of the precision",
-		"23:52: format: no value 3 for the hole, the va_list has 1",
+		"15:58: format: no value 1 for the hole, the va_list has 1",
+		"16:65: format: cannot format a Plain, which has no method `:format`",
+		"17:59: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
+		"18:54: format: the hole that starts at byte 0 is not closed by `}`, or its options are not known",
+		"19:56: format: a `}` without its `{`, write `}}` for one",
+		"20:58: format: `{:c}` takes a code from 0 to 255",
+		"21:63: format: a hole with `x` does not take a str",
+		"22:57: format: a hole with `e` does not take an int",
+		"23:63: format: a `.` without the digits of the precision",
+		"24:52: format: no value 3 for the hole, the va_list has 1",
 	};
 	foreach (target : LINUX_TARGETS)
 	{
@@ -483,6 +483,20 @@ fn void libraries_read_the_va_list_of_a_program() @test
 	Run run = execute({ string::tformat("%s/use_va_list", BUILD) });
 	test::eq(run.out, read_text(string::tformat("%s/library/use_va_list.out", PROGRAMS)));
 	test::eq(run.code, 0);
+}
+
+fn void libraries_share_the_standard_library_with_the_program() @test
+{
+	Options library = test_options(string::tformat("%s/shared", build_dir()));
+	library.library = true;
+	compile(&library, string::tformat("%s/library/shared.thrt", PROGRAMS), {});
+	Options program = test_options(string::tformat("%s/use_shared", BUILD));
+	program.link_args.push(string::tformat("%s/shared.a", BUILD));
+	compile(&program, string::tformat("%s/library/use_shared.thrt", PROGRAMS), {});
+	Run run = execute({ string::tformat("%s/use_shared", BUILD) });
+	test::eq(run.out, "program 1\nlibrary 2\n20\n");
+	test::eq(run.err, "test/programs/library/shared.thrt:13:14: index 3 out of the bounds of 3 elements\n");
+	test::eq(run.code, 101);
 }
 
 fn void external_functions_have_an_address() @test

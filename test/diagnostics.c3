@@ -121,6 +121,7 @@ fn void pragma_arguments_are_checked() @test => expect_diagnostic("pp_pragma_arg
 fn void inline_pragmas_conflict() @test => expect_diagnostic("pp_pragma_conflict");
 fn void export_names_are_checked() @test => expect_diagnostic("pp_pragma_symbol");
 fn void useless_pragmas_warn() @test => expect_diagnostic("pp_pragma_ignored", 0);
+fn void repeated_pragmas_warn() @test => expect_diagnostic("pp_pragma_repeated", 0);
 fn void caller_place_needs_a_place() @test => expect_diagnostic("caller_place_parameter");
 fn void caller_place_has_no_address() @test => expect_diagnostic("caller_place_address");
 fn void noreturn_functions_cannot_return() @test => expect_diagnostic("noreturn_returns");

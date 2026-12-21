@@ -4,6 +4,8 @@
 addin "std/crt/memory"
 addin "std/crt/views"
 addin "std/crt/rebind"
+// The messages of an index out of the bounds and of `:get`, weak as the rest of the standard library in a library.
+addin "std/crt/bounds"
 
 namespace std
 namespace crt

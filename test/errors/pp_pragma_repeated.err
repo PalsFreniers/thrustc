@@ -1,0 +1,7 @@
+[WARNING W0106] test/errors/pp_pragma_repeated.thrt:2:9 => `#pragma inline` is already given for this declaration
+    2 | #pragma inline
+      |         ^~~~~~
+[NOTE] test/errors/pp_pragma_repeated.thrt:1:9 => first given here
+[HELP] remove one of them, it changes nothing
+1 warning emitted
+For more information about this warning, try `thrust --explain W0106`.
