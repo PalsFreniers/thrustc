@@ -1,4 +1,4 @@
-# Reprise sur un contexte vide (écrit le 2026-12-11)
+# Reprise sur un contexte vide (mis à jour le 2026-12-22)
 
 À lire en premier. Ce fichier dit où en est le projet, quoi lire et quoi lancer ; les détails sont dans
 les autres fichiers de `.claude-mem/`, qu'il ne faut pas recopier ici.
@@ -6,8 +6,8 @@ les autres fichiers de `.claude-mem/`, qu'il ne faut pas recopier ici.
 ## Le projet en 5 lignes
 - **thrust** : compilateur écrit en C3 (c3c 0.8.6, `~/.local/bin`) pour un langage à pile typé et compilé
   (famille Forth/Porth), fichiers `.thrt`. Il produit de l'IR LLVM puis appelle `c3c compile`.
-- Un seul module C3 `thrust` : `src/` (~10 800 lignes), tests dans `test/`, doc bilingue dans `doc/pages/{en,fr}`.
-- Lib standard en thrust dans `lib/std/` (namespace `std` : `sys`, `mem`, `option`, `testing`), copiée vers `build/lib`.
+- Un seul module C3 `thrust` : `src/` (~13 500 lignes), tests dans `test/`, doc bilingue dans `doc/pages/{en,fr}`.
+- Lib standard en thrust dans `lib/std/` (~7 500 lignes, namespace `std`, un module par dossier ou fichier), copiée vers `build/lib`.
 - Système de projet (`project.phrt`, `lock.phrt`), sous-commandes, serveur LSP (`--lsp`), plugins `editors/vim` et `editors/vscode`.
 - Dépôt git, branche de travail `matser`, branche principale `main`.
 
@@ -18,7 +18,7 @@ les autres fichiers de `.claude-mem/`, qu'il ne faut pas recopier ici.
   Ne jamais deviner un choix du langage (syntaxe, messages, cas limites).
 - **Timeout sur toute commande longue** (l'utilisateur a dû tuer une commande de plus de 6 min).
 - Une étape = validée par l'utilisateur (« ok ») + tests au vert + **un seul commit**, message en anglais terminé par
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+  la ligne `Co-Authored-By` du modèle en cours.
 - `git add -A ':!session.txt'` : **ne jamais commiter `session.txt`** (fichier de l'utilisateur, non suivi).
 - Une ligne dans `journal.md` par étape : « En attente de validation. », remplacé par « Commité. » au commit.
 - Toute fonctionnalité : test + doc en/ ET fr/ ; toute erreur : un code + une section `## E0xxx` en/fr.
@@ -29,10 +29,10 @@ les autres fichiers de `.claude-mem/`, qu'il ne faut pas recopier ici.
 |-----|----------|-------|
 | Compiler le compilateur | `timeout 280 c3c build` → `build/thrust` | ~8 s |
 | Compiler les tests (c3c build ne le fait PAS) | `timeout 280 c3c test --test-filter nothing` → `build/testrun` | ~11 s |
-| Toute la suite | `timeout 900 build/testrun 2>&1 \| grep -a "FAIL\|Test Result" \| tail` | ~16 s, **418/418** |
+| Toute la suite (**524/524** le 2026-12-22) | en 4 parts, voir workflow.md (d'un bloc : 832 s, plus que le timeout de 600 s d'une commande) | ~4 min 30 |
 | Un test | `timeout 300 build/testrun --test-filter <sous-chaîne>` | |
 | Réécrire les sorties attendues | `THRUST_BLESS=1 build/testrun --test-filter …`, puis relire `git diff` | |
-| Test réseau (GitHub https/http/ssh) | `THRUST_NETWORK=1 build/testrun --test-filter over_the_network` | |
+| Test réseau (GitHub https/http) | `THRUST_NETWORK=1 build/testrun --test-filter over_the_network` | |
 | État récent | `git log --oneline \| head -20` ; `tail -15 .claude-mem/journal.md` | |
 | Raccourcis laissés dans le code | `grep -rn "shortcut:" src lib` | |
 | Aide de la CLI | `build/thrust --help` ; `build/thrust --explain E1104` | |
@@ -54,31 +54,16 @@ allouée à la fin d'un test.
 (diagnostics, LSP, génériques, espaces de noms, mémoire, méthodes, Option/Result, projets) : le relire avant
 de toucher à l'une de ces parties.
 
-## Où on en est (2026-12-11)
-Fini, commité :
-- Diagnostics à la rustc (codes E01xx–E11xx, `[HELP]`, `--explain`, reprise multi-erreurs, `--error-limit`).
-- LSP : diagnostics, définition, survol, complétion, conscient des projets ; plugins vim et vscode.
-- Langage : génériques, espaces de noms, `defer`, méthodes, Option/Result (`try`, `unwrap`), blocs `test`/`assert`.
-- Projets : `new`/`init`, `build`/`run`/`clean`/`test`/`update`/`fetch`, dépendances par chemin et git
-  (verrou, `version` exigée façon cargo, `link_arg` transmis, conflits = E1104).
-- Les points ouverts de `chantier-diagnostics.md` sont tous fermés (R1–R5, dernier commit `1944896`).
-- `test/libRepo` : petite lib avec son propre git (ignorée par le dépôt), poussée sur
-  github.com/PalsFreniers/thrustlibrepotest (branche `matser`, tag `v1`) pour le test réseau.
+## Où on en est (2026-12-22)
+Tout ce qui était prévu est fini et commité ; aucune étape en attente. Détails : `journal.md`.
+- Diagnostics à la rustc (codes E01xx–E11xx, W…), `--explain`, reprise multi-erreurs ; LSP ; plugins vim et vscode.
+- Langage : génériques (types, constantes, paquets), espaces de noms, `defer`, méthodes, models/traits, Option/Result,
+  variadiques (`va_list`, `Cva_list`), `asm`, `#pragma atinit/atexit/keep/noreturn/caller_place`, blocs `test`/`assert`.
+- Lib standard complète (S0 à S10) : crt, sys, io, fmt (dont `format`/`printf`), str, list, map, set, hash, fs, os, time, math, mem,
+  option, check. Une page de doc par module dans `doc/pages/{en,fr}/library/`.
+- Projets : `new`/`init`, `build`/`run`/`clean`/`test`/`update`/`fetch`, dépendances par chemin et git.
+- Les points « PLUS TARD » de `chantier-diagnostics.md` sont tous réglés (confirmé par l'utilisateur le 2026-12-22) :
+  ne pas les reproposer, lire la mention VÉRIFIÉ/RÉGLÉ qui suit chacun.
 
-## Prochaines étapes prévues
-1. **Lib standard complète** : plan et décisions dans `chantier-diagnostics.md` (section « Chantier lib standard »). Ancien point :
-   d'abord : API, `io::print` pour quels types, écriture sur fd, tampons, erreurs, plateformes). Ensuite le
-   modèle de `thrust new` doit afficher un hello world avec `io::print` (aujourd'hui `main` vide, cf. P3).
-   Les helpers de la doc (`doc/examples/lib/io.thrt` : puts/print/print_uint) et de `test/programs/lib`
-   pourraient alors être remplacés par la vraie lib.
-2. La lib standard aura aussi des fonctions d'assertion (le mot `assert` reste réservé aux blocs `test`).
-3. Plus tard : traits / POO (la syntaxe `[T: Ordered]` est réservée pour les génériques).
-
-## Limites connues, non traitées
-- Le corps d'un `define` de projet est prétraité pour l'hôte, pas pour la cible.
-- La complétion LSP dans `project.phrt` découpe les mots sur les espaces ; pas de cache de projet dans le LSP.
-- `thrust test` ne tourne que sur l'hôte.
-- Versions : pas de pré-release (`1.0.0-beta` refusée), pas d'opérateurs `<`, `>`, `<=`.
-- Une branche git absente affiche aussi le `fatal:` de git avant l'erreur de thrust.
-- Le `.vsix` de `editors/vscode` n'a pas été reconstruit depuis l'ajout des `.phrt`.
-- Le LSP garde les documents ouverts jusqu'à sa sortie (petite fuite signalée par ASan, ancienne).
+## Suite
+Rien de planifié : demander à l'utilisateur. Les limites acceptées sont dans le code : `grep -rn "shortcut:" src lib`.
