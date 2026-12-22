@@ -207,9 +207,9 @@ alloc int values 4 end
 fn main -> int as at values 3 end , end
 ```
 
-## E0513: index that is not an integer
+## E0513: index of the wrong type
 
-The index of `at` and the bounds of `range` and `view` are integers.
+The index of `at` on an array and the bounds of `range` and `view` are integers. For a type with an `operator at`, the indices are those that one of its operators takes, and only one of them: cast them when several could convert them.
 
 ```thrust
 alloc int values 4 end

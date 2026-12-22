@@ -1,0 +1,36 @@
+addin "std/io"
+addin "std/str"
+use std
+
+struct Matrix alloc int cells 6 end end
+struct Pair int a int b end
+type int as Bits
+alloc Matrix grid 1 end
+alloc int plain 3 end
+
+// Two indices, an address.
+operator at ptr Matrix m uint row uint column -> ptr int as at m.cells row 3 * column + end end
+// One index, on the same container.
+operator strict at ptr Matrix m uint row -> int int as at m row 0 end , at m row 1 end , end
+// A container by value, a key, no address.
+operator at Pair p str name -> int as if name "a" = go p.a else p.b end end
+operator at Bits bits uint i -> bool as bits @int i >> 1 & 0 != end
+// Another index for an array.
+operator at array int values str name -> int as name.len @int values.len @int * end
+
+fn show array int values as at values 1 end , :println at values "four" end :println end
+
+fn main -> int as
+  42 at grid 1 2 end .
+  7 at grid 1 0 end .
+  8 at grid 1 1 end .
+  at grid 1 2 end , :println
+  at grid 1 end :println :println
+  1 @uint let uint i in at grid i i 1 + end , :println end
+  3 4 let Pair p in at p "a" end :println at p "b" end :println end
+  5 @Bits let Bits b in at b 0 end @int :println at b 1 end @int :println end
+  9 at plain 1 end .
+  at plain at plain 1 end , 8 - end , :println
+  plain show
+  0
+end

@@ -331,6 +331,7 @@ fn Cell Lowerer.element(&self, Cell data, Cell index, Token* token)
 
 fn void Lowerer.index(&self, Op* op)
 {
+	if (self.call_at(op)) return;
 	Cell index = self.pop_cell(op);
 	if (!index.type.base().is_int()) fail(op.token, INDEX_TYPE, "the index of `at` must be an integer but it is a `%s`", index.type.label());
 	Cell length;
@@ -568,12 +569,13 @@ fn bool Parser.array_suffix(&self, Token* token)
 }
 
 <*
- `at <array> <index> end` pushes the address of an element, checked against the bounds of the array.
+ `at <array> <index> end` pushes the address of an element, checked against the bounds of the array, or calls
+ the `operator at` of the program that takes what the block leaves on the stack.
 *>
 fn void Parser.at(&self, Token* keyword)
 {
 	Token* array = self.expect(keyword, WORD, "array");
-	self.word(array);
 	self.blocks.push(self.here());
 	self.emit(AT_OPEN, keyword);
+	self.word(array);
 }

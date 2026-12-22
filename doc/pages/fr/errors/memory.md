@@ -207,9 +207,9 @@ alloc int values 4 end
 fn main -> int as at values 3 end , end
 ```
 
-## E0513: indice qui n'est pas un entier
+## E0513: indice du mauvais type
 
-L'indice de `at` et les bornes de `range` et `view` sont des entiers.
+L'indice de `at` sur un tableau et les bornes de `range` et `view` sont des entiers. Pour un type qui a un `operator at`, les indices sont ceux que prend l'un de ses opérateurs, et un seul : convertissez-les quand plusieurs pourraient les prendre.
 
 ```thrust
 alloc int values 4 end

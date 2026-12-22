@@ -35,6 +35,8 @@ Dans `range` et `view`, une borne peut être omise et une borne négative compte
 
 `a.items.2` est un raccourci de `at a 2 end ,`, sur un `alloc`, une vue et un membre tableau : `s.cells.items.2`, `p.cells.items.2` à travers un pointeur, `,Grid.cells.items.2`, et `.Grid.cells.items.2` pour l'écrire. Il continue dans les membres de l'élément, `s.corners.items.1.x`, et `addrof a.items.2` donne son adresse. Un membre tableau a aussi `len` et `data` : `s.cells.len` est sa longueur, connue à la compilation.
 
+Un programme donne `at` à ses propres types avec [`operator at`](operators).
+
 @example arrays
 
 `at`, `items` et `view` vérifient leurs bornes. Quand les valeurs sont connues à la compilation, un indice hors du tableau est une erreur de compilation. Sinon le programme s'arrête à l'exécution : sous Linux il écrit `<fichier>:<ligne>:<colonne>: index 7 out of the bounds of 4 elements`, ou `range 1..6` pour `view`, sur la sortie d'erreur après les fonctions de `#pragma atexit`, et sort avec le code 101 ; sans système, il s'arrête sur une instruction invalide. `--unsafe-arrays` retire les vérifications à l'exécution, et les erreurs de compilation deviennent des avertissements. Déplacer un pointeur `data` avec `+` n'est jamais vérifié.

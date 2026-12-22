@@ -4,7 +4,7 @@ Les erreurs des opérateurs qu'un programme définit et des pointeurs de fonctio
 
 ## E0701: opérateur qui ne peut pas être défini
 
-`operator` est suivi de l'un des opérateurs qu'un programme peut définir : `+ - * / % << >> & | ^ = != < > <= >= [+] [-]`, les unaires `~` et `!`, et `,` et `.` pour les pointeurs. Les autres intrinsèques, comme `dup`, gardent leur sens.
+`operator` est suivi de l'un des opérateurs qu'un programme peut définir : `+ - * / % << >> & | ^ = != < > <= >= [+] [-]`, les unaires `~` et `!`, `,` et `.` pour les pointeurs, et `at`. Les autres intrinsèques, comme `dup`, gardent leur sens.
 
 ```thrust
 struct Vec int x int y end
@@ -40,7 +40,7 @@ fn main -> int as 0 end
 
 ## E0703: mauvais nombre d'opérandes
 
-Un opérateur a un paramètre par opérande : deux pour un opérateur binaire, un pour `~` et `!`.
+Un opérateur a un paramètre par opérande : deux pour un opérateur binaire, un pour `~` et `!`. `operator at` prend un conteneur et au moins un indice.
 
 ```thrust
 struct Vec int x int y end

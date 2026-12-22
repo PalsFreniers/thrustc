@@ -35,6 +35,8 @@ In `range` and `view`, a bound can be omitted and a negative bound counts from t
 
 `a.items.2` is a shorthand for `at a 2 end ,`, on an `alloc`, a view and an array member: `s.cells.items.2`, `p.cells.items.2` through a pointer, `,Grid.cells.items.2` and `.Grid.cells.items.2` to write it. It goes on into the members of the element, `s.corners.items.1.x`, and `addrof a.items.2` is its address. An array member also has `len` and `data`: `s.cells.len` is its length, known while compiling.
 
+A program gives `at` to its own types with [`operator at`](operators).
+
 @example arrays
 
 `at`, `items` and `view` check their bounds. When the values are known while compiling, an index out of the array is a compilation error. Otherwise the program stops at run time: on Linux it writes `<file>:<line>:<column>: index 7 out of the bounds of 4 elements`, or `range 1..6` for `view`, on the standard error after the functions of `#pragma atexit`, and exits with the code 101; without a system, it stops on an invalid instruction. `--unsafe-arrays` removes the run time checks, and the compilation errors become warnings. Moving a `data` pointer with `+` is never checked.

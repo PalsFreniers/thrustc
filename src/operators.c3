@@ -20,7 +20,7 @@ fn bool overloadable(Intrinsic op)
 	{
 		case PLUS: case MINUS: case MUL: case DIV: case MOD: case SHR: case SHL: case AND: case OR: case XOR:
 		case NOT: case INV: case EQ: case NE: case GT: case LT: case GE: case LE: case MAX: case MIN:
-		case LOAD_T: case STORE_T:
+		case LOAD_T: case STORE_T: case AT:
 			return true;
 		default:
 			return false;
@@ -52,6 +52,7 @@ fn String Intrinsic.mangled(self)
 		case MAX:     return "max";
 		case MIN:     return "min";
 		case LOAD_T:  return "load";
+		case AT:      return "at";
 		default:      return "store";
 	}
 }
@@ -144,7 +145,7 @@ fn void Lowerer.reject_operator(&self, Stack* stack, Intrinsic op, Token* token)
 fn void bad_operator_symbol(Token* token, String message) @noreturn
 {
 	report(token, OPERATOR_SYMBOL, "%s", message);
-	help("the operators that a program defines are `+ - * / %% << >> & | ^ = != < > <= >= [+] [-] ~ !`, `,` and `.`");
+	help("the operators that a program defines are `+ - * / %% << >> & | ^ = != < > <= >= [+] [-] ~ !`, `,`, `.` and `at`");
 	abort_compilation();
 }
 
@@ -186,8 +187,10 @@ fn void Parser.operator(&self, Token* keyword)
 	Token*? first = self.next();
 	if (catch first) bad_operator_symbol(keyword, "expected an operator after `operator`");
 	bool strict = first.kind == KEYWORD && first.keyword == STRICT;
-	Token* symbol = strict ? self.expect(first, WORD, "operator symbol") : first;
-	Intrinsic? found = symbol.kind == WORD ? find_intrinsic(symbol.text) : MISSING~;
+	Token*? second = strict ? self.next() : first;
+	if (catch second) bad_operator_symbol(first, "expected an operator after `strict`");
+	Token* symbol = second;
+	Intrinsic? found = symbol.kind == WORD || (symbol.kind == KEYWORD && symbol.keyword == AT) ? find_intrinsic(symbol.text) : MISSING~;
 	if (catch found) bad_operator_symbol(symbol, "expected an operator after `operator`");
 	Intrinsic op = found;
 	if (!overloadable(op)) bad_operator_symbol(symbol, string::tformat("the `%s` intrinsic cannot be overloaded", symbol.text));
@@ -200,7 +203,7 @@ fn void Parser.operator(&self, Token* keyword)
 	Function* function = self.open_function(keyword, symbol, &pending);
 	List{Param} params;
 	function.signature = self.signature(AS, &params, symbol);
-	Operator operator = { .op = op, .strict = strict || op == STORE_T, .function = function };
+	Operator operator = { .op = op, .strict = strict || op == STORE_T || op == AT, .function = function };
 	foreach (param : params)
 	{
 		operator.params.push(param.type);
@@ -218,7 +221,13 @@ fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool str
 {
 	Intrinsic op = operator.op;
 	Signature* signature = &operator.function.signature;
-	if (operator.params.len() != op.pops)
+	if (op == AT && operator.params.len() < op.pops)
+	{
+		report(symbol, OPERATOR_OPERANDS, "the operator `at` takes a container and at least one index");
+		help("declare them in the order of `at <container> <index> end`: `operator at ptr Grid grid uint i -> ptr int as`");
+		abort_compilation();
+	}
+	if (op != AT && operator.params.len() != op.pops)
 	{
 		report(symbol, OPERATOR_OPERANDS, "the operator `%s` takes %s", symbol.text, plural(op.pops, "operand"));
 		help("declare one typed parameter per operand: `operator %s %s`", symbol.text, op.pops == 1 ? "Vec a -> Vec as" : "Vec a Vec b -> Vec as");
@@ -259,11 +268,99 @@ fn bool Parser.yields(&self, Signature* signature, DataType type)
 	return true;
 }
 
+enum AtFit : int
+{
+	NOTHING,
+	CONTAINER, // Only the container has the type of the parameter.
+	CONVERTED, // The indices convert, as the arguments of a function.
+	EXACT,
+}
+
+<*
+ How the cells from `depth` fit this `operator at`. A view needs no struct behind it: an `alloc` pushes its cells.
+*>
+fn AtFit Operator.at_fit(&self, Stack* stack, long depth, int word)
+{
+	if (self.op != AT) return NOTHING;
+	AtFit fit = EXACT;
+	long position = depth;
+	foreach (i, param : self.params)
+	{
+		foreach (member : param.members)
+		{
+			if (position >= stack.len()) return i ? CONTAINER : NOTHING;
+			Cell cell = (*stack)[position++];
+			if (cell.type == member.type && (!param.is_struct || param.type.is_slice() || cell.group == group_of(param))) continue;
+			if (!i) return NOTHING;
+			if (!convertible(cell, member.type, word)) return CONTAINER;
+			fit = CONVERTED;
+		}
+	}
+	return position == stack.len() ? fit : CONTAINER;
+}
+
+<*
+ Calls the `operator at` that takes the values left between `at` and `end`: the one of exactly these types,
+ else the only one whose indices convert.
+*>
+fn bool Lowerer.call_at(&self, Op* op)
+{
+	Program* program = self.unit.program;
+	// The indices of `a.items.N` have no `at`.
+	Op* open = &program.ops[op.operand];
+	if (open.kind != AT_OPEN) return false;
+	Operator* found;
+	AtFit best = NOTHING;
+	bool several;
+	foreach (&candidate : program.operators)
+	{
+		AtFit fit = candidate.at_fit(&self.stack, open.depth, self.bits);
+		if (fit == NOTHING || fit < best) continue;
+		several = fit == best;
+		best = fit;
+		found = candidate;
+	}
+	if (best == NOTHING) return false;
+	if (best == CONTAINER || several)
+	{
+		// The arrays keep their own `at`.
+		DataType container = found.params[0].type;
+		if (best == CONTAINER && (container.is_slice() || container == STR_TYPE)) return false;
+		Stack left;
+		left.tinit();
+		foreach (cell : self.stack.array_view()[open.depth..]) left.push(cell);
+		report(open.token, INDEX_TYPE, best == CONTAINER ? "no `operator at` takes `%s`" : "several `operator at` take `%s`", describe_stack(&left));
+		foreach (&candidate : program.operators)
+		{
+			if (candidate.at_fit(&self.stack, open.depth, self.bits) == best) note(candidate.function.token.loc, "this one takes `%s`", describe_types(&candidate.function.signature.ins));
+		}
+		help("cast the indices to the types of the operator, for example with `@uint`");
+		abort_compilation();
+	}
+	Cell[] arguments = mem::talloc_array(Cell, found.cells);
+	foreach_r (i, &argument : arguments) *argument = cast_cell(self, self.stack.pop()!!, found.function.signature.ins[i], self.bits);
+	self.emit_call(found.function, arguments, open.token);
+	return true;
+}
+
 <*
  The operators that the compiler has for the types, those of the plain values, cannot be redefined.
 *>
 fn void Parser.check_not_builtin(&self, Token* symbol, Operator* operator)
 {
+	if (operator.op == AT)
+	{
+		// The cells of a view, then an integer: `array T` or `str`, or a length and an address given one by one.
+		Symbol* container = operator.params[0];
+		if (container.is_struct && !container.type.is_slice() && container.type != STR_TYPE) return;
+		List{DataType} cells;
+		cells.tinit();
+		foreach (param : operator.params) foreach (member : param.members) cells.push(member.type);
+		if (cells.len() != 3 || !cells[0].is_int() || !cells[1].is_typed_pointer() || !cells[2].base().is_int()) return;
+		report(symbol, OPERATOR_DEFINED, "the operator `at` already exists for these types");
+		help("the compiler already indexes the arrays by integers: a program defines `at` for its own types, or for other indices");
+		abort_compilation();
+	}
 	foreach (param : operator.params) if (param.is_struct || param.members.len() != 1) return;
 	DataType top = operator.params[operator.params.len() - 1].type;
 	DataType below = operator.params[0].type;

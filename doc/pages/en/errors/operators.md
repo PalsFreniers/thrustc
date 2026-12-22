@@ -4,7 +4,7 @@ The errors of the operators that a program defines and of function pointers, see
 
 ## E0701: operator that cannot be defined
 
-`operator` is followed by one of the operators that a program can define: `+ - * / % << >> & | ^ = != < > <= >= [+] [-]`, the unary `~` and `!`, and `,` and `.` for pointers. The other intrinsics, such as `dup`, keep their meaning.
+`operator` is followed by one of the operators that a program can define: `+ - * / % << >> & | ^ = != < > <= >= [+] [-]`, the unary `~` and `!`, `,` and `.` for pointers, and `at`. The other intrinsics, such as `dup`, keep their meaning.
 
 ```thrust
 struct Vec int x int y end
@@ -40,7 +40,7 @@ fn main -> int as 0 end
 
 ## E0703: wrong number of operands
 
-An operator has one parameter per operand: two for a binary operator, one for `~` and `!`.
+An operator has one parameter per operand: two for a binary operator, one for `~` and `!`. `operator at` takes a container and at least one index.
 
 ```thrust
 struct Vec int x int y end

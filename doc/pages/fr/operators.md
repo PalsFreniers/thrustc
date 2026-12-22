@@ -29,3 +29,20 @@ operator strict . T <valeur> ptr T <adresse> as … end
 Ils remplacent les lectures et écritures à travers un `ptr T` : `,` et `.`, les mots `,T` et `.T`, les membres de ce type lus à travers des pointeurs et les copies de paramètres. Dans sa propre définition, un opérateur atteint la mémoire par un autre type de pointeur.
 
 @example accessor_operators
+
+## Indexer
+
+```text
+operator at <type> <conteneur> <type> <indice> … -> <type> … as <corps> end
+```
+
+`at` indexe les tableaux par des entiers. Un programme peut le définir pour ses propres conteneurs, et pour d'autres indices d'un tableau, comme un `str` : `at <conteneur> <indice> … end` appelle alors l'opérateur qui prend les valeurs laissées entre `at` et `end`.
+
+- Le premier paramètre est le conteneur, les autres sont les indices : un ou plusieurs, de n'importe quel type.
+- Il renvoie une ou plusieurs valeurs de n'importe quel type. Avec un `ptr T`, `,` et `.` lisent et écrivent l'élément après `end`.
+- Le conteneur a exactement le type du paramètre : un opérateur sur `ptr Grid` ne prend pas un `Grid`. Les indices se convertissent comme les arguments d'une fonction, donc `at grid 1 2 end` marche avec des indices `uint`.
+- Un opérateur qui a exactement les types de la pile passe en premier. Quand plusieurs autres pourraient convertir les indices, c'est une erreur : convertissez-les.
+- L'ordre est toujours celui des paramètres : `strict` est accepté et ne change rien.
+- L'opérateur vérifie lui-même ses bornes. `items`, `range`, `view` et `.*` restent réservés aux tableaux.
+
+@example operator_at

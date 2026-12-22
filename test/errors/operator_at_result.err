@@ -1,0 +1,6 @@
+[ERROR E0705] test/errors/operator_at_result.thrt:2:10 => the operator `at` must return a value
+    2 | operator at ptr Grid grid uint i as end
+      |          ^~
+[HELP] give the result after `->`, for example `-> bool as` for a comparison
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0705`.

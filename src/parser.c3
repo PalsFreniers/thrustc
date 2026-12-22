@@ -763,7 +763,7 @@ fn void Parser.end(&self, Token* token)
 		case DEFER:
 			self.emit(DEFER_END, token);
 		case AT_OPEN:
-			self.emit(INDEX, token);
+			self.emit(INDEX, token, block);
 		case FRAME:
 			open.operand = self.frame;
 			Function* function = self.current;

@@ -791,7 +791,7 @@ fn void Parser.complete(&self, String typed, Loc place)
 		offer(name, kind, self.about(symbol), symbol.token, place);
 	}
 	foreach (keyword : Keyword::values) offer(keyword.word, 14, code_block(keyword.word, "keyword"), null, place);
-	foreach (intrinsic : Intrinsic::values) offer(intrinsic.word, 24, code_block(intrinsic.word, "intrinsic"), null, place);
+	foreach (intrinsic : Intrinsic::values) if (intrinsic != AT) offer(intrinsic.word, 24, code_block(intrinsic.word, "intrinsic"), null, place);
 }
 
 fn String about_model_method(Symbol* model, ModelMethod* wanted)

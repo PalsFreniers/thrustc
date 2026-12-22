@@ -1,0 +1,5 @@
+struct Grid alloc int cells 4 end end
+alloc Grid grid 1 end
+operator at ptr Grid grid uint i -> ptr int as at grid.cells i end end
+operator at ptr Grid grid uint i uint j -> ptr int as at grid.cells i j + end end
+fn main -> int as at grid "one" end , end

@@ -1,0 +1,6 @@
+[ERROR E0703] test/errors/operator_at_operands.thrt:2:10 => the operator `at` takes a container and at least one index
+    2 | operator at ptr Grid grid -> int as grid.cells.items.0 end
+      |          ^~
+[HELP] declare them in the order of `at <container> <index> end`: `operator at ptr Grid grid uint i -> ptr int as`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0703`.

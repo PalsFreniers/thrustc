@@ -47,6 +47,7 @@ enum Intrinsic : char (String word, int pops)
 	SYSCALL4 { "call4", 5 },
 	SYSCALL5 { "call5", 6 },
 	SYSCALL6 { "call6", 7 },
+	AT       { "at",   2 }, // A keyword, here for `operator at`: a container and one index at least.
 }
 
 fn Intrinsic? find_intrinsic(String word)

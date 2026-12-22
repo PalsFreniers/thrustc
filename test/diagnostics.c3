@@ -187,6 +187,11 @@ fn void dot_operator_must_be_strict() @test => expect_diagnostic("operator_dot_s
 fn void user_operators_are_not_compile_time() @test => expect_diagnostic("operator_compile_time");
 fn void comparison_operators_return_bool() @test => expect_diagnostic("operator_comparison");
 fn void unary_operators_are_not_strict() @test => expect_diagnostic("operator_unary_strict");
+fn void at_operators_take_a_container_and_an_index() @test => expect_diagnostic("operator_at_operands");
+fn void at_operators_return_a_value() @test => expect_diagnostic("operator_at_result");
+fn void at_operators_leave_the_arrays_alone() @test => expect_diagnostic("operator_at_builtin");
+fn void at_operators_need_their_indices() @test => expect_diagnostic("operator_at_index");
+fn void at_operators_are_not_chosen_at_random() @test => expect_diagnostic("operator_at_ambiguous");
 
 fn void accessor_sugar_needs_the_right_pointer() @test => expect_diagnostic("sugar_pointer_type");
 fn void accessor_sugar_rejects_unknown_members() @test => expect_diagnostic("sugar_unknown_member");

@@ -1,0 +1,2 @@
+operator at array int values uint i -> int as i @int values.data , + end
+fn main -> int as 0 end

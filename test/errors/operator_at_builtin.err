@@ -1,0 +1,6 @@
+[ERROR E0706] test/errors/operator_at_builtin.thrt:1:10 => the operator `at` already exists for these types
+    1 | operator at array int values uint i -> int as i @int values.data , + end
+      |          ^~
+[HELP] the compiler already indexes the arrays by integers: a program defines `at` for its own types, or for other indices
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0706`.

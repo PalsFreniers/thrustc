@@ -1,0 +1,36 @@
+addin "std/io"
+addin "std/str"
+use std
+
+struct Grid alloc int cells 6 end end
+struct Person str name int age end
+
+alloc Grid grid 1 end
+alloc Person people 2 end
+
+// Two indices, and the address of a cell: `,` reads it, `.` writes it.
+operator at ptr Grid g uint row uint column -> ptr int as
+  at g.cells row 3 * column + end
+end
+
+// A key, and a value that has no address.
+operator at array Person all str name -> int as
+  0 @uint during peek uint i in i all.len < end go
+    let uint i in
+      at all i end let ptr Person p in
+        if p.name name = go p.age ret end
+      end
+      i 1 +
+    end
+  end _
+  0 1 -
+end
+
+fn main -> int as
+  42 at grid 1 2 end .
+  at grid 1 2 end , :println
+  "Ada" 36 at people 0 end .
+  "Alan" 41 at people 1 end .
+  at people "Alan" end :println
+  0
+end

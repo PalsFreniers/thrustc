@@ -190,7 +190,7 @@ fn void Lowerer.lower_op(&self, sz ip, Op* op)
 		case SLICE:         self.slice(op);
 		case RANGE:         self.range(op);
 		case VIEW:          self.view(op);
-		case AT_OPEN:       break;
+		case AT_OPEN:       op.depth = stack.len();
 		case INDEX:         self.index(op);
 		case PUSH_FN:
 			self.function.uses.push(op.function);
