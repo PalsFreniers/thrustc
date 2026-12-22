@@ -10,23 +10,76 @@ struct Cell
 	bool     known;
 	Token*   token;
 	String   ir;
-	uint     group;
+	Cell[]   parts; // Of a struct: its values in the order of the `members` of its symbol, none of them a struct.
 }
 
 alias Stack = List{Cell};
 
-<*
- The groups tell which struct, as its type plus one, each cell is a part of. A cell of a plain value has none.
-*>
 struct Signature
 {
 	List{DataType} ins;
 	List{DataType} outs;
-	List{uint}     in_groups;
-	List{uint}     out_groups;
 }
 
-fn uint group_of(Symbol* type) => type.is_struct ? (uint)type.type + 1 : 0;
+fn Cell struct_cell(DataType type, Cell[] parts, Token* token) => { type, 0, false, token, "", parts };
+
+<*
+ The values that a cell is made of for the machine: those of a struct, else itself.
+*>
+fn Cell[] Cell.leaves(&self)
+{
+	if (self.type.is_struct()) return self.parts;
+	Cell[] one = mem::talloc_array(Cell, 1);
+	one[0] = *self;
+	return one;
+}
+
+fn Cell[] leaves_of(Cell[] cells)
+{
+	List{Cell} leaves;
+	leaves.tinit();
+	foreach (&cell : cells) leaves.push_all(cell.leaves());
+	return leaves.array_view();
+}
+
+<*
+ The types of the values that the machine passes for values of `types`: a struct is all of its members.
+*>
+fn DataType[] leaf_types(DataType[] types)
+{
+	List{DataType} leaves;
+	leaves.tinit();
+	foreach (type : types) foreach (member : cells_of(type)) leaves.push(member.type);
+	return leaves.array_view();
+}
+
+<*
+ The value of type `type` made of the leaves of a struct from `first` on.
+*>
+fn Cell value_at(Cell[] leaves, sz first, DataType type, Token* token)
+{
+	return type.is_struct() ? struct_cell(type, leaves[first:cells_of(type).len], token) : leaves[first];
+}
+
+<*
+ The types that `flatout` pushes for a struct, and that a cast to it takes: one for each member, and one for each
+ element of an array member.
+*>
+fn DataType[] DataType.pieces(self)
+{
+	List{DataType} types;
+	types.tinit();
+	foreach (field : self.info().symbol.fields)
+	{
+		if (!field.type.is_array())
+		{
+			types.push(field.type);
+			continue;
+		}
+		for (long i = 0; i < field.type.info().count; i++) types.push(field.type.pointee());
+	}
+	return types.array_view();
+}
 
 fn double as_double(long bits) => bitcast((ulong)bits, double);
 fn long as_bits(double value) => (long)bitcast(value, ulong);
@@ -66,14 +119,14 @@ fn String literal(DataType kind, long value, int word)
 <*
  Compile time strings carry their text in `ir`, which is unused for them.
 *>
-fn Cell string_cell(String text, Token* token) => { STRING, 0, true, token, text, 0 };
+fn Cell string_cell(String text, Token* token) => { STRING, 0, true, token, text, {} };
 
 fn String Cell.text(&self) => self.ir;
 
 fn Cell known_cell(DataType type, long value, Token* token, int word)
 {
 	long normal = normalize(type, value, word);
-	return { type, normal, true, token, literal(type, normal, word), 0 };
+	return { type, normal, true, token, literal(type, normal, word), {} };
 }
 
 <*
@@ -247,7 +300,7 @@ fn void missing_values(Token* token, String fmt, args...) @noreturn
 	abort_compilation();
 }
 
-fn String cast_syntax(String type) => type.starts_with("ptr ") ? string::tformat("@ptr(%s)", type[4..]) : string::tformat("@%s", type);
+fn String cast_syntax(DataType type) => string::tformat("@%s", spelled(type));
 
 fn void bad_cast(Token* token, String message, String advice) @noreturn
 {
@@ -260,11 +313,11 @@ fn Cell cast_cell(Lowerer* out, Cell cell, DataType type, int word)
 {
 	if (cell.type == type) return cell;
 	if (cell.type == STRING || type == STRING) bad_cast(cell.token, "a string cannot be cast", "a string is several values, cast them one by one");
-	if (type.is_struct() || cell.type.is_struct()) bad_cast(cell.token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
+	if (type.is_struct() || cell.type.is_struct()) bad_cast(cell.token, string::tformat("cannot cast %s `%s` to %s `%s`", article(cell.type.label()), cell.type.label(), article(type.label()), type.label()), "`flatout` replaces a struct by its members, and a cast to a struct takes its members");
 	if ((cell.type.base().is_float() || type.base().is_float()) && (!numeric(cell.type) || !numeric(type))) bad_cast(cell.token, string::tformat("cannot cast a `%s` to a `%s`", cell.type.label(), type.label()), "a float only converts to and from integers and floats");
 	if (cell.known) return known_convert(cell, type, word);
-	if (!out) return { type, 0, false, cell.token, "", 0 };
-	return { type, 0, false, cell.token, out.cast(cell, type), 0 };
+	if (!out) return { type, 0, false, cell.token, "", {} };
+	return { type, 0, false, cell.token, out.cast(cell, type), {} };
 }
 
 <*
@@ -517,7 +570,7 @@ fn Cell operate(Lowerer* out, Intrinsic op, Cell[] c, DataType type, int word, T
 	if (type.is_flags() && op == MINUS)
 	{
 		if (known) return known_cell(type, c[1].value & ~c[0].value, token, word);
-		return { type, 0, false, token, out ? out.flag_minus(c, type) : "", 0 };
+		return { type, 0, false, token, out ? out.flag_minus(c, type) : "", {} };
 	}
 	if ((op == PLUS || op == MINUS) && (c[0].type.is_pointer() || c[1].type.is_pointer()))
 	{
@@ -531,8 +584,8 @@ fn Cell operate(Lowerer* out, Intrinsic op, Cell[] c, DataType type, int word, T
 			Cell index = c[0].type.is_pointer() ? c[1] : c[0];
 			return known_cell(type, op == PLUS ? pointer.value + index.value * size : pointer.value - index.value * size, token, word);
 		}
-		if (!out) return { type, 0, false, token, "", 0 };
-		return { type, 0, false, token, out.pointer_op(op, c, type, shape), 0 };
+		if (!out) return { type, 0, false, token, "", {} };
+		return { type, 0, false, token, out.pointer_op(op, c, type, shape), {} };
 	}
 	DataType operands = type;
 	if (op == SHL || op == SHR)
@@ -552,15 +605,15 @@ fn Cell operate(Lowerer* out, Intrinsic op, Cell[] c, DataType type, int word, T
 		if (!known)
 		{
 			String ir = out ? out.float_op(op, c, operands) : "";
-			return { type, 0, false, token, ir, 0 };
+			return { type, 0, false, token, ir, {} };
 		}
 		double other = c.len > 1 ? float_value(c[1], word) : 0.0;
 		return known_cell(type, fold_float(op, float_value(c[0], word), other, operands, word, token), token, word);
 	}
-	if (!out && !known) return { type, 0, false, token, "", 0 };
+	if (!out && !known) return { type, 0, false, token, "", {} };
 	if (known && (!out || foldable(op, c[0].value, operands, word)))
 	{
 		return known_cell(type, fold_value(op, c[0].value, c.len > 1 ? c[1].value : 0, operands, word, token), token, word);
 	}
-	return { type, 0, false, token, out.value_op(op, c, type, operands), 0 };
+	return { type, 0, false, token, out.value_op(op, c, type, operands), {} };
 }

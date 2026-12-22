@@ -6,7 +6,7 @@ alloc Box[Pair] pairs end
 alloc Box[int] ints end
 
 fn main -> int as
-  pairs , :double _ _
+  pairs , :double _
   ints , :broken _
   0
 end

@@ -58,7 +58,7 @@ namespace fs
     end
     true during go
       bytes source :read try let uint count in
-        count bytes.data target :write try _
+        count bytes.data @str target :write try _
         count 0 @uint !=
       end
     end

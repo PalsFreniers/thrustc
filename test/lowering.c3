@@ -176,7 +176,7 @@ fn void globals_are_one_block() @test
 
 fn void strings_are_pooled_and_escaped() @test
 {
-	String ir = ir_of("fn main -> int as \"a\\n\" \"a\\n\" \"b\" \"b\"C _ _ _ _ _ _ _ 0 end");
+	String ir = ir_of("fn main -> int as \"a\\n\" \"a\\n\" \"b\" \"b\"C _ _ _ _ 0 end");
 	test::@check(ir.contains("@str.0 = private unnamed_addr constant [2 x i8] c\"a\\0A\""), "escaped newline");
 	test::@check(ir.contains("@str.1 = private unnamed_addr constant [1 x i8] c\"b\""), "second string");
 	test::@check(ir.contains("@str.2 = private unnamed_addr constant [2 x i8] c\"b\\00\""), "C string with its terminator");
@@ -402,16 +402,16 @@ fn void the_entry_pragma_renames_the_entry_function() @test
 
 fn void predefined_strings_are_ordinary_strings_in_code() @test
 {
-	String ir = ir_of("fn main -> int as ARCH _ _ TARGET _ _ 0 end");
+	String ir = ir_of("fn main -> int as ARCH _ TARGET _ 0 end");
 	test::@check(ir.contains("c\"x64\""), "ARCH");
 	test::@check(ir.contains("c\"linux-x64\""), "TARGET");
-	String arm = ir_of("fn main -> int as ARCH _ _ 0 end", find_target("linux-aarch64"));
+	String arm = ir_of("fn main -> int as ARCH _ 0 end", find_target("linux-aarch64"));
 	test::@check(arm.contains("c\"aarch64\""), "ARCH on another target");
 }
 
 fn void string_constants_are_ordinary_strings_in_code() @test
 {
-	String ir = ir_of("const GREETING \"hi\\n\" end fn main -> int as GREETING _ _ 0 end");
+	String ir = ir_of("const GREETING \"hi\\n\" end fn main -> int as GREETING _ 0 end");
 	test::@check(ir.contains("c\"hi\\0A\""), "constant text");
 	test::@check(!ir.contains("DIGlobalVariable(name: \"GREETING\""), "string constants have no debug variable");
 }

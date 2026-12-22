@@ -13,7 +13,7 @@ fn main -> int as "hello _ _ 0 end
 Fermez la chaîne :
 
 ```thrust
-fn main -> int as "hello" _ _ 0 end
+fn main -> int as "hello" _ 0 end
 ```
 
 ## E0102: caractère non fermé
@@ -41,7 +41,7 @@ fn main -> int as 'ab' _ 0 end
 Utilisez une chaîne pour plusieurs octets :
 
 ```thrust
-fn main -> int as "ab" _ _ 0 end
+fn main -> int as "ab" _ 0 end
 ```
 
 ## E0104: littéral hors limites

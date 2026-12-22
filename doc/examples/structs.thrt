@@ -10,7 +10,7 @@ struct Packed int8 kind int64 id end
 fn length2 Vec v -> int32 as v.x v.x * v.y v.y * + end
 
 fn main -> int as
-  3 4 length2 @int :println
+  3 4 @Vec length2 @int :println
   sizeof Item :println            // padded: 16
   offsetof Item id :println       // 8
   sizeof Packed :println          // 9

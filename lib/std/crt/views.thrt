@@ -20,7 +20,7 @@ namespace crt
     0 @uint during dup total < go
       let uint i in
         strings i sizeof ptr * + ,ptr let ptr text in
-          text strlen text @ptr(uint8) space i sizeof str * + @ptr(str) .
+          text strlen text @ptr(uint8) @str space i sizeof str * + @ptr(str) .
         end
         i 1 +
       end

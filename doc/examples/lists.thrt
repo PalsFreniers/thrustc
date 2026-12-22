@@ -8,9 +8,9 @@ fn higher Score a Score b -> bool as a.points b.points > end
 
 fn main -> int as
   list::new[Score] let list::List[Score] scores in
-    "ada" 7 addrof scores :push
-    "bob" 9 addrof scores :push
-    "cy" 7 addrof scores :push
+    "ada" 7 @Score addrof scores :push
+    "bob" 9 @Score addrof scores :push
+    "cy" 7 @Score addrof scores :push
     // One more point for bob: `at` gives the address of the element.
     at scores 1 end let ptr Score bob in bob.points 1 + addrof bob.points . end
     // Stable: ada stays before cy.

@@ -1,5 +1,5 @@
 [ERROR E0407] test/errors/model_cast_value.thrt:2:23 => `@Shape` takes the address of a value, a `ptr T`, but got a `float64`
-    2 | fn main -> int as 1.5 @Shape _ _ 0 end
+    2 | fn main -> int as 1.5 @Shape _ 0 end
       |                       ^~~~~~
 [NOTE] test/errors/model_cast_value.thrt:2:19 => it comes from here
 [HELP] push the address of the value: `addrof <name>`, the name of an `alloc` or a parameter `ptr T`

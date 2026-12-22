@@ -328,3 +328,15 @@ Puis : --lsp.
   types exacts d'abord, plusieurs conversions possibles = E0513. Sur `array T`/`str`, seul l'indice entier est réservé (E0706).
 - Étapes : A1 `at` non générique ; A2 opérateurs génériques, TOUS (type retrouvé d'après la pile, comme les méthodes) : syntaxe `operator[T] at …`, le concret passe avant le générique, un opérateur dont les opérandes sont seulement `T` est refusé, pas de paquet `T...` ;
   A3 lib standard : `at` sur List (`ptr T`, arrêt hors de la liste) et Map (`ptr V`, arrêt si la clé est absente).
+- PLUS TARD (décision de l'utilisateur, 2026-12-22) : le `at` des tableaux ne regarde que les dernières cellules, donc `at s 0 end` sur une struct sans `operator at`
+  qui finit par un entier puis un `ptr T` passe pour un tableau, sans erreur. RÉGLÉ avec le refactor des cellules (2026-12-22) : `at` veut un `array T` ou une `str` (E0516), test at_struct.
+
+## Refactor des cellules (décidé le 2026-12-22)
+- Une cellule = UNE valeur d'un type, structs comprises (`str`, `array T`, `alloc` de plusieurs éléments, models, Option…). `dup`, `<>`, `_` agissent sur la valeur entière.
+- `v flatout` : pousse les membres, UN niveau (un membre struct = une cellule) ; les éléments d'un membre tableau un par un. Inverse : `x y @Vec`, `n p @str`, `n p @array(int)`.
+- Regroupement AUTOMATIQUE seulement à `let`, `peek`, `end` et `ret` (d'après le type écrit), un niveau aussi. Partout ailleurs (arguments, `.`, opérateurs, receveurs, `at`) : cast obligatoire,
+  l'erreur le propose.
+- Unions : inchangées, elles se forment seules à partir de la valeur d'un membre (une cellule).
+- Conséquences choisies à la réalisation (à dire à l'utilisateur) : `fn Vec -> int end` ≠ `fn int int -> int end` ; E0415 retiré (va_init ne peut plus couper une struct) ;
+  E0419 `flatout` sur autre chose, un model compris (ses deux adresses ne sont pas des membres) ; E0420 struct donnée à `.8`…`.64` ou `call*` ; `@Speed` direct depuis la struct source d'un `type`.
+- Forme interne : Cell.parts = les feuilles, dans l'ordre de Symbol.members ; l'IR et l'ABI restent aplatis comme avant.

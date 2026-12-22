@@ -1,0 +1,6 @@
+[ERROR E0516] test/errors/at_struct.thrt:5:3 => `at` needs an `array` or a `str` but got a `Buffer`
+    5 |   at buffer , 0 end , _
+      |   ^~
+[HELP] make one from a length and an address with `@array(int)`, or define `operator at` for a type of the program
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0516`.

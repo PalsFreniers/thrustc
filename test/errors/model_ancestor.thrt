@@ -2,4 +2,4 @@ model Named has fn name -> str end end
 model Sized has fn size -> uint end end
 fn int:name ptr int self -> str as "int" end
 fn int:size ptr int self -> uint as 4 @uint end
-fn main -> int as alloc int a 1 end a @Named @Sized _ _ 0 end
+fn main -> int as alloc int a 1 end a @Named @Sized _ 0 end

@@ -15,7 +15,7 @@ alloc any <nom> <octets> end
 
 ## Lire et écrire
 
-`,` lit la valeur pointée par un `ptr T` et `.` écrit la valeur située sous l'adresse. Une struct est lue et écrite cellule par cellule. `+` et `-` déplacent un `ptr T` d'éléments en éléments, et `ptr T ptr T -` compte les éléments entre deux pointeurs. Un `ptr` se déplace en octets, et `,8` … `.64` le lisent et l'écrivent.
+`,` lit la valeur pointée par un `ptr T` et `.` écrit la valeur située sous l'adresse. Une struct est lue et écrite membre par membre. `+` et `-` déplacent un `ptr T` d'éléments en éléments, et `ptr T ptr T -` compte les éléments entre deux pointeurs. Un `ptr` se déplace en octets, et `,8` … `.64` le lisent et l'écrivent.
 
 @example pointers
 

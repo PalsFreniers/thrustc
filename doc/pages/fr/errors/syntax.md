@@ -250,7 +250,7 @@ Une valeur d'`asm` va dans un registre : c'est un entier, un `bool` ou un pointe
 ```thrust
 struct Pair int a int b end
 fn first Pair p -> int as p asm Pair p -> int as "mov {ret}, 0" end end
-fn main -> int as 1 2 first end
+fn main -> int as 1 2 @Pair first end
 ```
 
 Passez les membres un par un :
@@ -258,5 +258,5 @@ Passez les membres un par un :
 ```thrust
 struct Pair int a int b end
 fn first Pair p -> int as p.a asm int a -> int as "mov {ret}, {a}" end end
-fn main -> int as 1 2 first end
+fn main -> int as 1 2 @Pair first end
 ```

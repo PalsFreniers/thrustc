@@ -1,5 +1,5 @@
 'use strict';
-const KEYWORDS = new Set(('if elif else end during go define addin alloc fn const offset reset static_assert true false null as -> sizeof extern struct alias ret offsetof let peek in istype union at funcall type enum flag operator strict addrof alignof array ptr').split(' '));
+const KEYWORDS = new Set(('if elif else end during go define addin alloc fn const offset reset static_assert true false null as -> sizeof extern struct alias ret offsetof let peek in istype union at funcall flatout type enum flag operator strict addrof alignof array ptr').split(' '));
 
 // Highlights the words of thrust code: they are separated by spaces, strings and comments.
 function highlight(code) {

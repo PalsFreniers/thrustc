@@ -164,7 +164,6 @@ fn void let_binds_then_drops() @test
 	test::eq(count_ops(&program, OpKind.BIND), 3);
 	test::eq(program.ops[first].depth, 2);
 	test::eq(program.ops[last].depth, 0);
-	test::eq(program.ops[first].count, 1);
 	test::eq(program.ops[first].text, "a");
 	test::@check(program.ops[find_op(&program, OpKind.BIND, 1)].symbol == null, "any has no declared type");
 	test::eq(program.ops[last].symbol.name, "ptr");
@@ -193,26 +192,24 @@ fn void bindings_shadow_and_restore() @test
 	test::eq(program.ops[first].operand, program.ops[third].operand);
 }
 
-fn void struct_bindings_take_all_members() @test
+fn void struct_bindings_are_one_value() @test
 {
 	Program program = parse_text("struct P int x int y end struct L P a P b end fn f as 1 2 3 4 5 let int n L l in l l.b l.a.y n end end");
 	sz first = find_op(&program, OpKind.BIND);
 	sz second = find_op(&program, OpKind.BIND, 1);
-	test::eq(program.ops[first].count, 1);
-	test::eq(program.ops[first].depth, 4);
-	test::eq(program.ops[second].count, 4);
+	test::eq(program.ops[first].depth, 1);
 	test::eq(program.ops[second].depth, 0);
 	test::eq(program.ops[second].symbol.name, "L");
 	sz whole = find_op(&program, OpKind.PUSH_BINDING, 0);
 	test::eq(program.ops[whole].depth, 0);
-	test::eq(program.ops[whole].count, 4);
+	test::eq(program.ops[whole].type, NO_TYPE);
 	test::eq(program.ops[whole + 1].depth, 2);
-	test::eq(program.ops[whole + 1].count, 2);
+	test::eq(program.ops[whole + 1].type.label(), "P");
 	test::eq(program.ops[whole + 2].depth, 1);
-	test::eq(program.ops[whole + 2].count, 1);
+	test::eq(program.ops[whole + 2].type, INT);
 	sz drops;
 	foreach (op : program.ops) if (op.kind == OpKind.INTRINSIC && op.intrinsic == Intrinsic.DROP) drops++;
-	test::eq(drops, 5);
+	test::eq(drops, 2);
 }
 
 fn void typeis_emits_a_query() @test
@@ -322,7 +319,7 @@ fn void operators_are_registered_as_functions() @test
 	Program program = parse_text("type int as Meters operator + Meters a bool b -> Meters as a end");
 	test::eq(program.operators.len(), 1);
 	test::eq(program.operators[0].function.name, "operator.add.Meters.bool");
-	test::eq(program.operators[0].cells, 2);
+	test::eq(program.operators[0].params.len(), 2);
 	test::@check(program.operators[0].function.internal, "operators are internal");
 	test::@check(!program.operators[0].strict, "not strict");
 }
@@ -357,10 +354,10 @@ fn void function_types_are_interned_by_their_cells() @test
 	test::eq(program.globals[2].type.members[0].type.label(), "fn int end");
 }
 
-fn void function_types_flatten_structs() @test
+fn void function_types_keep_structs() @test
 {
 	Program program = parse_text("struct P int x int y end alloc fn P -> P end f end alloc fn int int -> int int end g end");
-	test::eq(program.globals[0].type.members[0].type, program.globals[1].type.members[0].type);
+	test::@check(program.globals[0].type.members[0].type != program.globals[1].type.members[0].type, "a struct is one value");
 }
 
 fn void addrof_of_a_function_has_its_function_type() @test

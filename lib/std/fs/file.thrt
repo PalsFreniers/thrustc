@@ -92,7 +92,7 @@ namespace fs
         name mem::release
       end
     end
-    try result::ok[File,sys::Error]
+    try @File result::ok[File,sys::Error]
   end
 
   // Opens the file at `file_path`. A file that it creates has the permissions 0666 without those of the umask.
@@ -108,7 +108,7 @@ namespace fs
   fn File:write str text File self -> result::Result[bool,sys::Error] as
     0 @uint during dup text.len < go
       let uint start in
-        text.len start - text.data start + self.fd sys::write try let uint count in
+        text.len start - text.data start + @str self.fd sys::write try let uint count in
           if count 0 @uint = go sys::Error::INPUT_OUTPUT result::err[bool,sys::Error] ret end
           start count +
         end
@@ -129,7 +129,7 @@ namespace fs
       about 136 + ,32 @uint64 32 @uint64 << about 140 + ,32 @uint64 |
       about 32 + ,uint64
     end
-    result::ok[Stat,sys::Error]
+    @Stat result::ok[Stat,sys::Error]
   end
 
   fn File:stat File self -> result::Result[Stat,sys::Error] as
@@ -146,7 +146,7 @@ namespace fs
       end
       true during go
         if target.len target.capacity = go 4096 @uint target :reserve end
-        target.capacity target.len - target.data target.len + @ptr(uint8) file :read let result::Result[uint,sys::Error] count in
+        target.capacity target.len - target.data target.len + @ptr(uint8) @array(uint8) file :read let result::Result[uint,sys::Error] count in
           if count.ok ! go before target .str::String.len count ret end
           target.len count.value + target .str::String.len
           count.value 0 @uint !=

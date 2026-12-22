@@ -38,7 +38,7 @@ fn words as
     // The map has its own copy of the bytes of the keys.
     alloc uint8 bytes 2 end
     'a' @uint8 at bytes 0 end . 'b' @uint8 at bytes 1 end .
-    2 @uint bytes.data 5 addrof m :insert show_option
+    2 @uint bytes.data @str 5 addrof m :insert show_option
     'z' @uint8 at bytes 0 end .
     "ab" addrof m :get show_option
     "zb" addrof m :contains :println
@@ -93,11 +93,11 @@ end
 
 fn points as
   map::new[Point,str] let map::Map[Point,str] m in
-    1 2 "a" addrof m :insert let option::Option[str] o in end
-    2 1 "b" addrof m :insert let option::Option[str] o in end
-    2 1 addrof m :get let option::Option[str] o in o.value :println end
-    1 1 addrof m :contains :println
-    1 2 addrof m :remove let option::Option[str] o in o.value :println end
+    1 2 @Point "a" addrof m :insert let option::Option[str] o in end
+    2 1 @Point "b" addrof m :insert let option::Option[str] o in end
+    2 1 @Point addrof m :get let option::Option[str] o in o.value :println end
+    1 1 @Point addrof m :contains :println
+    1 2 @Point addrof m :remove let option::Option[str] o in o.value :println end
     addrof m :len :println
     addrof m :free
   end
@@ -127,7 +127,7 @@ fn places as
     addrof ages :free
   end
   map::new[uint,Point] let map::Map[uint,Point] spots in
-    7 @uint 1 2 addrof spots :insert :is_some _
+    7 @uint 1 2 @Point addrof spots :insert :is_some _
     at spots 7 end ,Point.y :println
     addrof spots :free
   end

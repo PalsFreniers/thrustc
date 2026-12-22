@@ -72,7 +72,7 @@ fn main -> int as
   7 @uint numbers :get :println
   5 @uint numbers List[int]:get :println
   numbers :last :println
-  1 2 points :push 3 4 points :push
+  1 2 @Point points :push 3 4 @Point points :push
   points :last :norm :println
   box , :perimeter :println
   box , geo::Box:perimeter :println

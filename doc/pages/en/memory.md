@@ -15,7 +15,7 @@ alloc any <name> <bytes> end
 
 ## Reading and writing
 
-`,` reads the value that a `ptr T` points to and `.` writes the value below the address. A struct is read and written cell by cell. `+` and `-` move a `ptr T` by elements, `ptr T ptr T -` counts the elements between two pointers. A `ptr` moves by bytes, and `,8` … `.64` read and write it.
+`,` reads the value that a `ptr T` points to and `.` writes the value below the address. A struct is read and written member by member. `+` and `-` move a `ptr T` by elements, `ptr T ptr T -` counts the elements between two pointers. A `ptr` moves by bytes, and `,8` … `.64` read and write it.
 
 @example pointers
 

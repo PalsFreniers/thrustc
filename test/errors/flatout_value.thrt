@@ -1,0 +1,8 @@
+union Word uint32 bits float32 real end
+model Shape has fn area -> int end end
+
+fn main -> int as 1 flatout 0 end
+
+fn from_union Word w as w flatout _ end
+
+fn from_model Shape s as s flatout _ _ end

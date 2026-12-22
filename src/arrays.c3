@@ -152,8 +152,9 @@ fn void Parser.union_members(&self, Token* name, String text, Pending* pending)
 }
 
 <*
- The values of a union are made from the cells of one of its members: the one that takes the most cells
- at `end` on the stack. They go through memory, so that the bytes are the ones of the member.
+ The values of a union are made from the value of one of its members: the one that takes the most cells at `end` on
+ the stack, an array member taking one for each element. They go through memory, so that the bytes are the ones of
+ the member.
 *>
 fn sz Lowerer.pack(&self, sz end, DataType type, Token* token)
 {
@@ -162,21 +163,21 @@ fn sz Lowerer.pack(&self, sz end, DataType type, Token* token)
 	sz taken;
 	foreach (&field : type.info().symbol.fields)
 	{
-		Member[] cells = cells_of(field.type);
-		if (cells.len > end || cells.len < taken) continue;
+		DataType[] pieces = field.type.is_array() ? field.type.pieces() : (DataType[]){ field.type };
+		if (pieces.len > end || pieces.len < taken) continue;
 		bool same = true;
-		foreach (i, cell : cells) if (self.stack[end - cells.len + i].type != cell.type) same = false;
+		foreach (i, piece : pieces) if (self.stack[end - pieces.len + i].type != piece) same = false;
 		if (!same) continue;
-		if (cells.len == taken && chosen.type != field.type)
+		if (pieces.len == taken && chosen.type != field.type)
 		{
 			report(token, UNION_AMBIGUOUS, "the values on the stack can be the member `%s` or `%s` of `%s`", chosen.name, field.name, type.label());
 			help("write the member through a `ptr` to it, then read the union back with `,`");
 			abort_compilation();
 		}
-		if (cells.len > taken)
+		if (pieces.len > taken)
 		{
 			chosen = field;
-			taken = cells.len;
+			taken = pieces.len;
 		}
 	}
 	if (!chosen)
@@ -190,13 +191,127 @@ fn sz Lowerer.pack(&self, sz end, DataType type, Token* token)
 	}
 	sz start = end - taken;
 	String slot = self.scratch(type);
-	foreach (i, cell : cells_of(chosen.type)) self.store_cell(self.stack[start + i], slot, cell.offset);
-	Stack rebuilt;
-	for (sz i = 0; i < start; i++) rebuilt.push(self.stack[i]);
-	rebuilt.push(self.load_cell(type, slot, 0, token));
-	for (sz i = end; i < self.stack.len(); i++) rebuilt.push(self.stack[i]);
-	self.stack = rebuilt;
+	Cell[] leaves = leaves_of(self.stack.array_view()[start:taken]);
+	foreach (i, cell : cells_of(chosen.type)) self.store_cell(leaves[i], slot, cell.offset);
+	self.replace(start, end, self.load_cell(type, slot, 0, token));
 	return start;
+}
+
+<*
+ Puts `value` in place of the cells of the stack from `start` to `end`.
+*>
+fn void Lowerer.replace(&self, sz start, sz end, Cell value)
+{
+	Stack rebuilt;
+	rebuilt.push_all(self.stack.array_view()[:start]);
+	rebuilt.push(value);
+	rebuilt.push_all(self.stack.array_view()[end..]);
+	self.stack = rebuilt;
+}
+
+<*
+ Makes one struct or union of `type` from the cells that end at `end` on the stack: the value itself, or one value for
+ each of its `pieces`. Gives the place of the value; not found when the cells are not those values.
+*>
+fn sz? Lowerer.gather(&self, sz end, DataType type, Token* token)
+{
+	if (end > 0 && self.stack[end - 1].type == type) return end - 1;
+	if (type.is_union()) return self.pack(end, type, token);
+	if (type.info().symbol.model) return NOT_FOUND~;
+	DataType[] pieces = type.pieces();
+	Cell[] values = mem::talloc_array(Cell, pieces.len);
+	sz start = end;
+	foreach_r (i, piece : pieces)
+	{
+		if (!start) return NOT_FOUND~;
+		if (piece.is_union())
+		{
+			sz before = self.stack.len();
+			start = self.pack(start, piece, token);
+			end -= before - self.stack.len();
+		}
+		else if (!convertible(self.stack[--start], piece, self.bits))
+		{
+			return NOT_FOUND~;
+		}
+		values[i] = cast_cell(self, self.stack[start], piece, self.bits);
+	}
+	self.replace(start, end, struct_cell(type, leaves_of(values), token));
+	return start;
+}
+
+fn void Lowerer.not_gathered(&self, sz end, DataType type, Token* token, Code code) @noreturn
+{
+	if (type.info().symbol.model)
+	{
+		String got = end ? self.stack[end - 1].type.label() : "nothing";
+		report(token, code, "expected a value of the model `%s` but got `%s`", type.label(), got);
+		help("make one from the address of a value with `%s`", cast_syntax(type));
+		abort_compilation();
+	}
+	DataType[] pieces = type.pieces();
+	List{DataType} wanted;
+	wanted.tinit();
+	wanted.push_all(pieces);
+	Stack found;
+	found.tinit();
+	sz count = math::min(end, pieces.len);
+	found.push_all(self.stack.array_view()[end - count:count]);
+	report(token, code, "%s `%s` is made of `%s` but the stack has %s", article(type.label()), type.label(), describe_types(&wanted), code_or_nothing(describe_stack(&found)));
+	foreach (cell : found) if (cell.token) note(cell.token.loc, "the `%s` comes from here", cell.type.label());
+	help("push a `%s`, or the values of its members in their order", type.label());
+	abort_compilation();
+}
+
+<*
+ `@Vec`: the struct or the union made of the values of its members. A struct whose members are the same, such as the
+ source of a `type`, only changes its type.
+*>
+fn void Lowerer.make(&self, Op* op)
+{
+	sz end = self.stack.len();
+	if (!end) missing_values(op.token, "`%s` takes the members of `%s`, but the stack is empty", op.token.text, op.type.label());
+	Cell* top = self.stack.get_ref(end - 1);
+	if (top.type != op.type && top.type.is_struct() && op.type.is_struct() && same_fields(top.type, op.type))
+	{
+		*top = struct_cell(op.type, top.parts, op.token);
+		return;
+	}
+	if (catch self.gather(end, op.type, op.token)) self.not_gathered(end, op.type, op.token, INVALID_CAST);
+}
+
+fn bool same_fields(DataType a, DataType b)
+{
+	List{Field}* fields = &a.info().symbol.fields;
+	List{Field}* others = &b.info().symbol.fields;
+	if (fields.len() != others.len()) return false;
+	foreach (i, field : *fields)
+	{
+		Field other = (*others)[i];
+		if (field.name != other.name || field.type != other.type || field.offset != other.offset || field.token != other.token) return false;
+	}
+	return true;
+}
+
+<*
+ `flatout`: the members of the struct on top of the stack in its place, the first one deepest.
+*>
+fn void Lowerer.flatout(&self, Op* op)
+{
+	Cell value = self.pop_cell(op);
+	if (!value.type.is_struct() || value.type.info().symbol.model)
+	{
+		report(op.token, NOT_A_STRUCT, "`flatout` takes a struct, a `str` or an `array`, but got %s `%s`", article(value.type.label()), value.type.label());
+		note(value.token.loc, "it comes from here");
+		help(value.type.is_union() ? "a union has no fixed member: bind it with `let`, then read one of its members" : "it replaces a value by its members, this one has none");
+		abort_compilation();
+	}
+	sz first;
+	foreach (piece : value.type.pieces())
+	{
+		self.stack.push(value_at(value.parts, first, piece, op.token));
+		first += cells_of(piece).len;
+	}
 }
 
 fn String Lowerer.scratch(&self, DataType type)
@@ -208,7 +323,7 @@ fn String Lowerer.scratch(&self, DataType type)
 }
 
 <*
- Packs the unions of `types`, the types of the cells that end at the top of the stack.
+ Makes the structs and the unions of `types`, the types of the values that end at the top of the stack.
 *>
 fn void Lowerer.pack_all(&self, DataType[] types, Token* token)
 {
@@ -216,7 +331,9 @@ fn void Lowerer.pack_all(&self, DataType[] types, Token* token)
 	foreach_r (type : types)
 	{
 		if (cursor == 0) return;
-		cursor = type.is_union() ? self.pack(cursor, type, token) : cursor - 1;
+		sz? start = type.has_fields() ? self.gather(cursor, type, token) : cursor - 1;
+		if (catch start) return;
+		cursor = start;
 	}
 }
 
@@ -232,15 +349,14 @@ fn void Lowerer.pack_bindings(&self, Op* op)
 	foreach_r (symbol : op.bound)
 	{
 		if (cursor == 0) return;
-		if (symbol && symbol.type.is_union())
+		if (!symbol || !symbol.type.has_fields())
 		{
-			cursor = self.pack(cursor, symbol.type, op.token);
+			cursor--;
+			continue;
 		}
-		else
-		{
-			long cells = symbol ? symbol.members.len() : 1;
-			cursor = cursor > cells ? cursor - cells : 0;
-		}
+		sz? start = self.gather(cursor, symbol.type, op.token);
+		if (catch start) self.not_gathered(cursor, symbol.type, op.token, BINDING_TYPE);
+		cursor = start;
 	}
 }
 
@@ -259,19 +375,19 @@ fn Cell Lowerer.pop_cell(&self, Op* op)
 }
 
 <*
- Pops a view of an array: its length and the address of its elements.
+ Pops an `array T` or a `str`: its length and the address of its elements.
 *>
 fn Cell Lowerer.pop_view(&self, Op* op, Cell* length)
 {
-	Cell data = self.pop_cell(op);
-	*length = self.pop_cell(op);
-	if (!data.type.is_typed_pointer() || !length.type.is_int())
+	Cell view = self.pop_cell(op);
+	if (!view.type.is_slice() && view.type != STR_TYPE)
 	{
-		report(op.token, POINTER_EXPECTED, "`%s` needs an array view, its length and the address of its elements, but got `%s` and `%s`", op.token.text, length.type.label(), data.type.label());
-		help("a view is a `uint` length below a `ptr T`, as an `alloc` of several elements pushes it");
+		report(op.token, POINTER_EXPECTED, "`%s` needs an `array` or a `str` but got %s `%s`", op.token.text, article(view.type.label()), view.type.label());
+		help("make one from a length and an address with `@array(int)`, or define `operator at` for a type of the program");
 		abort_compilation();
 	}
-	return data;
+	*length = view.parts[0];
+	return view.parts[1];
 }
 
 fn String Lowerer.word(&self, Cell cell) => self.to_width(cell, self.bits);
@@ -312,11 +428,9 @@ fn void Lowerer.out_of_bounds(&self, Cell[] values, Cell limit, Token* token)
 		self.ins("call void @llvm.trap()");
 		return;
 	}
-	Cell[] arguments = mem::talloc_array(Cell, values.len + 3);
-	String place = place_of(token);
-	arguments[0] = known_cell(UINT, place.len, token, self.bits);
-	arguments[1] = { pointer_to(UINT8), 0, false, token, string::tformat("@str.%d", self.unit.intern(place)), 0 };
-	foreach (i, value : values) arguments[2 + i] = cast_cell(self, value, INT, self.bits);
+	Cell[] arguments = mem::talloc_array(Cell, values.len + 2);
+	arguments[0] = self.text_cell(place_of(token), token);
+	foreach (i, value : values) arguments[1 + i] = cast_cell(self, value, INT, self.bits);
 	arguments[^1] = cast_cell(self, limit, UINT, self.bits);
 	self.emit_call(stop, arguments, token);
 }
@@ -324,9 +438,9 @@ fn void Lowerer.out_of_bounds(&self, Cell[] values, Cell limit, Token* token)
 fn Cell Lowerer.element(&self, Cell data, Cell index, Token* token)
 {
 	long size = data.type.pointee().bytes(self.bits / 8);
-	if (index.known) return { data.type, 0, false, token, self.address(data.ir, index.value * size), 0 };
+	if (index.known) return { data.type, 0, false, token, self.address(data.ir, index.value * size), {} };
 	String offset = self.def("mul %s %s, %d", self.word_type, self.word(index), size);
-	return { data.type, 0, false, token, self.def("getelementptr i8, ptr %s, %s %s", data.ir, self.word_type, offset), 0 };
+	return { data.type, 0, false, token, self.def("getelementptr i8, ptr %s, %s %s", data.ir, self.word_type, offset), {} };
 }
 
 fn void Lowerer.index(&self, Op* op)
@@ -334,8 +448,11 @@ fn void Lowerer.index(&self, Op* op)
 	if (self.call_at(op)) return;
 	Cell index = self.pop_cell(op);
 	if (!index.type.base().is_int()) fail(op.token, INDEX_TYPE, "the index of `at` must be an integer but it is a `%s`", index.type.label());
+	// The error is about `at`, not the `end` of its block.
+	Op access = *op;
+	if (self.unit.program.ops[op.operand].kind == AT_OPEN) access.token = self.unit.program.ops[op.operand].token;
 	Cell length;
-	Cell data = self.pop_view(op, &length);
+	Cell data = self.pop_view(&access, &length);
 	self.check_bounds(index, length, false, op.token);
 	self.stack.push(self.element(data, index, op.token));
 }
@@ -358,13 +475,14 @@ fn Cell Lowerer.bound(&self, Cell value, Cell length, Token* token)
 	String number = self.word(value);
 	String negative = self.def("icmp slt %s %s, 0", self.word_type, number);
 	String shifted = self.def("add %s %s, %s", self.word_type, number, self.word(length));
-	return { INT, 0, false, token, self.def("select i1 %s, %s %s, %s %s", negative, self.word_type, shifted, self.word_type, number), 0 };
+	return { INT, 0, false, token, self.def("select i1 %s, %s %s, %s %s", negative, self.word_type, shifted, self.word_type, number), {} };
 }
 
 fn void Lowerer.view(&self, Op* op)
 {
 	Cell high = (op.operand & 2) ? self.pop_cell(op) : {};
 	Cell low = (op.operand & 1) ? self.pop_cell(op) : known_cell(INT, 0, op.token, self.bits);
+	DataType type = self.stack.len() ? self.stack[self.stack.len() - 1].type : NO_TYPE;
 	Cell length;
 	Cell data = self.pop_view(op, &length);
 	if (!(op.operand & 2)) high = length;
@@ -374,9 +492,10 @@ fn void Lowerer.view(&self, Op* op)
 	Cell[2] range = { low, high };
 	self.check_bounds(low, length, true, op.token, &range);
 	self.check_bounds(high, length, true, op.token, &range);
+	Cell[] parts = mem::talloc_array(Cell, 2);
 	if (low.known && high.known)
 	{
-		self.stack.push(known_cell(UINT, math::max(high.value - low.value, 0L), op.token, self.bits));
+		parts[0] = known_cell(UINT, math::max(high.value - low.value, 0L), op.token, self.bits);
 	}
 	else
 	{
@@ -384,9 +503,10 @@ fn void Lowerer.view(&self, Op* op)
 		String h = self.word(high);
 		String empty = self.def("icmp ule %s %s, %s", self.word_type, h, l);
 		String difference = self.def("sub %s %s, %s", self.word_type, h, l);
-		self.stack.push({ int_type(self.bits, false, self.bits), 0, false, op.token, self.def("select i1 %s, %s 0, %s %s", empty, self.word_type, self.word_type, difference), 0 });
+		parts[0] = { UINT, 0, false, op.token, self.def("select i1 %s, %s 0, %s %s", empty, self.word_type, self.word_type, difference), {} };
 	}
-	self.stack.push(self.element(data, low, op.token));
+	parts[1] = self.element(data, low, op.token);
+	self.stack.push(struct_cell(type, parts, op.token));
 }
 
 <*
@@ -395,8 +515,10 @@ fn void Lowerer.view(&self, Op* op)
 fn void Lowerer.slice(&self, Op* op)
 {
 	Cell pointer = self.pop_cell(op);
-	self.stack.push(known_cell(UINT, op.operand, op.token, self.bits));
-	self.stack.push({ op.type, 0, false, op.token, pointer.ir, 0 });
+	Cell[] parts = mem::talloc_array(Cell, 2);
+	parts[0] = known_cell(UINT, op.operand, op.token, self.bits);
+	parts[1] = { pointer_to(op.type.pointee()), 0, false, op.token, pointer.ir, {} };
+	self.stack.push(struct_cell(op.type, parts, op.token));
 }
 
 fn Token* Parser.renamed(&self, Token* token, String text)

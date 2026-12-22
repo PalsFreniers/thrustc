@@ -57,7 +57,7 @@ namespace fmt
   private fn Formatter:repeat uint8 byte uint count ptr Formatter self as
     alloc uint8 one 1 end
     byte one .
-    0 @uint during dup count < go 1 @uint one self :write 1 + end _
+    0 @uint during dup count < go 1 @uint one @str self :write 1 + end _
   end
 
   // `text` in the width of the hole, where the hole puts it or else as `default` says.
@@ -75,16 +75,16 @@ namespace fmt
 
   // `text` cut at the precision of the hole, in its width: on the left unless the hole says otherwise.
   fn Formatter:pad str text ptr Formatter self as
-    if self.spec.precise go text.len self.spec.precision [-] text.data else text end LEFT self :aligned_text
+    if self.spec.precise go text.len self.spec.precision [-] text.data @str else text end LEFT self :aligned_text
   end
 
   // A number written without a width, its sign and its prefix being its `lead` first bytes: on the right unless the
   // hole says otherwise, and with `0`, zeros after them when `digits`.
   private fn Formatter:number str text uint lead bool digits ptr Formatter self as
     if self.spec.zeros digits & go
-      lead text.data self :write
+      lead text.data @str self :write
       '0' @uint8 if self.spec.width text.len > go self.spec.width text.len - else 0 @uint end self :repeat
-      text.len lead - text.data lead + self :write
+      text.len lead - text.data lead + @str self :write
     else
       text RIGHT self :aligned_text
     end
@@ -130,7 +130,7 @@ namespace fmt
     alloc uint8 one 1 end
     if code 0 @int64 < code 255 @int64 > | go "format: `{:c}` takes a code from 0 to 255" self :fail end
     code @uint8 one .
-    1 @uint one LEFT self :aligned_text
+    1 @uint one @str LEFT self :aligned_text
   end
 
   private fn Formatter:signed int64 value str what ptr Formatter self as
@@ -327,7 +327,7 @@ namespace fmt
                 if j text.len < go text j byte_at let uint8 b in b '{' @uint8 != b '}' @uint8 != & end else false end
               end
             go 1 + end
-            let uint stop in stop i - text.data i + self :write stop ordinal end
+            let uint stop in stop i - text.data i + @str self :write stop ordinal end
           end
         end
         <>

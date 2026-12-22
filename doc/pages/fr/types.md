@@ -45,7 +45,7 @@ Sur les autres cibles, les flottants ont besoin d'une unité de calcul flottant 
 
 ## Chaînes
 
-`str` est une struct de deux cellules, `len` (un `uint`) et `data` (un `ptr uint8`), avec `data` au sommet. Un littéral de chaîne est une `str`. À la compilation, les chaînes n'ont que `=` et `!=`.
+`str` est une struct de deux membres, `len` (un `uint`) et `data` (un `ptr uint8`). Un littéral de chaîne est une `str`, une seule valeur sur la pile ; `flatout` donne sa longueur puis son adresse, et `n p @str` en forme une. À la compilation, les chaînes n'ont que `=` et `!=`.
 
 @example strings
 

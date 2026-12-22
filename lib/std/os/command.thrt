@@ -34,7 +34,7 @@ namespace os
         if answer 8 + ,int32 @int 1 = go value 0 else 128 value + value end // CLD_EXITED
       end
     end
-    result::ok[Status,sys::Error]
+    @Status result::ok[Status,sys::Error]
   end
 
   // A program to start, with its arguments.
@@ -152,7 +152,7 @@ namespace os
     report.data @ptr CLOSE_ON_EXEC sys::linux::pipe2 sys::checked try _
     str::new list::new[ptr] list::new[ptr]
     let str::String paths list::List[ptr] words list::List[ptr] variables in
-      self.words.data @ptr 0 @uint after 1 - self.words.data @ptr(uint8) addrof paths candidates
+      self.words.data @ptr 0 @uint after 1 - self.words.data @ptr(uint8) @str addrof paths candidates
       addrof self.words addrof words addresses
       thrust::envp , let array str all in
         0 @uint during dup all.len < go
@@ -178,7 +178,7 @@ namespace os
             failure.data @ptr ,int32 @sys::Error result::err[Process,sys::Error] ret
           end
         end
-        child result::ok[Process,sys::Error]
+        child @Process result::ok[Process,sys::Error]
       end
     end
   end
@@ -192,7 +192,7 @@ namespace os
   // Reads what is there in `fd`: false at the end.
   private fn take int fd ptr str::String target -> result::Result[bool,sys::Error] as
     4096 @uint target :reserve
-    target.capacity target.len - target.data target.len + @ptr(uint8) fd sys::read try let uint count in
+    target.capacity target.len - target.data target.len + @ptr(uint8) @array(uint8) fd sys::read try let uint count in
       target.len count + target .str::String.len
       count 0 @uint !=
     end

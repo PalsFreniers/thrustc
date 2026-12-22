@@ -21,8 +21,8 @@ model Named has
 end
 
 struct Point is Ordered and Named int x int y end
-fn Point:same Point other ptr Point self -> bool as self ,Point let int x int y in other.x x = other.y y = & end end
-fn Point:less Point other ptr Point self -> bool as self ,Point let int x int y in x other.x < end end
+fn Point:same Point other ptr Point self -> bool as self ,Point flatout let int x int y in other.x x = other.y y = & end end
+fn Point:less Point other ptr Point self -> bool as self ,Point flatout let int x int y in x other.x < end end
 fn Point:name ptr Point self -> str as "point" end
 
 // `int` has its own `:greater`, which takes the place of the body of the model.
@@ -68,7 +68,7 @@ fn main -> int as
       end
     end
     alloc Labeled[Point] box 1 end
-    p box .
+    p @Labeled[Point] box .
     box :show
   end
   alloc int number 1 end

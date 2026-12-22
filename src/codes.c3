@@ -90,10 +90,11 @@ enum Code : ushort (String id)
 	RECEIVER_KIND          { "E0412" },
 	NOT_AN_OPTION          { "E0413" },
 	TRY_RESULT             { "E0414" },
-	VA_INIT_PART           { "E0415" },
 	VA_METHOD_FORM         { "E0416" },
 	VA_REBIND_TARGET       { "E0417" },
 	VA_REBIND_LIBRARY      { "E0418" },
+	NOT_A_STRUCT           { "E0419" },
+	STRUCT_AS_INTEGER      { "E0420" },
 	// Memory and aggregates: doc/pages/*/errors/memory.md
 	ALLOC_SIZE             { "E0501" },
 	RECURSIVE_TYPE         { "E0502" },

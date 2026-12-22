@@ -13,6 +13,8 @@ Every word takes its arguments from the top of the stack and pushes its results.
 | `<->` | `a b c` | `b c a` |
 | `<<>>` | `a b c d` | `c d a b` |
 
+Each letter is one value, whatever its type: a struct, a `str` or an `array` moves whole. `flatout` replaces it by its members, see [Structs, unions and arrays](aggregates).
+
 @example stack_words
 
 ## Arithmetic and logic
@@ -37,7 +39,7 @@ Integer arithmetic wraps around. Division, remainder, shifts to the right, compa
 
 ## System calls
 
-On Linux, `call0` … `call6` make a system call with 0 to 6 arguments. The number of the call is on top of the stack, its first argument just below it, and so on. They push the result as an `int`.
+On Linux, `call0` … `call6` make a system call with 0 to 6 arguments. The number of the call is on top of the stack, its first argument just below it, and so on. They push the result as an `int`. An argument is an integer or an address: `flatout` gives the length and the address of a `str`.
 
 ```text
 len data 1 SYS_WRITE call3   // write(1, data, len)

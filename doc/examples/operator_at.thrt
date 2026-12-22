@@ -29,8 +29,8 @@ end
 fn main -> int as
   42 at grid 1 2 end .
   at grid 1 2 end , :println
-  "Ada" 36 at people 0 end .
-  "Alan" 41 at people 1 end .
+  "Ada" 36 @Person at people 0 end .
+  "Alan" 41 @Person at people 1 end .
   at people "Alan" end :println
   0
 end

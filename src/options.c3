@@ -8,20 +8,24 @@ fn bool is_wrapper(Symbol* type) => type.origin && (type.origin.full == "std::op
 
 fn bool is_result(Symbol* type) => type.origin.full == "std::result::Result";
 
-// The cells of the member `name` of `type`, which are in a row.
-fn long member_cells(Symbol* type, String name)
+// The member `name` of a struct.
+fn Cell member_value(Cell value, String name)
 {
-	long count;
-	foreach (member : type.members) if (member.name == name || (member.name.starts_with(name) && member.name[name.len..].starts_with("."))) count++;
-	return count;
+	sz first;
+	foreach (field : value.type.info().symbol.fields)
+	{
+		if (field.name == name) return value_at(value.parts, first, field.type, value.token);
+		first += cells_of(field.type).len;
+	}
+	unreachable();
 }
 
 fn Symbol* Lowerer.wrapped(&self, Op* op)
 {
 	if (!self.stack.len()) missing_values(op.token, "`%s` takes an `Option` or a `Result` on top of the stack, but the stack is empty", op.token.text);
 	Cell top = self.stack[self.stack.len() - 1];
-	DataType type = top.group ? (DataType)(top.group - 1) : top.type;
-	if (top.group && is_wrapper(type.info().symbol)) return type.info().symbol;
+	DataType type = top.type;
+	if (type.is_struct() && is_wrapper(type.info().symbol)) return type.info().symbol;
 	report(op.token, NOT_AN_OPTION, "`%s` takes a `std::option::Option` or a `std::result::Result` but the top of the stack is %s `%s`", op.token.text, article(type.label()), type.label());
 	note(top.token.loc, "it comes from here");
 	help("make one with `std::option::some[T]`, `std::option::none[T]`, `std::result::ok[T,E]` or `std::result::err[T,E]`, from `addin \"std/option\"`");
@@ -29,7 +33,7 @@ fn Symbol* Lowerer.wrapped(&self, Op* op)
 }
 
 // The `bool` of the value on top of the stack, true when it holds a value.
-fn Cell Lowerer.present(&self, Symbol* type) => self.stack[self.stack.len() - type.members.len()];
+fn Cell Lowerer.present(&self) => self.stack[self.stack.len() - 1].parts[0];
 
 <*
  `try`, first: pushes whether the value is a failure, for the `go` that returns it.
@@ -38,8 +42,8 @@ fn void Lowerer.try_check(&self, Op* op)
 {
 	Symbol* type = self.wrapped(op);
 	Signature* signature = &self.function.signature;
-	Symbol* output = signature.out_groups.len() && signature.out_groups[0] ? ((DataType)(signature.out_groups[0] - 1)).info().symbol : null;
-	bool fits = output && output.origin == type.origin && output.members.len() == signature.outs.len();
+	Symbol* output = signature.outs.len() == 1 && signature.outs[0].is_struct() ? signature.outs[0].info().symbol : null;
+	bool fits = output && output.origin == type.origin;
 	if (fits && is_result(type)) fits = output.arguments[1].type == type.arguments[1].type;
 	if (!fits)
 	{
@@ -50,8 +54,8 @@ fn void Lowerer.try_check(&self, Op* op)
 		help("`try` needs a function that returns only %s; elsewhere, test the value with `:is_%s` or stop on a failure with `unwrap`", kind, is_result(type) ? "ok" : "some");
 		abort_compilation();
 	}
-	Cell present = self.present(type);
-	Cell failed = present.known ? known_cell(BOOL, present.value ? 0 : 1, op.token, self.bits) : { BOOL, 0, false, op.token, self.def("xor i1 %s, true", present.ir), 0 };
+	Cell present = self.present();
+	Cell failed = present.known ? known_cell(BOOL, present.value ? 0 : 1, op.token, self.bits) : { BOOL, 0, false, op.token, self.def("xor i1 %s, true", present.ir), {} };
 	self.stack.push(failed);
 }
 
@@ -62,41 +66,28 @@ fn void Lowerer.try_return(&self, Op* op)
 {
 	self.check_returns(op.token);
 	Symbol* type = self.wrapped(op);
-	Signature* signature = &self.function.signature;
-	Symbol* output = ((DataType)(signature.out_groups[0] - 1)).info().symbol;
-	long errors = is_result(type) ? member_cells(type, "error") : 0;
-	Cell[] error = mem::talloc_array(Cell, errors);
-	for (long i = 0; i < errors; i++) error[i] = self.stack[self.stack.len() - errors + i];
+	DataType output = self.function.signature.outs[0];
+	Cell[] error;
+	if (is_result(type)) error = member_value(self.stack[self.stack.len() - 1], "error").leaves();
+	Member[] members = cells_of(output);
+	Cell[] parts = mem::talloc_array(Cell, members.len);
+	foreach (i, member : members) parts[i] = known_cell(member.type, 0, op.token, self.bits);
+	parts[members.len - error.len..] = error[..];
 	self.stack.clear();
-	foreach (i, member : output.members)
-	{
-		Cell cell = known_cell(member.type, 0, op.token, self.bits);
-		if (i >= output.members.len() - errors) cell = error[i - (output.members.len() - errors)];
-		cell.group = signature.out_groups[i];
-		self.stack.push(cell);
-	}
+	self.stack.push(struct_cell(output, parts, op.token));
 	self.return_values(op);
 }
 
 <*
  Replaces the `Option` or `Result` on top of the stack by its value.
 *>
-fn void Lowerer.unwrapped(&self, Op* op, Symbol* type)
-{
-	long values = member_cells(type, "value");
-	long cells = type.members.len();
-	Cell[] value = mem::talloc_array(Cell, values);
-	for (long i = 0; i < values; i++) value[i] = self.stack[self.stack.len() - cells + 1 + i];
-	for (long i = 0; i < cells; i++) (void)self.stack.pop();
-	uint group = group_of(type.arguments[0]);
-	foreach (cell : value)
-	{
-		cell.group = group;
-		self.stack.push(cell);
-	}
-}
+fn void Lowerer.unwrapped(&self) => self.stack.push(member_value(self.stack.pop()!!, "value"));
 
-fn void Lowerer.try_value(&self, Op* op) => self.unwrapped(op, self.wrapped(op));
+fn void Lowerer.try_value(&self, Op* op)
+{
+	(void)self.wrapped(op);
+	self.unwrapped();
+}
 
 <*
  `unwrap`: the value, or the program stops with the place of `unwrap` on the standard error.
@@ -104,7 +95,7 @@ fn void Lowerer.try_value(&self, Op* op) => self.unwrapped(op, self.wrapped(op))
 fn void Lowerer.unwrap(&self, Op* op)
 {
 	Symbol* type = self.wrapped(op);
-	Cell present = self.present(type);
+	Cell present = self.present();
 	if (!present.known || !present.value)
 	{
 		Function* stop = null;
@@ -113,16 +104,11 @@ fn void Lowerer.unwrap(&self, Op* op)
 		long check = self.checks++;
 		self.ins("br i1 %s, label %%C%d, label %%X%d", present.ir, check, check);
 		self.body.appendf("X%d:\n", check);
-		Cell[4] text;
 		String place = place_of(op.token);
 		String message = is_result(type) ? "unwrap on an err" : "unwrap on a none";
-		foreach (i, part : (String[2]){ place, message })
-		{
-			text[2 * i] = known_cell(UINT, part.len, op.token, self.bits);
-			text[2 * i + 1] = { pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(part)), 0 };
-		}
+		Cell[2] text = { self.text_cell(place, op.token), self.text_cell(message, op.token) };
 		self.emit_call(stop, &text, op.token);
 		self.body.appendf("  unreachable\nC%d:\n", check);
 	}
-	self.unwrapped(op, type);
+	self.unwrapped();
 }

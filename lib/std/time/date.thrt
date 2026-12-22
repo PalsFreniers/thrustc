@@ -60,7 +60,7 @@ namespace time
       s @int let int s in s 3600 / s 60 / 60 % s 60 % end
       self.nanoseconds
     end
-    option::some[Date]
+    @Date option::some[Date]
   end
 
   // The moment of the date, `none` when a member is out of its range, such as the 30th of February.
@@ -71,7 +71,7 @@ namespace time
        self.nanoseconds 1000000000 @uint32 >= | go option::none[Time] ret end
     self.year self.month self.day days_of @int64 DAY @int64 *
     self.hour 3600 * self.minute 60 * + self.second + @int64 +
-    self.nanoseconds option::some[Time]
+    self.nanoseconds @Time option::some[Time]
   end
 
   // Writes `value` in `places` digits at `start`.

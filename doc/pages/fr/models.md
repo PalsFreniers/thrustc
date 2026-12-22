@@ -46,7 +46,7 @@ Un paramètre de type d'une fonction, d'une struct ou d'une union générique pe
 
 ## Valeurs d'un model
 
-Une valeur d'un model fait deux cellules : la table des méthodes du type de sa valeur, et l'adresse de cette valeur, qui n'est pas copiée. C'est une valeur comme les autres : un paramètre, un binding, un membre de struct ou une valeur d'un `va_list`.
+Une valeur d'un model contient deux adresses : la table des méthodes du type de sa valeur, et l'adresse de cette valeur, qui n'est pas copiée. C'est une valeur comme les autres : un paramètre, un binding, un membre de struct ou une valeur d'un `va_list`.
 
 | Mot | Pile | Effet |
 | --- | --- | --- |

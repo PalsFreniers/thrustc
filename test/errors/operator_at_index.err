@@ -1,4 +1,4 @@
-[ERROR E0513] test/errors/operator_at_index.thrt:5:19 => no `operator at` takes `ptr Grid uint ptr uint8`
+[ERROR E0513] test/errors/operator_at_index.thrt:5:19 => no `operator at` takes `ptr Grid str`
     5 | fn main -> int as at grid "one" end , end
       |                   ^~
 [NOTE] test/errors/operator_at_index.thrt:3:10 => this one takes `ptr Grid uint`

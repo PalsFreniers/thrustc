@@ -250,7 +250,7 @@ A value of `asm` goes in a register: it is an integer, a `bool` or a pointer.
 ```thrust
 struct Pair int a int b end
 fn first Pair p -> int as p asm Pair p -> int as "mov {ret}, 0" end end
-fn main -> int as 1 2 first end
+fn main -> int as 1 2 @Pair first end
 ```
 
 Pass the members one by one:
@@ -258,5 +258,5 @@ Pass the members one by one:
 ```thrust
 struct Pair int a int b end
 fn first Pair p -> int as p.a asm int a -> int as "mov {ret}, {a}" end end
-fn main -> int as 1 2 first end
+fn main -> int as 1 2 @Pair first end
 ```

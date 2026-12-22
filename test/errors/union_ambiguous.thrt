@@ -1,7 +1,6 @@
 union Either int32 a uint32 b alloc int32 pair 2 end end
-struct Two int32 x int32 y end
-union Both Two two alloc int32 pair 2 end end
+union Both int32 one alloc int32 list 1 end end
 
 fn take Both w as end
 
-fn main -> int as 1 @int32 2 @int32 take 0 end
+fn main -> int as 1 @int32 take 0 end

@@ -45,7 +45,7 @@ struct Lowerer
 	Stack                   stack;
 	bool                    reachable;
 	HashMap{sz, Stack}      states;
-	HashMap{long, Stack}    bindings;
+	HashMap{long, Cell}     bindings;
 	HashMap{long, Op*}      spills;
 	HashMap{String, bool}   slot_set;
 	List{String}            slots;
@@ -111,6 +111,12 @@ fn void untyped_access(Token* token, String word, DataType type) @noreturn
 fn String Lowerer.to_width(&self, Cell cell, int width)
 {
 	DataType type = cell.type.base();
+	if (type.is_struct())
+	{
+		report(cell.token, STRUCT_AS_INTEGER, "%s `%s` is not one integer or address", article(cell.type.label()), cell.type.label());
+		help("replace it by its members with `flatout`: a `str` gives its length, then its address");
+		abort_compilation();
+	}
 	if (type.is_float())
 	{
 		report(cell.token, FLOAT_AS_INTEGER, "a `%s` cannot be used as an integer", cell.type.label());
@@ -289,9 +295,21 @@ fn Cell Lowerer.load_cell(&self, DataType type, String pointer, long offset, Tok
 	if (type.base() == BOOL)
 	{
 		String byte = self.def("load i8, ptr %s, align 1", address);
-		return { type, 0, false, token, self.def("icmp ne i8 %s, 0", byte), 0 };
+		return { type, 0, false, token, self.def("icmp ne i8 %s, 0", byte), {} };
 	}
-	return { type, 0, false, token, self.def("load %s, ptr %s, align 1", self.ir_type(type), address), 0 };
+	return { type, 0, false, token, self.def("load %s, ptr %s, align 1", self.ir_type(type), address), {} };
+}
+
+<*
+ The value at an address, without the operators `,` of the program.
+*>
+fn Cell Lowerer.load_value(&self, DataType type, String pointer, long offset, Token* token)
+{
+	if (!type.is_struct()) return self.load_cell(type, pointer, offset, token);
+	Member[] members = cells_of(type);
+	Cell[] parts = mem::talloc_array(Cell, members.len);
+	foreach (i, member : members) parts[i] = self.load_cell(member.type, pointer, offset + member.offset, token);
+	return struct_cell(type, parts, token);
 }
 
 fn void Lowerer.store_cell(&self, Cell cell, String pointer, long offset)
@@ -325,41 +343,42 @@ fn void Lowerer.read(&self, Cell pointer, Token* token, bool native = false)
 		self.stack.push(self.load_cell(type, pointer.ir, 0, token));
 		return;
 	}
-	long first = self.stack.len();
+	sz first = self.stack.len();
 	foreach (field : type.info().symbol.fields) self.read(self.field_pointer(pointer, field, token), token, native);
-	for (long i = first; i < self.stack.len(); i++) self.stack[i].group = (uint)type + 1;
+	Cell[] parts = leaves_of(self.stack.array_view()[first..]);
+	self.drop_to(first);
+	self.stack.push(struct_cell(type, parts, token));
 }
 
 <*
- Writes the cells of a value through a typed pointer, the opposite of `read`.
+ Writes a value through a typed pointer, the opposite of `read`.
 *>
-fn void Lowerer.write(&self, Cell[] values, Cell pointer, Token* token, bool native = false)
+fn void Lowerer.write(&self, Cell value, Cell pointer, Token* token, bool native = false)
 {
 	Function* custom = native ? null : self.accessor(STORE_T, pointer.type, token);
 	if (custom)
 	{
-		Cell[] arguments = mem::talloc_array(Cell, values.len + 1);
-		foreach (i, value : values) arguments[i] = value;
-		arguments[values.len] = pointer;
+		Cell[] arguments = mem::talloc_array(Cell, 2);
+		arguments[0] = value;
+		arguments[1] = pointer;
 		self.emit_call(custom, arguments, token);
 		return;
 	}
 	DataType type = pointer.type.pointee();
 	if (!type.is_struct())
 	{
-		self.store_cell(values[0], pointer.ir, 0);
+		self.store_cell(value, pointer.ir, 0);
 		return;
 	}
-	long cursor;
+	sz first;
 	foreach (field : type.info().symbol.fields)
 	{
-		long count = cells_of(field.type).len;
-		self.write(values[cursor:count], self.field_pointer(pointer, field, token), token);
-		cursor += count;
+		self.write(value_at(value.parts, first, field.type, token), self.field_pointer(pointer, field, token), token);
+		first += cells_of(field.type).len;
 	}
 }
 
-fn Cell Lowerer.field_pointer(&self, Cell pointer, Field field, Token* token) => { pointer_to(field.type), 0, false, token, self.address(pointer.ir, field.offset), 0 };
+fn Cell Lowerer.field_pointer(&self, Cell pointer, Field field, Token* token) => { pointer_to(field.type), 0, false, token, self.address(pointer.ir, field.offset), {} };
 
 fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token)
 {
@@ -369,7 +388,7 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 		case LOAD: case LOAD16: case LOAD32: case LOAD64:
 			if (!c[0].type.is_pointer()) fail(token, OPERAND_TYPES, "invalid argument type for the `%s` intrinsic: got `%s`", op.word, c[0].type.label());
 			int width = memory_width(op);
-			stack.push({ int_type(width, false, self.bits), 0, false, token, self.def("load i%d, ptr %s, align 1", width, c[0].ir), 0 });
+			stack.push({ int_type(width, false, self.bits), 0, false, token, self.def("load i%d, ptr %s, align 1", width, c[0].ir), {} });
 		case STORE: case STORE16: case STORE32: case STORE64:
 			if (!c[0].type.is_pointer()) fail(token, OPERAND_TYPES, "invalid argument type for the `%s` intrinsic: got `%s`", op.word, c[0].type.label());
 			int width = memory_width(op);
@@ -386,27 +405,14 @@ fn void Lowerer.effect(&self, Intrinsic op, Cell[] c, Stack* stack, Token* token
 				c[1] = stack.pop()!!;
 			}
 			if (!c[0].type.is_typed_pointer()) untyped_access(token, ".", c[0].type);
-			Member[] members = cells_of(c[0].type.pointee());
-			Cell[] values = mem::talloc_array(Cell, members.len);
-			values[members.len - 1] = c[1];
-			for (long i = (long)members.len - 2; i >= 0; i--)
+			if (!convertible(c[1], target, self.bits))
 			{
-				Cell? popped = stack.pop();
-				if (catch popped) missing_values(token, "not enough arguments for the `.` intrinsic, `%s` needs %d values", c[0].type.pointee().label(), members.len);
-				values[i] = popped;
+				report(c[1].token, STORE_TYPE, "cannot store %s `%s` as %s `%s` through `%s`", article(c[1].type.label()), c[1].type.label(), article(target.label()), target.label(), c[0].type.label());
+				note(token.loc, "stored here");
+				help(target.is_struct() ? "make the value from its members with `%s`" : "cast the value first with `%s`, or store through a pointer of its type", cast_syntax(target));
+				abort_compilation();
 			}
-			foreach (i, member : members)
-			{
-				if (!convertible(values[i], member.type, self.bits))
-				{
-					report(values[i].token, STORE_TYPE, "cannot store %s `%s` as %s `%s` through `%s`", article(values[i].type.label()), values[i].type.label(), article(member.type.label()), member.type.label(), c[0].type.label());
-					note(token.loc, "stored here");
-					help("cast the value first, or store through a pointer of its type");
-					abort_compilation();
-				}
-				values[i] = cast_cell(self, values[i], member.type, self.bits);
-			}
-			self.write(values, c[0], token);
+			self.write(cast_cell(self, c[1], target, self.bits), c[0], token);
 		default:
 			self.syscall(op, c, stack, token);
 	}
@@ -434,5 +440,5 @@ fn void Lowerer.syscall(&self, Intrinsic op, Cell[] c, Stack* stack, Token* toke
 	}
 	constraints.appendf(",%s", abi.clobbers);
 	String result = self.def("call %s asm sideeffect \"%s\", \"%s\"(%s)", self.word_type, abi.instruction, constraints.str_view(), arguments.str_view());
-	stack.push({ INT, 0, false, token, result, 0 });
+	stack.push({ INT, 0, false, token, result, {} });
 }

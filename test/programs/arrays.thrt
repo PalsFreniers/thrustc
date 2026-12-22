@@ -49,10 +49,10 @@ fn main -> int as
   grid , grid_sum :println
 
   path let ptr Path p in
-    1 2 at p.points 0 end .
-    3 4 at p.points 2 end .
-    at p.points 2 end , + :println
-    p.points _ @int :println
+    1 2 @Vec at p.points 0 end .
+    3 4 @Vec at p.points 2 end .
+    at p.points 2 end , flatout + :println
+    p.points flatout _ @int :println
   end
   0
 end

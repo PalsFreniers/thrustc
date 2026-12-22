@@ -92,7 +92,7 @@ fn main -> int as 1 2 _ end
 
 ## E0407: invalid cast
 
-A cast converts one value between integers, bools, pointers and floats. A string and a struct are several values, and a float only converts to and from numbers.
+A cast converts one value between integers, bools, pointers and floats. A cast to a struct takes the values of its members, in their order, and `flatout` gives them back. A float only converts to and from numbers.
 
 ```thrust
 fn main -> int as true @float64 _ 0 end
@@ -231,22 +231,6 @@ fn first -> int as 5 option::some[int] unwrap end
 fn main -> int as first end
 ```
 
-## E0415: `va_init` cuts a struct
-
-The values of `va_init` are the cells that its block leaves above the stack it started from, and a struct must be there whole: here the block copies one member of `p`.
-
-```thrust
-struct Pair int a int b end
-fn main -> int as 1 2 let Pair p in p va_init dup end _ _ _ end 0 end
-```
-
-Push the whole value inside the block:
-
-```thrust
-struct Pair int a int b end
-fn main -> int as 1 2 let Pair p in va_init p end _ end 0 end
-```
-
 ## E0416: a method of `va_list` with or without a type
 
 `:get` and `:is` of a `va_list` take the type of the value between brackets; `:len`, `:type` and `:type_name` take none, and the methods of the other types neither.
@@ -293,4 +277,35 @@ Include `std/crt/rebind`:
 // thrust --target elf-x64
 addin "std/crt/rebind"
 fn main -> int as va_init 1 end va_rebind _ 0 end
+```
+
+## E0419: `flatout` on a value that is no struct
+
+`flatout` replaces a struct, a `str` or an `array` by its members. The other values have none, a union has no fixed member, and those of a value of a model are its own.
+
+```thrust
+fn main -> int as 5 flatout _ 0 end
+```
+
+Use it on a struct:
+
+```thrust
+struct Point int x int y end
+fn main -> int as 3 4 @Point flatout _ _ 0 end
+```
+
+## E0420: struct used as an integer
+
+The memory words `.8` to `.64` and the system calls take integers and addresses. A struct, a `str` included, is one value of several members.
+
+```thrust
+alloc any cell 8 end
+fn main -> int as "hello" cell .64 0 end
+```
+
+Replace it by its members with `flatout`, here to keep the length:
+
+```thrust
+alloc any cell 8 end
+fn main -> int as "hello" flatout _ cell .64 0 end
 ```

@@ -29,7 +29,7 @@ les autres fichiers de `.claude-mem/`, qu'il ne faut pas recopier ici.
 |-----|----------|-------|
 | Compiler le compilateur | `timeout 280 c3c build` → `build/thrust` | ~8 s |
 | Compiler les tests (c3c build ne le fait PAS) | `timeout 280 c3c test --test-filter nothing` → `build/testrun` | ~11 s |
-| Toute la suite (**542/542** le 2026-12-22) | en 6 parts, voir workflow.md (d'un bloc : 832 s, plus que le timeout de 600 s d'une commande) | ~3 min 50 |
+| Toute la suite (**547/547** le 2026-12-22) | en 6 parts, voir workflow.md (d'un bloc : 832 s, plus que le timeout de 600 s d'une commande) | ~3 min 50 |
 | Un test | `timeout 300 build/testrun --test-filter <sous-chaîne>` | |
 | Réécrire les sorties attendues | `THRUST_BLESS=1 build/testrun --test-filter …`, puis relire `git diff` | |
 | Test réseau (GitHub https/http) | `THRUST_NETWORK=1 build/testrun --test-filter over_the_network` | |
@@ -66,4 +66,4 @@ Tout ce qui était prévu est fini et commité ; aucune étape en attente. Déta
   ne pas les reproposer, lire la mention VÉRIFIÉ/RÉGLÉ qui suit chacun.
 
 ## Suite
-Rien de planifié (A1 à A3, `operator at` et opérateurs génériques, sont faits) : demander à l'utilisateur. Les limites acceptées sont dans le code : `grep -rn "shortcut:" src lib`.
+Rien de planifié (le refactor des cellules, « une cellule = une valeur », est fait : voir la fin de `chantier-diagnostics.md`) : demander à l'utilisateur. Les limites acceptées sont dans le code : `grep -rn "shortcut:" src lib`.

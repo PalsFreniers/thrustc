@@ -1,5 +1,5 @@
 [ERROR E0319] test/errors/model_ancestor.thrt:5:46 => a value of `Named` is not a `Sized`: `Sized` is not one of the models of `Named`
-    5 | fn main -> int as alloc int a 1 end a @Named @Sized _ _ 0 end
+    5 | fn main -> int as alloc int a 1 end a @Named @Sized _ 0 end
       |                                              ^~~~~~
 [NOTE] test/errors/model_ancestor.thrt:1:7 => the model `Named` is declared here
 [HELP] `:as[Sized]` gives it as a `Sized` when its type satisfies it, in an `Option`

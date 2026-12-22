@@ -1,5 +1,5 @@
 [ERROR E0416] test/errors/model_as_type.thrt:2:35 => `:as` takes a model between brackets, `int` is not one
-    2 | fn main -> int as 0 va_init 1 end :as[int] _ _ _ 0 end
+    2 | fn main -> int as 0 va_init 1 end :as[int] _ 0 end
       |                                   ^~~~~~~~
 [HELP] `i args :get[int]` reads the value `i` of `args` as an `int`, `i args :is[int]` tells whether it is one, `i args :as[Shape]` gives it as a value of the model `Shape` if its type satisfies it; `:len`, `:type` and `:type_name` take no type
 aborting due to 1 previous error

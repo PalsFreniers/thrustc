@@ -6,7 +6,7 @@
 fn <types> [-> <types>] end
 ```
 
-est le type d'un pointeur de fonction, par exemple `fn int int -> int end` ou `fn end`. C'est une seule cellule, de la taille d'un pointeur. Deux types de fonction avec les mêmes cellules sont le même type, sauf si l'un est créé avec `type`.
+est le type d'un pointeur de fonction, par exemple `fn int int -> int end` ou `fn end`. Il a la taille d'un pointeur. Deux types de fonction avec les mêmes types sont le même type, sauf si l'un est créé avec `type`.
 
 ## Prendre et appeler
 

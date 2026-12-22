@@ -1,0 +1,7 @@
+struct Meters int value end
+struct Feet int value end
+
+fn main -> int as
+  1 @Meters 2 @Feet + _
+  0
+end

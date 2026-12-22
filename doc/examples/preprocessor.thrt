@@ -4,7 +4,7 @@ use std
 #ifdef VERBOSE
 define log :print end
 #else
-define log _ _ end
+define log _ end
 #end
 
 fn main -> int as

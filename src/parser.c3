@@ -535,7 +535,7 @@ fn void Parser.word(&self, Token* token)
 	if (try local = self.locals.get_ref(token.text))
 	{
 		self.refer(token, local);
-		if (local.kind == BINDING) return self.push_binding(token, local, 0, local.cells(), local.declared ? group_of(local.declared) : 0);
+		if (local.kind == BINDING) return self.push_binding(token, local);
 		return self.push_memory(token, local, PUSH_LOCAL);
 	}
 	if (self.array_suffix(token)) return;
@@ -642,6 +642,9 @@ fn void Parser.keyword(&self, Token* token)
 		case VA_REBIND:
 			if (!self.current) self.function_only(token);
 			self.emit(VA_REBIND, token);
+		case FLATOUT:
+			if (!self.current) self.function_only(token);
+			self.emit(FLATOUT, token);
 		case UNWRAP:
 			if (!self.current) self.function_only(token);
 			self.program.ops.push({ .kind = UNWRAP, .token = token });

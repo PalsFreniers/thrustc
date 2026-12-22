@@ -3,7 +3,7 @@ module thrust;
 fn Stack stack_of(DataType... types)
 {
 	Stack stack;
-	foreach (i, type : types) stack.push({ type, i + 1, false, null, string::tformat("%%v%d", i), 0 });
+	foreach (i, type : types) stack.push({ type, i + 1, false, null, string::tformat("%%v%d", i), {} });
 	return stack;
 }
 
@@ -202,8 +202,8 @@ fn void conversions_widen_or_fit() @test
 	Cell small = known_cell(INT, 200, null, 64);
 	test::@check(convertible(small, UINT8, 64), "a known value that fits");
 	test::@check(!convertible(small, INT8, 64), "a known value that does not fit");
-	test::@check(convertible({ PTR, 0, false, null, "%p", 0 }, pointer_to(INT), 64), "ptr to ptr T");
-	test::@check(!convertible({ pointer_to(INT), 0, false, null, "%p", 0 }, pointer_to(BOOL), 64), "ptr T to ptr U");
+	test::@check(convertible({ PTR, 0, false, null, "%p", {} }, pointer_to(INT), 64), "ptr to ptr T");
+	test::@check(!convertible({ pointer_to(INT), 0, false, null, "%p", {} }, pointer_to(BOOL), 64), "ptr T to ptr U");
 }
 
 fn void unsigned_operations_follow_the_type() @test
@@ -279,8 +279,8 @@ fn void float_types_combine_and_convert() @test
 	Cell large = known_cell(FLOAT64, as_bits(1e300), null, 64);
 	test::@check(convertible(small, FLOAT32, 64), "a known float that fits");
 	test::@check(!convertible(large, FLOAT32, 64), "a known float that does not fit");
-	test::@check(!convertible({ FLOAT64, 0, false, null, "%x", 0 }, FLOAT32, 64), "an unknown float");
-	test::@check(convertible({ FLOAT32, 0, false, null, "%x", 0 }, FLOAT64, 64), "float32 to float64");
+	test::@check(!convertible({ FLOAT64, 0, false, null, "%x", {} }, FLOAT32, 64), "an unknown float");
+	test::@check(convertible({ FLOAT32, 0, false, null, "%x", {} }, FLOAT64, 64), "float32 to float64");
 	test::@check(!convertible(known_cell(INT, 1, null, 64), FLOAT64, 64), "int to float");
 }
 

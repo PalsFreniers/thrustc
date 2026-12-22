@@ -1,0 +1,21 @@
+addin "std/io"
+use std
+
+struct Point int x int y end
+struct Line Point from Point to end
+
+fn length2 Line l -> int as
+  l.to.x l.from.x - dup * l.to.y l.from.y - dup * +
+end
+
+// The members left at `end` make the struct of the signature.
+fn swap Point p -> Point as p flatout <> end
+
+fn main -> int as
+  1 2 @Point 4 6 @Point @Line length2 :println      // 9 + 16
+  1 2 @Point dup flatout + :println                 // the point is still below
+  swap flatout :println :println                    // 1 then 2
+  "hello" flatout _ :println                        // the length of the text
+  1 2 @Point 3 4 @Point let Line l in l.to.x :println end
+  0
+end

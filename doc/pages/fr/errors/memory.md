@@ -84,25 +84,21 @@ fn main -> int as 0 end
 
 ## E0506: membre d'union ambigu
 
-Une union est faite des valeurs de l'un de ses membres, choisi par leurs types exacts. Ici, deux membres de types différents ont les mêmes valeurs sur la pile.
+Une union est faite de la valeur de l'un de ses membres, choisi par son type exact, ou des éléments d'un membre tableau. Ici, deux membres prennent les mêmes valeurs.
 
 ```thrust
-struct Pair int a int b end
-struct Span int start int stop end
-union Shape Pair pair Span span end
-fn take Shape s as end
-fn main -> int as 1 2 take 0 end
+union Both int one alloc int list 1 end end
+fn take Both b as end
+fn main -> int as 1 take 0 end
 ```
 
 Écrivez le membre à travers un pointeur vers lui, puis lisez l'union :
 
 ```thrust
-struct Pair int a int b end
-struct Span int start int stop end
-union Shape Pair pair Span span end
-alloc Shape shape end
-fn take Shape s as end
-fn main -> int as 1 2 shape @ptr(Pair) . shape , take 0 end
+union Both int one alloc int list 1 end end
+alloc Both both end
+fn take Both b as end
+fn main -> int as 1 both @ptr(int) . both , take 0 end
 ```
 
 ## E0507: valeurs qui ne sont aucun membre de l'union

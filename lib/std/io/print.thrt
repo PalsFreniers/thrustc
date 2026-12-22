@@ -17,7 +17,7 @@ namespace io
       end
       <+> 0 @uint64 !=
     go end
-    let uint64 v uint i in 20 i - digits.data i + self :write end
+    let uint64 v uint i in 20 i - digits.data i + @str self :write end
   end
 
   private fn Writer:signed int64 value ptr Writer self as
@@ -43,7 +43,7 @@ namespace io
       end
       <+> 0 @uint64 !=
     go end
-    let uint64 v uint i in "0x" self :write 18 i - digits.data i + self :write end
+    let uint64 v uint i in "0x" self :write 18 i - digits.data i + @str self :write end
   end
 
   // The 309 digits of the largest float, its sign and its decimals fit.

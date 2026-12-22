@@ -202,7 +202,7 @@ namespace fmt
                   whole.len start - if places 0 @uint > go places 1 + else 0 @uint end +
                   let uint body in
                     options sign "" body options.zeros out :open let uint after in
-                      whole.len start - whole.data start + out :bytes
+                      whole.len start - whole.data start + @str out :bytes
                       if places 0 @uint > go
                         '.' @uint8 out :byte
                         big top places place mode out :decimals
@@ -216,7 +216,7 @@ namespace fmt
           else
             whole.len start - if places 0 @uint > go places 1 + else 0 @uint end + let uint body in
               options sign "" body options.zeros out :open let uint after in
-                whole.len start - whole.data start + out :bytes
+                whole.len start - whole.data start + @str out :bytes
                 if places 0 @uint > go '.' @uint8 out :byte '0' @uint8 places out :repeat end
                 after options out :close
               end

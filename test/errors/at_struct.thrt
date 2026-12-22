@@ -1,0 +1,7 @@
+struct Buffer int used ptr int data end
+alloc Buffer buffer end
+
+fn main -> int as
+  at buffer , 0 end , _
+  0
+end

@@ -13,6 +13,8 @@ Chaque mot prend ses arguments au sommet de la pile et y pousse ses résultats. 
 | `<->` | `a b c` | `b c a` |
 | `<<>>` | `a b c d` | `c d a b` |
 
+Chaque lettre est une valeur, quel que soit son type : une struct, une `str` ou un `array` se déplace en entier. `flatout` la remplace par ses membres, voir [Structs, unions et tableaux](aggregates).
+
 @example stack_words
 
 ## Arithmétique et logique
@@ -37,7 +39,7 @@ L'arithmétique entière boucle sur elle-même. La division, le reste, le décal
 
 ## Appels système
 
-Sous Linux, `call0` … `call6` font un appel système avec 0 à 6 arguments. Le numéro de l'appel est au sommet de la pile, son premier argument juste en dessous, et ainsi de suite. Ils empilent le résultat en `int`.
+Sous Linux, `call0` … `call6` font un appel système avec 0 à 6 arguments. Le numéro de l'appel est au sommet de la pile, son premier argument juste en dessous, et ainsi de suite. Ils empilent le résultat en `int`. Un argument est un entier ou une adresse : `flatout` donne la longueur et l'adresse d'une `str`.
 
 ```text
 len data 1 SYS_WRITE call3   // write(1, data, len)

@@ -55,6 +55,7 @@ enum OpKind : char (String label)
 	VA_CLOSE      { "end of va_init" },
 	VA_REBIND     { "va_rebind" },
 	MODEL_CAST    { "model cast" },
+	FLATOUT       { "flatout" },
 }
 
 struct Variable
@@ -133,7 +134,6 @@ struct Op
 	Function* function;
 	long      depth;
 	long      count;
-	uint      group;
 	Symbol*   symbol;
 	Symbol*   subject;
 	Step[]    steps;

@@ -1,6 +1,6 @@
 # thrust
 
-thrust est un langage compilé, typé statiquement et à pile, de la famille de Forth et de Porth. Un programme est une suite de mots séparés par des espaces : les valeurs sont empilées, et les mots prennent leurs arguments sur la pile puis y poussent leurs résultats. Le compilateur vérifie le type de chaque cellule de la pile, puis produit du LLVM IR et un exécutable natif.
+thrust est un langage compilé, typé statiquement et à pile, de la famille de Forth et de Porth. Un programme est une suite de mots séparés par des espaces : les valeurs sont empilées, et les mots prennent leurs arguments sur la pile puis y poussent leurs résultats. Le compilateur vérifie le type de chaque valeur de la pile, puis produit du LLVM IR et un exécutable natif.
 
 @example first_program
 

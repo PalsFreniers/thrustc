@@ -21,7 +21,7 @@ fn main -> int as
   42 raw .int
   raw ,int :println
 
-  1 2 body @ptr(Vec) .Vec
+  1 2 @Vec body @ptr(Vec) .Vec
   body @ptr(Vec) ,Vec let Vec v in v.y :println v.x :println end
   5 body .Body.pos.x
   body ,Body.pos.x :println

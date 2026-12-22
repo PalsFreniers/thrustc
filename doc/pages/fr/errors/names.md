@@ -312,7 +312,7 @@ fn main -> int as 0 end
 ```thrust
 model Shape has fn area -> float64 end end
 struct Square float64 side end
-fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+fn main -> int as alloc Square square 1 end square @Shape _ 0 end
 ```
 
 Déclarez les méthodes du model pour le type :
@@ -321,7 +321,7 @@ Déclarez les méthodes du model pour le type :
 model Shape has fn area -> float64 end end
 struct Square float64 side end
 fn Square:area ptr Square self -> float64 as self ,Square.side dup * end
-fn main -> int as alloc Square square 1 end square @Shape _ _ 0 end
+fn main -> int as alloc Square square 1 end square @Shape _ 0 end
 ```
 
 ## E0320: méthode d'un model intégrée au langage

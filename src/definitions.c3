@@ -338,7 +338,7 @@ fn void Parser.istype_value(&self, Token* keyword, Stack* stack)
 		}
 		evaluation.deferred = true;
 		evaluation.steps.push({ .kind = QUERY, .token = subject, .binding = found.binding, .query = query });
-		stack.push({ BOOL, 0, false, subject, "", 0 });
+		stack.push({ BOOL, 0, false, subject, "", {} });
 		return;
 	}
 	TypeList types;
@@ -354,11 +354,12 @@ fn bool type_matches(TypeList* subject, String subject_name, Symbol* query, Toke
 	return true;
 }
 
-fn long Symbol.cells(&self) => self.declared ? self.declared.members.len() : 1;
-
-fn void Parser.push_binding(&self, Token* token, Symbol* binding, long first, long count, uint group = 0)
+<*
+ Pushes a binding, or its member of type `type` whose values are from `first` on in the `members` of its struct.
+*>
+fn void Parser.push_binding(&self, Token* token, Symbol* binding, long first = 0, DataType type = NO_TYPE)
 {
-	self.program.ops.push({ .kind = PUSH_BINDING, .token = token, .operand = binding.value, .depth = first, .count = count, .group = group });
+	self.program.ops.push({ .kind = PUSH_BINDING, .token = token, .operand = binding.value, .depth = first, .type = type });
 }
 
 <*
@@ -529,6 +530,7 @@ fn void Parser.push_memory(&self, Token* token, Symbol* memory, OpKind kind)
 	{
 		self.emit_push(token, UINT, memory.size);
 		self.emit_memory(kind, token, memory.value, declared.fields[1].type);
+		self.program.ops.push({ .kind = CAST, .token = token, .type = declared.type });
 		return;
 	}
 	self.emit_memory(kind, token, memory.value, declared ? declared.type : PTR, memory.global);
@@ -556,7 +558,7 @@ fn void Parser.finish_member(&self, Token* token, Access* access, bool address, 
 	if (access.type.is_array())
 	{
 		self.emit_memory(MEMBER_ADDR, token, access.offset, pointer_to(access.type.pointee()));
-		self.program.ops.push({ .kind = SLICE, .token = token, .operand = access.type.info().count, .type = pointer_to(access.type.pointee()) });
+		self.program.ops.push({ .kind = SLICE, .token = token, .operand = access.type.info().count, .type = self.slice_symbol(self.symbol_of(access.type.pointee())).type });
 		return;
 	}
 	self.emit_memory(address ? MEMBER_ADDR : MEMBER, token, access.offset, address ? pointer_to(access.type) : access.type);
@@ -642,28 +644,21 @@ fn bool Parser.member(&self, Token* token, String text, bool address)
 	Access access = self.resolve(token, base, pointer ? declared.type.pointee() : declared.type, path);
 	if (!pointer && !address && !access.memory && !access.address)
 	{
-		long first = -1;
-		long count;
 		if (access.length)
 		{
 			self.emit_push(token, UINT, access.length);
 			return true;
 		}
 		long start = access.hops.len() ? access.hops[0].offset : access.offset;
-		long end = start + (access.hops.len() ? access.hops[0].type : access.type).bytes(self.bytes);
-		foreach (i, member : declared.members)
-		{
-			if (member.offset < start || member.offset >= end) continue;
-			if (first < 0) first = i;
-			count++;
-		}
-		self.push_binding(token, place, first, count, access.hops.len() == 0 && access.type.is_struct() ? (uint)access.type + 1 : 0);
+		long first;
+		while (declared.members[first].offset < start) first++;
+		self.push_binding(token, place, first, access.hops.len() ? access.hops[0].type : access.type);
 		if (access.hops.len()) self.finish_member(token, &access, false, 1);
 		return true;
 	}
 	if (pointer)
 	{
-		self.push_binding(token, place, 0, 1);
+		self.push_binding(token, place);
 	}
 	else
 	{
@@ -867,7 +862,7 @@ fn Symbol* Parser.function_type(&self, Token* first)
 			continue;
 		}
 		if (!is_type_start(token)) bad_function_type(token, "only types, `->` and `end` are allowed in a function type");
-		foreach (member : self.type_expr(token).members) side.push(member.type);
+		side.push(self.type_expr(token).type);
 	}
 	return self.symbol_of(function_type_of(&signature));
 }
@@ -919,19 +914,16 @@ fn Symbol* Parser.symbol_of(&self, DataType type)
 }
 
 <*
- `@T` casts to the type `T`, `@ptr(T)` to a pointer to `T`.
+ `@T` casts to the type `T`, `@ptr(T)` to a pointer to `T`, `@array(T)` to a view of elements `T`.
 *>
 fn DataType Parser.cast_type(&self, Token* token)
 {
 	String name = token.text[1..];
-	bool pointer = name.starts_with("ptr(") && name.ends_with(")");
-	if (pointer) name = name[4..name.len - 2];
-	Symbol*? symbol = self.generic_type(token, pointer ? 5 : 1, name) ?? self.lookup_type(name);
+	if ((name.starts_with("ptr(") || name.starts_with("array(")) && name.ends_with(")")) return self.type_argument(token, 1, name).type;
+	Symbol*? symbol = self.generic_type(token, 1, name) ?? self.lookup_type(name);
 	if (catch symbol) self.unknown_type(token, name, " in the cast");
-	self.refer(token, symbol, pointer ? 5 : 1, name.len);
+	self.refer(token, symbol, 1, name.len);
 	if (symbol.kind != TYPE) not_a_type(token, name, symbol);
-	if (pointer) return pointer_to(symbol.type);
-	if (symbol.is_struct && !symbol.model) bad_cast(token, "a struct cannot be cast", "a struct is several values, cast its members one by one");
 	return symbol.type;
 }
 
@@ -951,11 +943,7 @@ fn Signature Parser.signature(&self, Keyword last, List{Param}* params, Token* n
 		{
 			case WORD:
 				Symbol* type = self.type_expr(token);
-				foreach (member : type.members)
-				{
-					side.push(member.type);
-					(side == &signature.ins ? &signature.in_groups : &signature.out_groups).push(group_of(type));
-				}
+				side.push(type.type);
 				if (header) header.appendf(" %s", type.type.label());
 				if (side == &signature.ins)
 				{
@@ -1083,10 +1071,9 @@ fn void Parser.bind_parameters(&self, Function* function, List{Param}* params)
 	{
 		self.check_new(param.name, true, true);
 		if (self.locals.has_key(param.name.text)) duplicate(param.name, "parameter");
-		long cells = param.type.members.len();
-		above -= cells;
+		above--;
 		Symbol symbol = { .kind = BINDING, .token = param.name, .name = param.name.text, .declared = param.type, .value = self.binding_count++, .spill = self.here() + 1 };
-		self.program.ops.push({ .kind = BIND, .token = param.name, .operand = symbol.value, .depth = above, .count = cells, .symbol = param.type, .text = param.name.text });
+		self.program.ops.push({ .kind = BIND, .token = param.name, .operand = symbol.value, .depth = above, .symbol = param.type, .text = param.name.text });
 		self.program.ops.push({ .kind = SPILL, .token = param.name, .operand = NO_ADDR, .count = symbol.value, .symbol = param.type });
 		self.locals.set(param.name.text, symbol);
 	}
@@ -1241,7 +1228,7 @@ fn void Parser.include(&self, Token* keyword)
 	}
 	String canonical = canonical_path(found);
 	// Going to the definition of the path opens the file.
-	if (recording) mark(name, mem::tnew(Token, { .loc = { canonical, 1, 1, 0 } }), code_block(string::tformat("addin \"%s\"", name.str), canonical), false, 0, -1);
+	if (recording) mark(name, mem::tnew(Token, { .loc = { canonical, 1, 1, {} } }), code_block(string::tformat("addin \"%s\"", name.str), canonical), false, 0, -1);
 	bool known = self.included.contains(canonical);
 	if (known && !self.multiple.has_key(canonical)) return;
 	if (!known) self.included.push(canonical);
@@ -1272,13 +1259,12 @@ struct Binding
  `let` and `peek` bind the top values of the stack to names. The last name takes the
  top of the stack; `let` removes the values afterwards, `peek` leaves them in place.
  A type must accept the values (a widening or a known value that fits, then they are cast to it), `any`
- keeps the type of the stack, a struct binds all of its members.
+ keeps the type of the stack, and a struct or a union also takes the values of its members.
 *>
 fn void Parser.bindings(&self, Token* keyword)
 {
 	if (!self.current) self.function_only(keyword);
 	List{Binding} names;
-	long total;
 	while (true)
 	{
 		Token*? popped = self.next();
@@ -1292,25 +1278,23 @@ fn void Parser.bindings(&self, Token* keyword)
 		foreach (c : binding.name.text) if (c == '.') bad_binding(binding.name, "binding names cannot contain `.`");
 		self.check_new(binding.name, true, true);
 		foreach (other : names) if (other.name.text == binding.name.text) duplicate(binding.name, "binding");
-		total += binding.type ? binding.type.members.len() : 1;
 		names.push(binding);
 	}
 	if (names.len() == 0) bad_binding(keyword, string::tformat("`%s` needs at least one binding", keyword.text));
 	self.blocks.push(self.here());
 	self.scopes.push(self.shadows.len());
-	bool unions;
-	foreach (binding : names) if (binding.type && binding.type.type.is_union()) unions = true;
-	if (unions)
+	bool grouped;
+	foreach (binding : names) if (binding.type && binding.type.type.has_fields()) grouped = true;
+	if (grouped)
 	{
 		Symbol*[] bound = mem::talloc_array(Symbol*, names.len());
 		foreach (i, binding : names) bound[i] = binding.type;
 		self.program.ops.push({ .kind = PACK, .token = keyword, .operand = keyword.keyword == PEEK ? 1 : 0, .bound = bound });
 	}
-	long above = total;
+	long above = names.len();
 	foreach (binding : names)
 	{
-		long cells = binding.type ? binding.type.members.len() : 1;
-		above -= cells;
+		above--;
 		Symbol symbol = { .kind = BINDING, .token = binding.name, .name = binding.name.text, .declared = binding.type, .value = self.binding_count++, .spill = self.here() + 1 };
 		Shadow shadow = { .name = binding.name.text };
 		if (try previous = self.locals.get_ref(binding.name.text))
@@ -1321,11 +1305,11 @@ fn void Parser.bindings(&self, Token* keyword)
 		self.shadows.push(shadow);
 		self.locals.set(binding.name.text, symbol);
 		self.program.ops.push({
-			.kind = BIND, .token = keyword, .operand = symbol.value, .depth = above, .count = cells,
+			.kind = BIND, .token = keyword, .operand = symbol.value, .depth = above,
 			.symbol = binding.type, .text = binding.name.text,
 		});
 		self.program.ops.push({ .kind = SPILL, .token = binding.name, .operand = NO_ADDR, .count = symbol.value, .symbol = binding.type, .depth = 1 });
 	}
-	if (unions && keyword.keyword == PEEK) self.emit(RESTORE, keyword);
-	if (keyword.keyword == LET) for (long i = 0; i < total; i++) self.program.ops.push({ .kind = INTRINSIC, .token = keyword, .intrinsic = DROP });
+	if (grouped && keyword.keyword == PEEK) self.emit(RESTORE, keyword);
+	if (keyword.keyword == LET) for (sz i = 0; i < names.len(); i++) self.program.ops.push({ .kind = INTRINSIC, .token = keyword, .intrinsic = DROP });
 }

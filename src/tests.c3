@@ -88,13 +88,8 @@ fn void Lowerer.assertion(&self, Op* op)
 	long check = self.checks++;
 	self.ins("br i1 %s, label %%C%d, label %%X%d", top.ir, check, check);
 	self.body.appendf("X%d:\n", check);
-	Cell[4] text;
 	String place = string::tformat("%s:%d:%d", keyword.loc.file, keyword.loc.line, keyword.loc.col);
-	foreach (i, part : (String[2]){ place, op.text })
-	{
-		text[2 * i] = known_cell(UINT, part.len, op.token, self.bits);
-		text[2 * i + 1] = { pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(part)), 0 };
-	}
+	Cell[2] text = { self.text_cell(place, op.token), self.text_cell(op.text, op.token) };
 	self.emit_call(stop, &text, op.token);
 	self.body.appendf("  unreachable\nC%d:\n", check);
 }

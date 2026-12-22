@@ -1,0 +1,5 @@
+[ERROR E0402] test/errors/struct_operands.thrt:5:21 => invalid argument types for the `+` intrinsic: got `Meters` and `Feet`
+    5 |   1 @Meters 2 @Feet + _
+      |                     ^
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

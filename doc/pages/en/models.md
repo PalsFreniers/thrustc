@@ -46,7 +46,7 @@ A type parameter of a generic function, struct or union can want models: `fn lar
 
 ## Values of a model
 
-A value of a model is two cells: the table of the methods of the type of its value, and the address of that value, which is not copied. It is a value like the others: a parameter, a binding, a member of a struct, or a value of a `va_list`.
+A value of a model holds two addresses: the table of the methods of the type of its value, and the address of that value, which is not copied. It is a value like the others: a parameter, a binding, a member of a struct, or a value of a `va_list`.
 
 | Word | Stack | Effect |
 | --- | --- | --- |

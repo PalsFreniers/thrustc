@@ -73,11 +73,11 @@ namespace os
         0 @uint8 bytes size + .8
         variable place_of let uint i in
           if i variables.len = go
-            size bytes @ptr(uint8) variables :push
+            size bytes @ptr(uint8) @str variables :push
             true ours :push
           else
             i release_variable
-            size bytes @ptr(uint8) i variables :set
+            size bytes @ptr(uint8) @str i variables :set
             true i ours :set
           end
         end

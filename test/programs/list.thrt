@@ -33,7 +33,7 @@ fn main -> int as
     addrof l :free addrof l :len :println addrof l :pop let option::Option[int] o in o.present :println end
   end
   list::new[Pair] let list::List[Pair] ps in
-    0 during dup 12 < go let int i in i 7 * 5 % i addrof ps :push i 1 + end end _
+    0 during dup 12 < go let int i in i 7 * 5 % i @Pair addrof ps :push i 1 + end end _
     addrof by_key addrof ps :sort_by
     addrof ps :view let array Pair all in 0 @uint during dup all.len < go let uint i in at all i end , let Pair p in p.key :print ":" :print p.order :print " " :print end i 1 + end end _ end "" :println
   end
@@ -50,7 +50,7 @@ fn main -> int as
     addrof l :free
   end
   list::new[Pair] let list::List[Pair] pairs in
-    4 5 addrof pairs :push
+    4 5 @Pair addrof pairs :push
     at pairs 0 end let ptr Pair p in 6 addrof p.order . p.key :print ":" :print p.order :println end
     addrof pairs :free
   end

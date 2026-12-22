@@ -24,7 +24,7 @@ fn main -> int as
   10 fact :println
   10 fib :println
   10 3 2 sub3 :println
-  3 4 sum :println
+  3 4 @Point sum :println
   ready , 1 + :println
   0
 end

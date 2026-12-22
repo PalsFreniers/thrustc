@@ -1,0 +1,17 @@
+[ERROR E0419] test/errors/flatout_value.thrt:4:21 => `flatout` takes a struct, a `str` or an `array`, but got an `int`
+    4 | fn main -> int as 1 flatout 0 end
+      |                     ^~~~~~~
+[NOTE] test/errors/flatout_value.thrt:4:19 => it comes from here
+[HELP] it replaces a value by its members, this one has none
+[ERROR E0419] test/errors/flatout_value.thrt:6:27 => `flatout` takes a struct, a `str` or an `array`, but got a `Word`
+    6 | fn from_union Word w as w flatout _ end
+      |                           ^~~~~~~
+[NOTE] test/errors/flatout_value.thrt:6:4 => it comes from here
+[HELP] a union has no fixed member: bind it with `let`, then read one of its members
+[ERROR E0419] test/errors/flatout_value.thrt:8:28 => `flatout` takes a struct, a `str` or an `array`, but got a `Shape`
+    8 | fn from_model Shape s as s flatout _ _ end
+      |                            ^~~~~~~
+[NOTE] test/errors/flatout_value.thrt:8:4 => it comes from here
+[HELP] it replaces a value by its members, this one has none
+aborting due to 3 previous errors
+For more information about this error, try `thrust --explain E0419`.

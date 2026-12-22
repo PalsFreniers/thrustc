@@ -13,7 +13,7 @@
       |                       ^~~
 [NOTE] test/errors/option_try_result.thrt:10:4 => the function is declared here
 [HELP] `try` needs a function that returns only a `std::option::Option[…]`; elsewhere, test the value with `:is_some` or stop on a failure with `unwrap`
-[ERROR E0414] test/errors/option_try_result.thrt:15:23 => `try` on a `std::option::Option[int]` returns its failure, but function `two` returns `std::option::Option[int]`
+[ERROR E0414] test/errors/option_try_result.thrt:15:23 => `try` on a `std::option::Option[int]` returns its failure, but function `two` returns `std::option::Option[int] int`
    15 |   5 option::some[int] try option::some[int] 0
       |                       ^~~
 [NOTE] test/errors/option_try_result.thrt:14:4 => the function is declared here

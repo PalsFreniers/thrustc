@@ -92,7 +92,7 @@ namespace fmt
         else if options.base 2 @uint = go "0b"
         else "" end end end end let str lead in
           options negative options sign_of lead 64 i - options.zeros out :open let uint after in
-            64 i - digits.data i + out :bytes
+            64 i - digits.data i + @str out :bytes
             after options out :close
           end
         end
@@ -116,7 +116,7 @@ namespace fmt
 
   // The bytes of `text`, at most `precision` with `fmt::precision`.
   fn str str text Spec options array uint8 buffer -> str as
-    if options.precise go text.len options.precision [-] text.data else text end
+    if options.precise go text.len options.precision [-] text.data @str else text end
     options buffer plain
   end
 

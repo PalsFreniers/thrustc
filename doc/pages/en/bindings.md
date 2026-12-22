@@ -13,7 +13,7 @@ peek <type> <name> … in <body> end
 
 ## Types of bindings
 
-A type is a strict constraint: the value must convert implicitly to it, then it takes that type. `any` keeps the type that the value has, which `istype` can test. A struct takes all of its cells, and `p.x` pushes one member.
+A type is a strict constraint: the value must convert implicitly to it, then it takes that type. `any` keeps the type that the value has, which `istype` can test. A struct takes one value, or the values of its members, and `p.x` pushes one member.
 
 @example bindings_any
 

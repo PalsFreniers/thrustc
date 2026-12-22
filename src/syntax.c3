@@ -187,7 +187,7 @@ fn String function_label(Signature* signature)
 }
 
 <*
- Function types are the same when their cells are, a `type` declaration is what makes a distinct one.
+ Function types are the same when their types are, a `type` declaration is what makes a distinct one.
 *>
 fn DataType function_type_of(Signature* signature)
 {
@@ -317,6 +317,7 @@ enum Keyword : char (String word)
 	ASSERTION { "assert" },
 	ASM      { "asm" },
 	VA_INIT  { "va_init" },
+	FLATOUT  { "flatout" },
 	TYPEID   { "typeid" },
 	VA_REBIND { "va_rebind" },
 	MODEL    { "model" },

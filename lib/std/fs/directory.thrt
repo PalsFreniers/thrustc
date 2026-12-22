@@ -67,7 +67,7 @@ namespace fs
           fd sys::linux::close _
           sys::Error::OUT_OF_MEMORY result::err[Dir,sys::Error]
         else
-          fd entries 0 @uint 0 @uint result::ok[Dir,sys::Error]
+          fd entries 0 @uint 0 @uint @Dir result::ok[Dir,sys::Error]
         end
       end
     end
@@ -109,7 +109,7 @@ namespace fs
                 end
               else kind end
             end
-            let Kind kind in text kind option::some[Entry] result::ok[option::Option[Entry],sys::Error] ret end
+            let Kind kind in text kind @Entry option::some[Entry] result::ok[option::Option[Entry],sys::Error] ret end
           end
         end
       end

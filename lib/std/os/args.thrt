@@ -48,7 +48,7 @@ namespace os
     if self.waiting ArgKind::LONG = go
       ArgKind::PLAIN self .Args.waiting
       false self .Args.asked
-      ArgKind::UNEXPECTED self.rest option::some[Arg] ret
+      ArgKind::UNEXPECTED self.rest @Arg option::some[Arg] ret
     end
     if self.waiting ArgKind::SHORT != go
       false self .Args.asked
@@ -58,7 +58,7 @@ namespace os
       end
       let str word in
         if self.ended word.len 2 @uint < | go true else word "-" str::starts_with ! end
-        if go ArgKind::PLAIN word option::some[Arg] ret end
+        if go ArgKind::PLAIN word @Arg option::some[Arg] ret end
         if word "--" str::equal go
           true self .Args.ended
           self :next ret
@@ -67,10 +67,10 @@ namespace os
           true self .Args.asked
           word 2 @uint word.len str::slice let str name in
             name "=" str::find let option::Option[uint] equals in
-              if equals.present ! go ArgKind::LONG name option::some[Arg] ret end
+              if equals.present ! go ArgKind::LONG name @Arg option::some[Arg] ret end
               name equals.value 1 + name.len str::slice self .Args.rest
               ArgKind::LONG self .Args.waiting
-              ArgKind::LONG name 0 @uint equals.value str::slice option::some[Arg] ret
+              ArgKind::LONG name 0 @uint equals.value str::slice @Arg option::some[Arg] ret
             end
           end
         end
@@ -83,7 +83,7 @@ namespace os
         group size group.len str::slice self .Args.rest
         if size group.len < go ArgKind::SHORT else ArgKind::PLAIN end self .Args.waiting
         true self .Args.asked
-        ArgKind::SHORT group 0 @uint size str::slice option::some[Arg]
+        ArgKind::SHORT group 0 @uint size str::slice @Arg option::some[Arg]
       end
     end
   end

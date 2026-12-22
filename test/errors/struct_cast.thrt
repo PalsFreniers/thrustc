@@ -1,0 +1,15 @@
+struct Point int x int y end
+struct Line Point from Point to end
+
+fn give int n -> Line as 1 2 3 n end
+
+fn main -> int as
+  "abc" 1 @Point _
+  0
+end
+
+fn nested as 1 2 3 4 @Line _ end
+
+fn argument Point p as 1 2 argument end
+
+fn to_int Point p -> int as p @int end

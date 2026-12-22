@@ -20,12 +20,12 @@ fn quarter int n -> option::Option[int] as
 end
 
 fn parse int n -> result::Result[Pt,int] as
-  if n 0 < go n -1 * result::err[Pt,int] else n n 1 + result::ok[Pt,int] end
+  if n 0 < go n -1 * result::err[Pt,int] else n n 1 + @Pt result::ok[Pt,int] end
 end
 
 // `try` keeps the error of the `err`.
 fn sum int n -> result::Result[int,int] as
-  n parse try + result::ok[int,int]
+  n parse try flatout + result::ok[int,int]
 end
 
 fn small int n -> option::Option[int] as
@@ -39,7 +39,7 @@ end
 fn picked int n -> option::Option[Num] as n pick try option::some[Num] end
 
 fn shape int n -> option::Option[Shape] as
-  if n 0 > go n 9 option::some[Shape] else option::none[Shape] end
+  if n 0 > go n 9 @Pt option::some[Shape] else option::none[Shape] end
 end
 fn shaped int n -> option::Option[Shape] as n shape try option::some[Shape] end
 
@@ -55,7 +55,7 @@ end
 fn wherever int n -> option::Option[ptr(Pt)] as n where try option::some[ptr(Pt)] end
 
 fn check int n -> result::Result[int,Pt] as
-  if n 0 > go n result::ok[int,Pt] else n 7 result::err[int,Pt] end
+  if n 0 > go n result::ok[int,Pt] else n 7 @Pt result::err[int,Pt] end
 end
 fn checked int n -> result::Result[uint8,Pt] as n check try @uint8 result::ok[uint8,Pt] end
 
@@ -108,7 +108,7 @@ fn main -> int as
   -7 sum :error :println
   -7 sum :is_err @int :println
   5 parse unwrap let Pt p in p.y :println p.x :println end
-  0 0 5 parse :ok :or let Pt p in p.y :println end
+  0 0 @Pt 5 parse :ok :or let Pt p in p.y :println end
   9 option::none[int] :or :println
   9 4 option::some[int] :or :println
   4 small unwrap :println
@@ -129,7 +129,7 @@ fn main -> int as
   3 nested :is_none @int :println
   8 halves unwrap :println
   7 halves :is_none @int :println
-  numbers first unwrap _ @int :println
+  numbers first unwrap flatout _ @int :println
   numbers.view [ 0 : 0 ] first :is_none @int :println
   4 deeper unwrap :println
   3 deeper :is_none @int :println

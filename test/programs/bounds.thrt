@@ -13,9 +13,9 @@ fn main -> int as
     #v.len @int let int extra in
       if which "index" = go 7 at values extra 2 + end .
       else if which "negative" = go 7 at values extra 3 - end .
-      else if which "range" = go values.view [ 1 : extra 4 + ] _ _
+      else if which "range" = go values.view [ 1 : extra 4 + ] _
       else if which "item" = go values.view [ 0 : extra 1 - ] let array int part in part.items.1 _ end
-      else 7 at values extra 1 - end . values.view [ 1 : extra 2 + ] _ _ values.view [ 0 : extra 1 + ] let array int part in part.items.1 _ end
+      else 7 at values extra 1 - end . values.view [ 1 : extra 2 + ] _ values.view [ 0 : extra 1 + ] let array int part in part.items.1 _ end
       end end end end
     end
   end

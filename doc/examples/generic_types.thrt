@@ -18,7 +18,7 @@ alloc Node[int] first end
 alloc Node[int] second end
 
 fn main -> int as
-  1 2 swap[int,int] let Pair[int,int] p in p.first :println p.second :println end
+  1 2 @Pair[int,int] swap[int,int] let Pair[int,int] p in p.first :println p.second :println end
   sizeof Pair[int,uint8] :println
   10 first .Node[int].value  second first .Node[int].next
   20 second .Node[int].value  null second .Node[int].next

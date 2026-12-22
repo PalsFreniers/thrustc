@@ -246,20 +246,19 @@ fn void Lowerer.call_method(&self, Op* op)
 	Program* program = self.unit.program;
 	if (!self.stack.len()) missing_values(call.token, "`%s` calls a method of the value on top of the stack, but the stack is empty", call.token.text);
 	Cell top = self.stack[self.stack.len() - 1];
-	// A struct whose last member is a pointer is the receiver, not that pointer.
-	bool pointer = !top.group && top.type.is_typed_pointer();
-	DataType type = top.group ? (DataType)(top.group - 1) : pointer ? top.type.pointee() : top.type;
+	bool pointer = top.type.is_typed_pointer();
+	DataType type = pointer ? top.type.pointee() : top.type;
 	if (call.token == method_token)
 	{
 		Symbol* owner = type.info().symbol;
-		receiver = { true, type, pointer, !pointer && top.group && owner && owner.model ? owner : null };
+		receiver = { true, type, pointer, !pointer && owner && owner.model ? owner : null };
 	}
 	if (type == VA_LIST && !pointer && is_va_method(call.text))
 	{
 		self.va_method(op);
 		return;
 	}
-	if (!pointer && top.group && type.info().symbol && type.info().symbol.model && self.model_call(op, type.info().symbol)) return;
+	if (!pointer && type.info().symbol && type.info().symbol.model && self.model_call(op, type.info().symbol)) return;
 	if (call.operand) bad_va_method(call.token, string::tformat("only `:get`, `:is` and `:as` of `va_list` and `:as` of a model take a type between brackets, not `:%s` of `%s`", call.text, type.label()));
 	Method* method = program.find_method(type, call.text);
 	if (!method)
@@ -282,7 +281,7 @@ fn void Lowerer.call_method(&self, Op* op)
 	}
 	if (method.pointer != pointer)
 	{
-		report(call.token, RECEIVER_KIND, "the method `%s:%s` takes a `%s%s` but the top of the stack is a `%s`", type_name, call.text, method.pointer ? "ptr " : "", type_name, top.group ? type_name : top.type.label());
+		report(call.token, RECEIVER_KIND, "the method `%s:%s` takes a `%s%s` but the top of the stack is a `%s`", type_name, call.text, method.pointer ? "ptr " : "", type_name, top.type.label());
 		note(method.function.token.loc, "it is declared here");
 		help(method.pointer ? "push the address of the value: a `ptr %s`, such as the name of an `alloc` or a parameter `ptr %s`" : "read the value first, with `,` or `,%s`", type_name, type_name);
 		abort_compilation();

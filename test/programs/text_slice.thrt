@@ -2,4 +2,4 @@
 addin "std/str"
 use std
 
-fn main -> int as "abc" 2 @uint 5 @uint str::slice _ _ 0 end
+fn main -> int as "abc" 2 @uint 5 @uint str::slice _ 0 end

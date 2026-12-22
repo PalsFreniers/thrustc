@@ -22,7 +22,7 @@ alloc Node[int] b end
 
 fn main -> int as
   1 2.5 let Pair[int,float64] p in p.first :println p.second @int :println end
-  3 4 swap[int,int] let Pair[int,int] q in q.first :println q.second :println end
+  3 4 @Pair[int,int] swap[int,int] let Pair[int,int] q in q.first :println q.second :println end
   sizeof Pair[int,uint8] :println
   sizeof Bits[int] :println
   sizeof Box[int] :println

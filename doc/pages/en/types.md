@@ -45,7 +45,7 @@ On the other targets, floats need a floating point unit: without one, as on `elf
 
 ## Strings
 
-`str` is a struct of two cells, `len` (a `uint`) and `data` (a `ptr uint8`), with `data` on top. A string literal is a `str`. While compiling, strings only support `=` and `!=`.
+`str` is a struct of two members, `len` (a `uint`) and `data` (a `ptr uint8`). A string literal is a `str`, one value on the stack; `flatout` gives its length then its address, and `n p @str` makes one. While compiling, strings only support `=` and `!=`.
 
 @example strings
 

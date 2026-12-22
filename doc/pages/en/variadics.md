@@ -10,7 +10,7 @@ A function takes any number of values of any types through a parameter of type `
 va_init <words> end
 ```
 
-pushes a `va_list` of the values that the words leave above the stack where the block started. The block can take values from below it, as `x va_init dup end`, which puts a copy of `x` in the list. A struct, `str` included, is one value and must be whole above the start ([E0415](errors/stack)). `va_init end` is an empty list.
+pushes a `va_list` of the values that the words leave above the stack where the block started. The block can take values from below it, as `x va_init dup end`, which puts a copy of `x` in the list. A struct, `str` included, is one value. `va_init end` is an empty list.
 
 The values are copied into the frame of the function that runs `va_init`, as a local `alloc`: the `va_list` can be given to the functions it calls, but not returned nor kept after that function ends. A `va_init` in a loop uses the same memory at each iteration.
 

@@ -6,7 +6,7 @@
 fn <types> [-> <types>] end
 ```
 
-is the type of a pointer to a function, for example `fn int int -> int end` or `fn end`. It is one cell, the size of a pointer. Two function types with the same cells are the same type, unless one is made with `type`.
+is the type of a pointer to a function, for example `fn int int -> int end` or `fn end`. Its size is that of a pointer. Two function types with the same types are the same type, unless one is made with `type`.
 
 ## Taking and calling
 

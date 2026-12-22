@@ -10,7 +10,7 @@ Une fonction prend un nombre quelconque de valeurs de tous types par un paramèt
 va_init <mots> end
 ```
 
-pousse un `va_list` des valeurs que les mots laissent au-dessus de la pile où le bloc a commencé. Le bloc peut prendre des valeurs d'en dessous, comme `x va_init dup end`, qui met une copie de `x` dans la liste. Une struct, `str` compris, est une seule valeur et doit être entière au-dessus du début ([E0415](errors/stack)). `va_init end` est une liste vide.
+pousse un `va_list` des valeurs que les mots laissent au-dessus de la pile où le bloc a commencé. Le bloc peut prendre des valeurs d'en dessous, comme `x va_init dup end`, qui met une copie de `x` dans la liste. Une struct, `str` compris, est une seule valeur. `va_init end` est une liste vide.
 
 Les valeurs sont copiées dans le cadre de la fonction qui exécute `va_init`, comme un `alloc` local : le `va_list` peut être donné aux fonctions qu'elle appelle, mais ni rendu ni gardé après la fin de cette fonction. Un `va_init` dans une boucle utilise la même mémoire à chaque tour.
 

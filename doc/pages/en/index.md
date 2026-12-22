@@ -1,6 +1,6 @@
 # thrust
 
-thrust is a compiled, statically typed, stack-based language in the family of Forth and Porth. A program is a sequence of words separated by spaces: values are pushed on a stack, and words take their arguments from it and push their results back. The compiler checks the types of every cell of the stack, then produces LLVM IR and a native executable.
+thrust is a compiled, statically typed, stack-based language in the family of Forth and Porth. A program is a sequence of words separated by spaces: values are pushed on a stack, and words take their arguments from it and push their results back. The compiler checks the types of every value of the stack, then produces LLVM IR and a native executable.
 
 @example first_program
 

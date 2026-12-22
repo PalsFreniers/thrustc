@@ -1,7 +1,0 @@
-[ERROR E0415] test/errors/va_init_part.thrt:2:39 => the values of `va_init` cut a `Pair` in two
-    2 | fn main -> int as 1 2 let Pair p in p va_init dup end _ _ _ end 0 end
-      |                                       ^~~~~~~
-[NOTE] test/errors/va_init_part.thrt:2:51 => the block ends here
-[HELP] push the whole value inside the block, or none of it
-aborting due to 1 previous error
-For more information about this error, try `thrust --explain E0415`.

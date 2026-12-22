@@ -86,12 +86,12 @@ fn main -> int as
   9 at boxes 2 end @ptr(int) .
   at boxes false end :println at boxes true end :println
   4 11 let Bag[int] unused in end
-  1 2 let Bag[Stick] small in 3 4 let Bag[Stick] big in big small > :println small big > :println end end
+  1 @Stick 2 @Stick let Bag[Stick] small in 3 @Stick 4 @Stick let Bag[Stick] big in big small > :println small big > :println end end
   6 let Logged[int] v in v logged . end
   logged , let Logged[int] v in v.value :println end
   writes , :println
   12 slots @ptr(int) .
   at slots , 0 end :println
-  40 forty . 2 forty let Pair[Box[int],ptr(int)] p in p 3 * :println 3 p * :println end
+  40 forty . 2 @Box[int] forty let Pair[Box[int],ptr(int)] p in p 3 * :println 3 p * :println end
   0
 end

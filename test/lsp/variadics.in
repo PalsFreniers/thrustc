@@ -1,5 +1,5 @@
 {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
-{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/variadics.thrt", "languageId": "thrust", "version": 1, "text": "struct Point int x int y end\nfn first va_list args -> int as\n  0 args :get[Point] _ _ 0\nend\nfn main -> int as\n  typeid Point _\n  va_init 1 end first\nend\n"}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/variadics.thrt", "languageId": "thrust", "version": 1, "text": "struct Point int x int y end\nfn first va_list args -> int as\n  0 args :get[Point] _ 0\nend\nfn main -> int as\n  typeid Point _\n  va_init 1 end first\nend\n"}}}
 {"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/variadics.thrt"}, "position": {"line": 2, "character": 16}}}
 {"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/variadics.thrt"}, "position": {"line": 5, "character": 10}}}
 {"jsonrpc": "2.0", "id": 2, "method": "shutdown"}

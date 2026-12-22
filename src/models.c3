@@ -427,8 +427,7 @@ fn String Parser.unsatisfied(&self, Program* program, DataType type, Symbol* mod
 		}
 		Signature* wants = &wanted_signature;
 		sz count = has.ins.len() - 1;
-		bool same = count == wants.ins.len() && has.ins.array_view()[:count] == wants.ins.array_view() && has.in_groups.array_view()[:count] == wants.in_groups.array_view()
-			&& has.outs.array_view() == wants.outs.array_view() && has.out_groups.array_view() == wants.out_groups.array_view();
+		bool same = count == wants.ins.len() && has.ins.array_view()[:count] == wants.ins.array_view() && has.outs.array_view() == wants.outs.array_view();
 		if (same) continue;
 		Signature without = { .outs = has.outs };
 		without.ins.tinit();
@@ -509,9 +508,22 @@ fn String Lowerer.model_table(&self, DataType type, Symbol* model)
 
 fn void Lowerer.push_model(&self, String table, String value, Symbol* model, Token* token)
 {
-	self.stack.push({ PTR, 0, false, token, table, 0 });
-	self.stack.push({ PTR, 0, false, token, value, 0 });
-	foreach (&cell : self.stack.array_view()[self.stack.len() - 2..]) cell.group = group_of(model);
+	Cell[] parts = mem::talloc_array(Cell, 2);
+	parts[0] = { PTR, 0, false, token, table, {} };
+	parts[1] = { PTR, 0, false, token, value, {} };
+	self.stack.push(struct_cell(model.type, parts, token));
+}
+
+<*
+ The `option::Option` of the model that `:as[<model>]` gives: `table` is null when the type does not satisfy it.
+*>
+fn void Lowerer.push_model_option(&self, String table, String value, Op* op)
+{
+	Cell[] parts = mem::talloc_array(Cell, 3);
+	parts[0] = { BOOL, 0, false, op.token, self.def("icmp ne ptr %s, null", table), {} };
+	parts[1] = { PTR, 0, false, op.token, table, {} };
+	parts[2] = { PTR, 0, false, op.token, value, {} };
+	self.stack.push(struct_cell(op.symbol.type, parts, op.token));
 }
 
 <*
@@ -521,26 +533,27 @@ fn void Lowerer.model_cast(&self, Op* op)
 {
 	Symbol* model = op.type.info().symbol;
 	Cell cell = self.pop_cell(op);
-	Symbol* source = cell.group ? ((DataType)(cell.group - 1)).info().symbol : null;
+	Symbol* source = cell.type.info().symbol;
 	if (source && source.model)
 	{
 		// A value of a model that is the model, or one of its ancestors, whose table its own table has.
-		Cell table = self.pop_cell(op);
+		Cell table = cell.parts[0];
+		String value = cell.parts[1].ir;
 		long word = self.bits / 8;
-		if (source == model) return self.push_model(table.ir, cell.ir, model, op.token);
+		if (source == model) return self.push_model(table.ir, value, model, op.token);
 		foreach (i, ancestor : source.model.ancestors)
 		{
 			if (ancestor != model) continue;
-			return self.push_model(self.load_cell(PTR, table.ir, 8 + 3 * word + i * word, op.token).ir, cell.ir, model, op.token);
+			return self.push_model(self.load_cell(PTR, table.ir, 8 + 3 * word + i * word, op.token).ir, value, model, op.token);
 		}
 		report(op.token, MODEL_CONVERSION, "a value of `%s` is not a `%s`: `%s` is not one of the models of `%s`", source.name, model.name, model.name, source.name);
 		note(source.token.loc, "the model `%s` is declared here", source.name);
 		help("`:as[%s]` gives it as a `%s` when its type satisfies it, in an `Option`", model.name, model.name);
 		abort_compilation();
 	}
-	if (cell.group || !cell.type.is_typed_pointer())
+	if (!cell.type.is_typed_pointer())
 	{
-		report(op.token, INVALID_CAST, "`%s` takes the address of a value, a `ptr T`, but got %s `%s`", op.token.text, article(cell.type.label()), cell.group ? ((DataType)(cell.group - 1)).label() : cell.type.label());
+		report(op.token, INVALID_CAST, "`%s` takes the address of a value, a `ptr T`, but got %s `%s`", op.token.text, article(cell.type.label()), cell.type.label());
 		note(cell.token.loc, "it comes from here");
 		help("push the address of the value: `addrof <name>`, the name of an `alloc` or a parameter `ptr T`");
 		abort_compilation();
@@ -569,20 +582,17 @@ fn bool Lowerer.model_call(&self, Op* op, Symbol* model)
 		if (op.text != "as") return false;
 		// `:as[M]`: an `option::Option` of the model, found by the `typeid` of the type of the value, as for a va_list.
 		Cell held = self.stack.pop()!!;
-		Cell from = self.stack.pop()!!;
+		Cell from = held.parts[0];
 		Cell id = self.load_cell(int_type(64, false, self.bits), from.ir, 0, op.token);
 		String found = bare_model(op.type.info().symbol) ? from.ir : self.model_lookup(id.ir, op.type.info().symbol, op.token, op.space);
-		self.stack.push({ BOOL, 0, false, op.token, self.def("icmp ne ptr %s, null", found), 0 });
-		self.stack.push({ PTR, 0, false, op.token, found, 0 });
-		self.stack.push({ PTR, 0, false, op.token, held.ir, 0 });
-		foreach (&cell : self.stack.array_view()[self.stack.len() - 3..]) cell.group = group_of(op.symbol);
+		self.push_model_option(found, held.parts[1].ir, op);
 		return true;
 	}
 	sz index = -1;
 	foreach (i, &wanted : model.model.methods) if (wanted.name == op.text) index = i;
 	if (index < 0 && op.text != "type" && op.text != "type_name") return false;
-	Cell value = self.stack.pop()!!;
-	Cell table = self.stack.pop()!!;
+	Cell held = self.stack.pop()!!;
+	Cell table = held.parts[0];
 	if (op.text == "type")
 	{
 		self.stack.push(self.load_cell(int_type(64, false, self.bits), table.ir, 0, op.token));
@@ -603,17 +613,13 @@ fn bool Lowerer.model_call(&self, Op* op, Symbol* model)
 		abort_compilation();
 	}
 	Cell target = self.load_cell(PTR, table.ir, 8 + 3 * word + (model.model.ancestors.len() + index) * word, op.token);
-	Signature signature = { .outs = wanted.signature.outs, .out_groups = wanted.signature.out_groups };
+	Signature signature = { .outs = wanted.signature.outs };
 	signature.ins.tinit();
-	signature.in_groups.tinit();
 	foreach (type : wanted.signature.ins) signature.ins.push(type);
-	foreach (group : wanted.signature.in_groups) signature.in_groups.push(group);
 	signature.ins.push(PTR);
-	signature.in_groups.push(0);
-	self.stack.push({ PTR, 0, false, op.token, value.ir, 0 });
+	self.stack.push(held.parts[1]);
 	String name = string::tformat("%s:%s", model.name, op.text);
 	self.emit_indirect_call(target.ir, &signature, self.pop_arguments(&signature, op.token, name), op.token);
-	foreach (i, group : signature.out_groups) self.stack[self.stack.len() - signature.outs.len() + i].group = group;
 	return true;
 }
 

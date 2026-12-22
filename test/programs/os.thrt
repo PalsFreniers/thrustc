@@ -63,7 +63,7 @@ fn main -> int as
   variables directories
   os::pid 0 > os::pid os::pid = & :println
   bytes os::random show others os::random show
-  bytes let array uint8 a in others let array uint8 b in 1000 @uint a.data 1000 @uint b.data str::equal :println end end
+  bytes let array uint8 a in others let array uint8 b in 1000 @uint a.data @str 1000 @uint b.data @str str::equal :println end end
   "before" :println
   7 os::exit
   "never" :println

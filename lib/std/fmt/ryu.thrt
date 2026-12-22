@@ -393,7 +393,7 @@ namespace fmt
         options sign "" body options.zeros self :open let uint after in
           if powers go
             digits.data ,8 self :byte
-            if digits.len 1 @uint > go '.' @uint8 self :byte digits.len 1 @uint - digits.data 1 + self :bytes end
+            if digits.len 1 @uint > go '.' @uint8 self :byte digits.len 1 @uint - digits.data 1 + @str self :bytes end
             if options.upper go 'E' else 'e' end @uint8 self :byte
             power self :bytes
           elif x 0 < go
@@ -401,9 +401,9 @@ namespace fmt
           elif x 1 + @uint digits.len >= go
             digits self :bytes '0' @uint8 x 1 + @uint digits.len - self :repeat ".0" self :bytes
           else
-            x 1 + @uint digits.data self :bytes
+            x 1 + @uint digits.data @str self :bytes
             '.' @uint8 self :byte
-            digits.len x 1 + @uint - digits.data x 1 + + self :bytes
+            digits.len x 1 + @uint - digits.data x 1 + + @str self :bytes
           end
           after options self :close
         end
@@ -421,7 +421,7 @@ namespace fmt
     if powers options.precise & go
       if zero go
         '0' @uint8 options.precision 1 + exact.len 1 - [-] exact.data fill_bytes
-        options.precision 1 + exact.len 1 - [-] exact.data 0
+        options.precision 1 + exact.len 1 - [-] exact.data @str 0
       else value options.precision exact exact_digits end
     else
       "0" 0

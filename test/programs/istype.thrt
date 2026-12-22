@@ -30,9 +30,9 @@ fn main -> int as
     q.y :println q.x :println
     q let Point p in p.y :println p.x :println end
   end
-  1 2 3 4 peek Line l in l.to.y :println l.from.x :println l.to let Point p in p.y :println p.x :println end end
-  :println :println :println :println
-  3 4 length :println
+  1 2 @Point 3 4 @Point peek Line l in l.to.y :println l.from.x :println l.to let Point p in p.y :println p.x :println end end
+  flatout :println :println flatout :println :println
+  3 4 @Point length :println
   7 let any n in
     static_assert "n is an int" istype n int end
     static_assert "n is not a pointer" istype n ptr ! end

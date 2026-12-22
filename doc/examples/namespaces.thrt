@@ -20,7 +20,7 @@ fn norm int n -> int as if n 0 < go 0 n - else n end end
 use geo::grid as g
 
 fn main -> int as
-  3 4 geo::norm :println
+  3 4 @geo::Point geo::norm :println
   -7 norm :println
   2 5 g::cells :println
   0

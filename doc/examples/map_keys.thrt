@@ -13,10 +13,10 @@ end
 
 fn main -> int as
   map::new[Point,str] let map::Map[Point,str] names in
-    0 0 "origin" addrof names :insert :is_some _
-    1 2 "corner" addrof names :insert :is_some _
-    "nothing" 1 2 addrof names :get :or :println
-    "nothing" 2 1 addrof names :get :or :println
+    0 0 @Point "origin" addrof names :insert :is_some _
+    1 2 @Point "corner" addrof names :insert :is_some _
+    "nothing" 1 2 @Point addrof names :get :or :println
+    "nothing" 2 1 @Point addrof names :get :or :println
     addrof names :free
   end
   0

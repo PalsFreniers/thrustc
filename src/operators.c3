@@ -11,7 +11,6 @@ struct Operator
 	bool          strict;
 	Function*     function;
 	List{Symbol*} params;
-	long          cells;
 	GenericOperator* generic;   // Of a candidate made from `operator[T]`, whose `function` has only a signature until
 	Symbol*[]        arguments; // the operator is chosen, with the types found for its parameters.
 	bool             reversed;  // The candidate takes the operands in the other order.
@@ -99,22 +98,13 @@ fn bool Operator.conflicts(&self, Operator* other)
 }
 
 <*
- Whether the cells at `start` of the stack are the operands, in the order given by `reversed`. Operands that
- are structs must come from a struct of the same type, other operands only need the same type.
+ Whether the values on top of the stack are the operands, in the order given by `reversed`.
 *>
 fn bool Operator.matches(&self, Stack* stack, bool reversed)
 {
-	if (stack.len() < self.cells) return false;
-	long position = stack.len() - self.cells;
-	for (sz i = 0; i < self.params.len(); i++)
-	{
-		Symbol* param = self.params[reversed ? self.params.len() - 1 - i : i];
-		foreach (member : param.members)
-		{
-			Cell cell = (*stack)[position++];
-			if (cell.type != member.type || (param.is_struct && cell.group != group_of(param))) return false;
-		}
-	}
+	sz count = self.params.len();
+	if (stack.len() < count) return false;
+	foreach (i, param : self.params) if ((*stack)[stack.len() - count + (reversed ? count - 1 - i : i)].type != param.type) return false;
 	return true;
 }
 
@@ -237,11 +227,7 @@ fn void Parser.operator(&self, Token* keyword)
 	List{Param} params;
 	function.signature = self.signature(AS, &params, symbol);
 	Operator operator = { .op = op, .strict = strict || op == STORE_T || op == AT, .function = function };
-	foreach (param : params)
-	{
-		operator.params.push(param.type);
-		operator.cells += param.type.members.len();
-	}
+	foreach (param : params) operator.params.push(param.type);
 	function.name = operator_name(op, &operator.params);
 	function.internal = function.export_name.len == 0;
 	self.check_operator(symbol, &operator, strict);
@@ -274,7 +260,7 @@ fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool str
 	if (op == LOAD_T)
 	{
 		DataType pointer = operator.params[0].type;
-		if (!pointer.is_typed_pointer() || signature.outs.len() != cells_of(pointer.pointee()).len || !self.yields(signature, pointer.pointee())) bad_accessor(symbol, "the operator `,` must take a `ptr T` and return a `T`");
+		if (!pointer.is_typed_pointer() || signature.outs.len() != 1 || signature.outs[0] != pointer.pointee()) bad_accessor(symbol, "the operator `,` must take a `ptr T` and return a `T`");
 	}
 	else if (op == STORE_T)
 	{
@@ -302,12 +288,6 @@ fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool str
 	}
 }
 
-fn bool Parser.yields(&self, Signature* signature, DataType type)
-{
-	foreach (i, member : cells_of(type)) if (signature.outs[i] != member.type) return false;
-	return true;
-}
-
 enum AtFit : int
 {
 	NOTHING,
@@ -317,7 +297,7 @@ enum AtFit : int
 }
 
 <*
- How the cells from `depth` fit this `operator at`. A view needs no struct behind it: an `alloc` pushes its cells.
+ How the values from `depth` fit this `operator at`.
 *>
 fn AtFit Operator.at_fit(&self, Stack* stack, long depth, int word)
 {
@@ -326,15 +306,12 @@ fn AtFit Operator.at_fit(&self, Stack* stack, long depth, int word)
 	long position = depth;
 	foreach (i, param : self.params)
 	{
-		foreach (member : param.members)
-		{
-			if (position >= stack.len()) return i ? CONTAINER : NOTHING;
-			Cell cell = (*stack)[position++];
-			if (cell.type == member.type && (!param.is_struct || param.type.is_slice() || cell.group == group_of(param))) continue;
-			if (!i) return NOTHING;
-			if (!convertible(cell, member.type, word)) return CONTAINER;
-			fit = CONVERTED;
-		}
+		if (position >= stack.len()) return i ? CONTAINER : NOTHING;
+		Cell cell = (*stack)[position++];
+		if (cell.type == param.type) continue;
+		if (!i) return NOTHING;
+		if (!convertible(cell, param.type, word)) return CONTAINER;
+		fit = CONVERTED;
 	}
 	return position == stack.len() ? fit : CONTAINER;
 }
@@ -387,7 +364,7 @@ fn bool Lowerer.call_at(&self, Op* op)
 		help("cast the indices to the types of the operator, for example with `@uint`");
 		abort_compilation();
 	}
-	Cell[] arguments = mem::talloc_array(Cell, found.cells);
+	Cell[] arguments = mem::talloc_array(Cell, found.params.len());
 	foreach_r (i, &argument : arguments) *argument = cast_cell(self, self.stack.pop()!!, found.function.signature.ins[i], self.bits);
 	self.emit_call(self.operator_function(found, open.token), arguments, open.token);
 	return true;
@@ -400,13 +377,9 @@ fn void Parser.check_not_builtin(&self, Token* symbol, Operator* operator)
 {
 	if (operator.op == AT)
 	{
-		// The cells of a view, then an integer: `array T` or `str`, or a length and an address given one by one.
-		Symbol* container = operator.params[0];
-		if (container.is_struct && !container.type.is_slice() && container.type != STR_TYPE) return;
-		List{DataType} cells;
-		cells.tinit();
-		foreach (param : operator.params) foreach (member : param.members) cells.push(member.type);
-		if (cells.len() != 3 || !cells[0].is_int() || !cells[1].is_typed_pointer() || !cells[2].base().is_int()) return;
+		DataType container = operator.params[0].type;
+		if (!container.is_slice() && container != STR_TYPE) return;
+		if (operator.params.len() != 2 || !operator.params[1].type.base().is_int()) return;
 		report(symbol, OPERATOR_DEFINED, "the operator `at` already exists for these types");
 		help("the compiler already indexes the arrays by integers: a program defines `at` for its own types, or for other indices");
 		abort_compilation();

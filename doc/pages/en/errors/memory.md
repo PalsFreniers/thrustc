@@ -84,25 +84,21 @@ fn main -> int as 0 end
 
 ## E0506: ambiguous union member
 
-A union is made from the values of one of its members, chosen by their exact types. Here two members of different types have the same values on the stack.
+A union is made from the value of one of its members, chosen by its exact type, or from the elements of an array member. Here two members take the same values.
 
 ```thrust
-struct Pair int a int b end
-struct Span int start int stop end
-union Shape Pair pair Span span end
-fn take Shape s as end
-fn main -> int as 1 2 take 0 end
+union Both int one alloc int list 1 end end
+fn take Both b as end
+fn main -> int as 1 take 0 end
 ```
 
 Write the member through a pointer to it, then read the union:
 
 ```thrust
-struct Pair int a int b end
-struct Span int start int stop end
-union Shape Pair pair Span span end
-alloc Shape shape end
-fn take Shape s as end
-fn main -> int as 1 2 shape @ptr(Pair) . shape , take 0 end
+union Both int one alloc int list 1 end end
+alloc Both both end
+fn take Both b as end
+fn main -> int as 1 both @ptr(int) . both , take 0 end
 ```
 
 ## E0507: values that are no union member

@@ -11,7 +11,7 @@ fn main -> int as
   4 body .Body.pos.y
   true body .Body.alive
   body ,Body.pos.x body ,Body.pos.y + :println
-  body ,Body.pos * :println
+  body ,Body.pos flatout * :println
   body.alive @int :println        // a member of an alloc
   body let ptr Body b in
     9 addrof b.pos.x .

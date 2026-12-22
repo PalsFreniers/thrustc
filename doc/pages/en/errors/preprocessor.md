@@ -13,7 +13,7 @@ fn main -> int as "hello _ _ 0 end
 Close the string:
 
 ```thrust
-fn main -> int as "hello" _ _ 0 end
+fn main -> int as "hello" _ 0 end
 ```
 
 ## E0102: unclosed character literal
@@ -41,7 +41,7 @@ fn main -> int as 'ab' _ 0 end
 Use a string for several bytes:
 
 ```thrust
-fn main -> int as "ab" _ _ 0 end
+fn main -> int as "ab" _ 0 end
 ```
 
 ## E0104: literal out of range

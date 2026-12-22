@@ -1,4 +1,4 @@
-[ERROR E0402] test/errors/str_runtime_equal.thrt:2:11 => invalid argument types for the `=` intrinsic: got `uint` and `ptr uint8`
+[ERROR E0402] test/errors/str_runtime_equal.thrt:2:11 => invalid argument types for the `=` intrinsic: got `str` and `str`
     2 |   "a" "b" = _
       |           ^
 aborting due to 1 previous error

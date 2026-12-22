@@ -29,7 +29,7 @@ fn main -> int as
   5 bump :println
   7 count .
   count , :println
-  3 4 origin .
+  3 4 @Vec origin .
   origin , sum_vec :println
   origin x_of :println
   origin 9 set_y

@@ -6,6 +6,6 @@ end
 
 fn main -> int as
   1 2 add[int] _
-  1 2 3 4 add[Point] _ _
+  1 2 @Point 3 4 @Point add[Point] _
   0
 end

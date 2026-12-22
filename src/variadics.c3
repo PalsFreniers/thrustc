@@ -53,51 +53,6 @@ fn long type_id(DataType type)
 	return (long)hash;
 }
 
-struct VaValue
-{
-	DataType type;
-	sz       start;
-	sz       count;
-}
-
-<*
- The cells of the stack from `height` up, as values: a struct is all of its cells.
-*>
-fn VaValue[] Lowerer.va_values(&self, sz height, Token* keyword, Token* end)
-{
-	List{VaValue} values;
-	values.tinit();
-	sz top = self.stack.len();
-	sz i = height;
-	while (i < top)
-	{
-		Cell cell = self.stack[i];
-		if (!cell.group)
-		{
-			values.push({ cell.type, i, 1 });
-			i++;
-			continue;
-		}
-		DataType type = (DataType)(cell.group - 1);
-		sz count = cells_of(type).len;
-		// The cells of the same struct type just below the block: a whole number of values, or one is cut.
-		sz below;
-		if (i == height) while (below < height && self.stack[height - below - 1].group == cell.group) below++;
-		sz run;
-		while (i + run < top && self.stack[i + run].group == cell.group) run++;
-		if (below % count || run % count)
-		{
-			report(keyword, VA_INIT_PART, "the values of `va_init` cut a `%s` in two", type.label());
-			note(end.loc, "the block ends here");
-			help("push the whole value inside the block, or none of it");
-			abort_compilation();
-		}
-		for (sz k = 0; k < run; k += count) values.push({ type, i + k, count });
-		i += run;
-	}
-	return values.array_view();
-}
-
 <*
  The end of `va_init`: the values that its block left above the stack it started from go into a block of
  the frame, and the stack gets its `va_list` instead.
@@ -106,8 +61,7 @@ fn void Lowerer.va_close(&self, Op* op)
 {
 	sz height = self.va_heights.pop()!!;
 	if (height > self.stack.len()) height = self.stack.len();
-	Token* keyword = self.unit.program.ops[op.operand].token;
-	VaValue[] values = self.va_values(height, keyword, op.token);
+	Cell[] values = self.stack.array_view()[height..];
 	long word = self.bits / 8;
 	long entry = self.va_entry_size();
 	long size = VA_HEADER + values.len * entry;
@@ -127,24 +81,24 @@ fn void Lowerer.va_close(&self, Op* op)
 	String base = self.address("%frame", self.frame);
 	self.frame += size;
 	self.store_cell(known_cell(UINT, values.len, op.token, self.bits), base, 0);
-	self.store_cell({ PTR, 0, false, op.token, self.address(base, c_form), 0 }, base, 8);
+	self.store_cell({ PTR, 0, false, op.token, self.address(base, c_form), {} }, base, 8);
 	DataType id_type = int_type(64, false, self.bits);
 	foreach (k, value : values)
 	{
 		long at = VA_HEADER + k * entry;
 		String name = value.type.label();
-		Cell place = { pointer_to(value.type), 0, false, op.token, self.address(base, offsets[k]), 0 };
+		Cell place = { pointer_to(value.type), 0, false, op.token, self.address(base, offsets[k]), {} };
 		self.store_cell(known_cell(id_type, type_id(value.type), op.token, self.bits), base, at);
-		self.store_cell({ PTR, 0, false, op.token, place.ir, 0 }, base, at + 8);
+		self.store_cell({ PTR, 0, false, op.token, place.ir, {} }, base, at + 8);
 		self.store_cell(known_cell(UINT, name.len, op.token, self.bits), base, at + 8 + word);
-		self.store_cell({ pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(name)), 0 }, base, at + 8 + 2 * word);
+		self.store_cell({ pointer_to(UINT8), 0, false, op.token, string::tformat("@str.%d", self.unit.intern(name)), {} }, base, at + 8 + 2 * word);
 		self.store_cell(known_cell(UINT32, value.type.bytes(word), op.token, self.bits), base, at + 8 + 3 * word);
 		self.store_cell(known_cell(UINT16, value.type.align(word), op.token, self.bits), base, at + 12 + 3 * word);
 		self.store_cell(known_cell(UINT8, (long)promotion(value.type, self.bits).ordinal, op.token, self.bits), base, at + 14 + 3 * word);
-		self.write(self.stack.array_view()[value.start:value.count], place, op.token, true);
+		self.write(value, place, op.token, true);
 	}
 	self.drop_to(height);
-	self.stack.push({ VA_LIST, 0, false, op.token, base, 0 });
+	self.stack.push({ VA_LIST, 0, false, op.token, base, {} });
 }
 
 fn void bad_va_method(Token* token, String message) @noreturn
@@ -186,14 +140,11 @@ fn void Lowerer.va_method(&self, Op* op)
 		case "type_name":
 			self.push_name(entry, op.token);
 		case "is":
-			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp eq i64 %s, %d", id.ir, type_id(op.type)), 0 });
+			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp eq i64 %s, %d", id.ir, type_id(op.type)), {} });
 		case "as":
 			// An `option::Option` of the model: whether the type satisfies it, its table and the address of the value.
 			String table = bare_model(op.type.info().symbol) ? entry : self.model_lookup(id.ir, op.type.info().symbol, op.token, op.space);
-			self.stack.push({ BOOL, 0, false, op.token, self.def("icmp ne ptr %s, null", table), 0 });
-			self.stack.push({ PTR, 0, false, op.token, table, 0 });
-			self.stack.push(self.load_cell(PTR, entry, 8, op.token));
-			foreach (&cell : self.stack.array_view()[self.stack.len() - 3..]) cell.group = group_of(op.symbol);
+			self.push_model_option(table, self.load_cell(PTR, entry, 8, op.token).ir, op);
 		case "get":
 			long check = self.checks++;
 			String same = self.def("icmp eq i64 %s, %d", id.ir, type_id(op.type));
@@ -211,9 +162,7 @@ fn void Lowerer.push_name(&self, String entry, Token* token, long at = 0)
 {
 	long word = self.bits / 8;
 	if (!at) at = 8 + word;
-	self.stack.push(self.load_cell(UINT, entry, at, token));
-	self.stack.push(self.load_cell(pointer_to(UINT8), entry, at + word, token));
-	foreach (&cell : self.stack.array_view()[self.stack.len() - 2..]) cell.group = group_of(STR_TYPE.info().symbol);
+	self.stack.push(self.load_value(STR_TYPE, entry, at, token));
 }
 
 fn void Lowerer.drop_to(&self, sz height)

@@ -24,7 +24,7 @@ alloc Tagged tagged end
 
 fn bits_of float32 value -> uint32 as value let Word w in w.bits end end
 
-fn make_size int32 x int32 y -> Shape as x y end
+fn make_size int32 x int32 y -> Shape as x y @Vec end
 
 fn area Shape shape -> int as shape.size.x shape.size.y * @int end
 

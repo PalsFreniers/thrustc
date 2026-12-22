@@ -49,15 +49,15 @@ fn dates as
     end
     t short time::format :println
   end
-  0 1 1 0 0 0 0 @uint32 show_date
-  9999 12 31 23 59 59 0 @uint32 show_date
-  10000 1 1 0 0 0 0 @uint32 show_date
-  2023 2 29 0 0 0 0 @uint32 show_date
-  2000 2 29 0 0 0 0 @uint32 show_date
-  1900 2 29 0 0 0 0 @uint32 show_date
-  2023 4 31 0 0 0 0 @uint32 show_date
-  2023 4 30 24 0 0 0 @uint32 show_date
-  2023 4 30 0 0 0 1000000000 @uint32 show_date
+  0 1 1 0 0 0 0 @uint32 @time::Date show_date
+  9999 12 31 23 59 59 0 @uint32 @time::Date show_date
+  10000 1 1 0 0 0 0 @uint32 @time::Date show_date
+  2023 2 29 0 0 0 0 @uint32 @time::Date show_date
+  2000 2 29 0 0 0 0 @uint32 @time::Date show_date
+  1900 2 29 0 0 0 0 @uint32 @time::Date show_date
+  2023 4 31 0 0 0 0 @uint32 @time::Date show_date
+  2023 4 30 24 0 0 0 @uint32 @time::Date show_date
+  2023 4 30 0 0 0 1000000000 @uint32 @time::Date show_date
   9999 12 31 23 59 59 0 @uint32 let time::Date d in d :time unwrap 1 @int64 time::seconds + :date :is_none :println end
   "2026-12-20T18:50:03+01:00" time::parse show_text
   "2026-12-20T18:50:03.25-05:30" time::parse show_text

@@ -92,7 +92,7 @@ fn main -> int as 1 2 _ end
 
 ## E0407: cast invalide
 
-Un cast convertit une valeur entre entiers, bools, pointeurs et flottants. Une chaîne et une struct sont plusieurs valeurs, et un flottant ne se convertit que depuis et vers des nombres.
+Un cast convertit une valeur entre entiers, bools, pointeurs et flottants. Un cast vers une struct prend les valeurs de ses membres, dans leur ordre, et `flatout` les redonne. Un flottant ne se convertit que depuis et vers des nombres.
 
 ```thrust
 fn main -> int as true @float64 _ 0 end
@@ -231,22 +231,6 @@ fn first -> int as 5 option::some[int] unwrap end
 fn main -> int as first end
 ```
 
-## E0415: `va_init` coupe une struct
-
-Les valeurs de `va_init` sont les cellules que son bloc laisse au-dessus de la pile de départ, et une struct doit y être entière : ici le bloc copie un membre de `p`.
-
-```thrust
-struct Pair int a int b end
-fn main -> int as 1 2 let Pair p in p va_init dup end _ _ _ end 0 end
-```
-
-Poser la valeur entière dans le bloc :
-
-```thrust
-struct Pair int a int b end
-fn main -> int as 1 2 let Pair p in va_init p end _ end 0 end
-```
-
 ## E0416: une méthode de `va_list` avec ou sans type
 
 `:get` et `:is` d'un `va_list` prennent le type de la valeur entre crochets ; `:len`, `:type` et `:type_name` n'en prennent pas, ni les méthodes des autres types.
@@ -293,4 +277,35 @@ Inclure `std/crt/rebind` :
 // thrust --target elf-x64
 addin "std/crt/rebind"
 fn main -> int as va_init 1 end va_rebind _ 0 end
+```
+
+## E0419: `flatout` sur une valeur qui n'est pas une struct
+
+`flatout` remplace une struct, une `str` ou un `array` par ses membres. Les autres valeurs n'en ont pas, une union n'a pas de membre fixe, et ceux d'une valeur d'un model lui sont propres.
+
+```thrust
+fn main -> int as 5 flatout _ 0 end
+```
+
+Utilisez-le sur une struct :
+
+```thrust
+struct Point int x int y end
+fn main -> int as 3 4 @Point flatout _ _ 0 end
+```
+
+## E0420: struct utilisée comme un entier
+
+Les mots de mémoire `.8` à `.64` et les appels système prennent des entiers et des adresses. Une struct, `str` comprise, est une seule valeur de plusieurs membres.
+
+```thrust
+alloc any cell 8 end
+fn main -> int as "hello" cell .64 0 end
+```
+
+Remplacez-la par ses membres avec `flatout`, ici pour garder la longueur :
+
+```thrust
+alloc any cell 8 end
+fn main -> int as "hello" flatout _ cell .64 0 end
 ```

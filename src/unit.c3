@@ -62,20 +62,21 @@ fn String Unit.parameter_type_first(&self, DataType type)
 
 fn String Unit.return_type(&self, Signature* signature)
 {
-	switch (signature.outs.len())
+	DataType[] types = leaf_types(signature.outs.array_view());
+	switch (types.len)
 	{
 		case 0:  return "void";
-		case 1:  return self.parameter_type_first(signature.outs[0]);
-		default: return self.struct_type(signature);
+		case 1:  return self.parameter_type_first(types[0]);
+		default: return self.struct_type(types);
 	}
 }
 
-fn String Unit.struct_type(&self, Signature* signature)
+fn String Unit.struct_type(&self, DataType[] types)
 {
 	DString text;
 	text.init(tmem);
 	text.append("{ ");
-	foreach (i, type : signature.outs)
+	foreach (i, type : types)
 	{
 		if (i) text.append(", ");
 		text.append(self.ir_type(type));
@@ -202,7 +203,7 @@ fn void Unit.append_declaration(&self, DString* out, Function* function)
 {
 	DString parameters;
 	parameters.init(tmem);
-	foreach (i, type : function.signature.ins)
+	foreach (i, type : leaf_types(function.signature.ins.array_view()))
 	{
 		if (i) parameters.append(", ");
 		parameters.append(self.parameter_type(type));

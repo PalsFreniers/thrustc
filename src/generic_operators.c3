@@ -167,53 +167,6 @@ fn Symbol* Parser.known_symbol(&self, DataType type)
 }
 
 <*
- The type of the operand whose first cell, or last one when `down`, is at `position`, which moves past it; null
- when the stack ends there. An `alloc` pushes the cells of a view without its struct.
-*>
-fn Symbol* Parser.operand_at(&self, Stack* stack, long* position, String pattern, bool down)
-{
-	long at = *position;
-	long left = down ? at + 1 : stack.len() - at;
-	if (left <= 0) return null;
-	Cell cell = (*stack)[at];
-	long taken = 1;
-	Symbol* symbol;
-	if (pattern.starts_with("array(") && left > 1)
-	{
-		DataType data = (*stack)[down ? at : at + 1].type;
-		if (!data.is_typed_pointer()) return null;
-		Symbol* element = self.known_symbol(data.pointee());
-		if (!element) return null;
-		symbol = self.slice_symbol(element);
-		taken = 2;
-	}
-	else
-	{
-		symbol = self.known_symbol(cell.type);
-		if (cell.group)
-		{
-			// The whole struct, or a member left alone.
-			Symbol* whole = ((DataType)(cell.group - 1)).info().symbol;
-			long count = whole.members.len();
-			long first = down ? at + 1 - count : at;
-			bool complete = count <= left;
-			for (long i = 0; complete && i < count; i++)
-			{
-				Cell part = (*stack)[first + i];
-				complete = part.group == cell.group && part.type == whole.members[i].type;
-			}
-			if (complete)
-			{
-				symbol = whole;
-				taken = count;
-			}
-		}
-	}
-	*position = down ? at - taken : at + taken;
-	return symbol;
-}
-
-<*
  The operator that `source` makes for the types of `operands`, null for one that is missing; false when they do
  not give all its type parameters. Its function has only the signature.
 *>
@@ -238,11 +191,7 @@ fn bool Parser.candidate(&self, GenericOperator* source, Symbol*[] operands, Tok
 	self.leave_generic();
 	self.unbind(mark);
 	*made = { .op = source.op, .strict = source.strict, .function = function, .generic = source, .arguments = arguments };
-	foreach (param : params)
-	{
-		made.params.push(param.type);
-		made.cells += param.type.members.len();
-	}
+	foreach (param : params) made.params.push(param.type);
 	return true;
 }
 
@@ -266,18 +215,17 @@ fn List{Operator} Lowerer.generic_candidates(&self, Intrinsic op, Token* use, lo
 			for (int turn = 0; turn < (count == 2 && !source.strict ? 2 : 1); turn++)
 			{
 				Symbol*[] operands = mem::temp_array(Symbol*, count);
-				long position = op == AT ? depth : self.stack.len() - 1;
+				long first = op == AT ? depth : self.stack.len() - (long)count;
 				if (pointer != NO_TYPE)
 				{
 					operands[^1] = method_parser.known_symbol(pointer);
 				}
 				else
 				{
-					for (sz k = 0; k < count; k++)
+					foreach (i, &operand : operands)
 					{
-						sz i = op == AT || turn ? k : count - 1 - k;
-						operands[i] = method_parser.operand_at(&self.stack, &position, source.operands[i], op != AT);
-						if (!operands[i] && op == AT) break;
+						long position = first + (long)(turn ? count - 1 - i : i);
+						if (position >= 0 && position < self.stack.len()) *operand = method_parser.known_symbol(self.stack[position].type);
 					}
 				}
 				Operator candidate;
