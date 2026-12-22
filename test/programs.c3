@@ -277,6 +277,20 @@ fn void lists_check_their_indexes() @test
 	test::eq(outcome.run.err, "std::list::List:get: the index is out of the list\n");
 }
 
+fn void at_stops_out_of_a_list() @test
+{
+	Outcome outcome = build_and_run("list_at");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::list::List at: the index is out of the list\n");
+}
+
+fn void at_stops_on_a_key_that_a_map_has_not() @test
+{
+	Outcome outcome = build_and_run("map_at");
+	test::eq(outcome.run.code, 101);
+	test::eq(outcome.run.err, "std::map::Map at: the key is not in the map\n");
+}
+
 fn void hashes_are_siphash_on_every_linux() @test
 {
 	foreach (target : LINUX_TARGETS) expect_output("hashes", target, "-O2");

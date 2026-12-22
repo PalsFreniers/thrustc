@@ -71,6 +71,14 @@ namespace list
     i self slot[T] ,T option::some[T]
   end
 
+  // `at l i end`: the address of element `i`, valid until the list grows or is freed; `i` out of the list stops the
+  // program. A copy of the list has the same elements.
+  operator[T] at ptr List[T] self uint i -> ptr T as
+    if i self.len >= go "std::list::List at" outside end
+    i self slot[T] @ptr(T)
+  end
+  operator[T] at List[T] self uint i -> ptr T as addrof self let ptr List[T] l in at l i end end end
+
   // Replaces element `i`; `i` out of the list stops the program.
   fn List[T]:set T value uint i ptr List[T] self as
     if i self.len >= go "std::list::List:set" outside end

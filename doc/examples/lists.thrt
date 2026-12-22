@@ -11,6 +11,8 @@ fn main -> int as
     "ada" 7 addrof scores :push
     "bob" 9 addrof scores :push
     "cy" 7 addrof scores :push
+    // One more point for bob: `at` gives the address of the element.
+    at scores 1 end let ptr Score bob in bob.points 1 + addrof bob.points . end
     // Stable: ada stays before cy.
     addrof higher addrof scores :sort_by
     addrof scores :view let array Score all in

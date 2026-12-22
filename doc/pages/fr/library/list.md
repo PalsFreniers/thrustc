@@ -22,6 +22,7 @@ Une `List[T]` a les champs `data`, `len`, `capacity` et `pool`, comme une `str::
 | `:view` | `ptr List[T] -> array T` | Les éléments en vue, valable jusqu'à ce que la liste grandisse ou soit libérée. |
 | `:get` | `uint i ptr List[T] -> T` | L'élément `i`. |
 | `:try_get` | `uint i ptr List[T] -> Option[T]` | L'élément `i`, `none` hors de la liste. |
+| `at l i end` | `-> ptr T` | L'adresse de l'élément `i`, pour le lire avec `,` ou l'écrire avec `.`, valable jusqu'à ce que la liste grandisse ou soit libérée. `l` est une `List[T]` ou un `ptr List[T]`. |
 | `:set` | `T value uint i ptr List[T]` | Remplace l'élément `i`. |
 | `:push` | `T value ptr List[T]` | Ajoute `value` à la fin. |
 | `:pop` | `ptr List[T] -> Option[T]` | Retire le dernier élément et le donne, `none` quand la liste est vide. |
@@ -35,7 +36,7 @@ Une `List[T]` a les champs `data`, `len`, `capacity` et `pool`, comme une `str::
 | `:swap` | `uint i uint j ptr List[T]` | Échange les éléments `i` et `j`. |
 | `:reverse` | `ptr List[T]` | Les éléments dans l'autre ordre. |
 
-Un indice hors de la liste arrête le programme avec le nom de la méthode, comme `std::list::List:get: the index is out of the list`, et le code 101 ; `:try_get` et `:pop` donnent `none` à la place.
+Un indice hors de la liste arrête le programme avec le nom de la méthode, ou `std::list::List at`, comme `std::list::List:get: the index is out of the list`, et le code 101 ; `:try_get` et `:pop` donnent `none` à la place.
 
 ## Chercher et trier
 

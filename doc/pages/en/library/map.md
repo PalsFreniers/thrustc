@@ -11,6 +11,7 @@
 | `:insert` | `K key V value ptr Map[K,V] -> Option[V]` | Gives `key` the value `value`, and gives the value that it had, `none` for a new key. |
 | `:get` | `K key ptr Map[K,V] -> Option[V]` | The value of `key`. |
 | `:get_ptr` | `K key ptr Map[K,V] -> Option[ptr V]` | The address of the value of `key`, to change it in place. |
+| `at m key end` | `-> ptr V` | The address of the value of `key`, to read it with `,` or write it with `.`; a key that is not there stops the program with `std::map::Map at: the key is not in the map` and the code 101. `m` is a `Map[K,V]` or a `ptr Map[K,V]`. |
 | `:remove` | `K key ptr Map[K,V] -> Option[V]` | Removes `key` and gives its value. |
 | `:contains` | `K key ptr Map[K,V] -> bool` | Whether `key` is there. |
 | `:len` | `ptr Map[K,V] -> uint` | The number of keys. |

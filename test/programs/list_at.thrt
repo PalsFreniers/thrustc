@@ -1,0 +1,5 @@
+// `at` out of a list stops the program.
+addin "std/list"
+use std
+
+fn main -> int as list::new[int] let list::List[int] l in 1 addrof l :push at l 1 end , end end

@@ -45,6 +45,16 @@ namespace map
     end
   end
 
+  // `at m key end`: the address of the value of `key`, valid until the map changes; a key that is not there stops the
+  // program. A copy of the map has the same values.
+  operator[K,V] at ptr Map[K,V] self K key -> ptr V as
+    key self :get_ptr let option::Option[ptr(V)] place in
+      if place.present ! go "std::map::Map at" "the key is not in the map" option::fail end
+      place.value
+    end
+  end
+  operator[K,V] at Map[K,V] self K key -> ptr V as addrof self let ptr Map[K,V] m in at m key end end end
+
   fn Map[K,V]:contains K key ptr Map[K,V] self -> bool as
     key key hash_of[K] addrof self.table :find self.table.len !=
   end

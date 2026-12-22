@@ -26,7 +26,7 @@ operator[T] * Pair[Box[T],ptr(T)] p int k -> T as p.left.value p.right , + k @T 
 // `at` with a constant parameter, two forms on the same container, and an index of type `T`.
 operator[T,uint N] at ptr Row[T,N] row uint i -> ptr T as at row.cells i end end
 operator[T,uint N] at ptr Row[T,N] row str name -> uint as name.len N + end
-operator[T] at ptr list::List[T] l uint i -> ptr T as l :view let array T all in at all i end end end
+operator[T] at ptr list::List[T] l str name -> uint as l :len name.len + end
 operator[K,V] at Pair[K,V] p K key -> V as if key p.left = go p.right else p.right p.right + end end
 operator[T] at array Box[T] all bool last -> T as if last go at all all.len 1 - end , else at all 0 end , end let Box[T] b in b.value end end
 operator[T] at Slot[T] slot uint i -> T as slot let Slot[T] s in s.value end end
@@ -76,6 +76,7 @@ fn main -> int as
     at l 1 end , :println
     21 at l 1 end .
     at l 0 1 + end , :println
+    at l "four" end :println
     l :free
   end
   5 at row 3 end .

@@ -22,6 +22,7 @@ A `List[T]` has the fields `data`, `len`, `capacity` and `pool`, as a `str::Stri
 | `:view` | `ptr List[T] -> array T` | The elements as a view, valid until the list grows or is freed. |
 | `:get` | `uint i ptr List[T] -> T` | Element `i`. |
 | `:try_get` | `uint i ptr List[T] -> Option[T]` | Element `i`, `none` out of the list. |
+| `at l i end` | `-> ptr T` | The address of element `i`, to read it with `,` or write it with `.`, valid until the list grows or is freed. `l` is a `List[T]` or a `ptr List[T]`. |
 | `:set` | `T value uint i ptr List[T]` | Replaces element `i`. |
 | `:push` | `T value ptr List[T]` | Adds `value` at the end. |
 | `:pop` | `ptr List[T] -> Option[T]` | Removes the last element and gives it, `none` when the list is empty. |
@@ -35,7 +36,7 @@ A `List[T]` has the fields `data`, `len`, `capacity` and `pool`, as a `str::Stri
 | `:swap` | `uint i uint j ptr List[T]` | Exchanges elements `i` and `j`. |
 | `:reverse` | `ptr List[T]` | The elements in the other order. |
 
-An index out of the list stops the program with the name of the method, such as `std::list::List:get: the index is out of the list`, and the code 101; `:try_get` and `:pop` give `none` instead.
+An index out of the list stops the program with the name of the method, or `std::list::List at`, such as `std::list::List:get: the index is out of the list`, and the code 101; `:try_get` and `:pop` give `none` instead.
 
 ## Searching and sorting
 

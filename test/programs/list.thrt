@@ -42,6 +42,18 @@ fn main -> int as
     addrof by_text addrof words :sort_by
     0 @uint during dup 4 @uint < go let uint i in i addrof words :get :print " " :print i 1 + end end _ "" :println
   end
+  // `at` reads and writes in place, by value and by pointer.
+  list::new[int] let list::List[int] l in
+    0 during dup 6 < go let int i in i 10 * addrof l :push i 1 + end end _
+    77 at l 2 end .
+    addrof l let ptr list::List[int] p in 2 @uint let uint i in at p i end , :print " " :print at l i 3 + end , :println end end
+    addrof l :free
+  end
+  list::new[Pair] let list::List[Pair] pairs in
+    4 5 addrof pairs :push
+    at pairs 0 end let ptr Pair p in 6 addrof p.order . p.key :print ":" :print p.order :println end
+    addrof pairs :free
+  end
   mem::arena::create let ptr mem::Arena pool in
     pool list::new_in[int64] let list::List[int64] big in
       0 @int64 during dup 10000 @int64 < go let int64 i in 10000 @int64 i - addrof big :push i 1 @int64 + end end _

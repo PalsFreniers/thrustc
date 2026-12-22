@@ -1,0 +1,5 @@
+// `at` on a key that is not in the map stops the program.
+addin "std/map"
+use std
+
+fn main -> int as map::new[str,int] let map::Map[str,int] m in at m "ada" end , end end
