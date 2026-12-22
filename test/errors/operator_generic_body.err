@@ -1,0 +1,6 @@
+[ERROR E0402] test/errors/operator_generic_body.thrt:2:62 => invalid argument types for the `+` intrinsic: got `bool` and `bool`
+    2 | operator[T] + Box[T] a Box[T] b -> Box[T] as a.value b.value + end
+      |                                                              ^
+[NOTE] test/errors/operator_generic_body.thrt:3:47 => instantiated from `+`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0402`.

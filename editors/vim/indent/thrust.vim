@@ -14,7 +14,7 @@ if exists('*GetThrustIndent')
   finish
 endif
 
-let s:openers = '^\%(if\|during\|define\|alloc\|fn\|const\|struct\|union\|enum\|operator\|at\|extern\|static_assert\|let\|peek\)$'
+let s:openers = '^\%(if\|during\|define\|alloc\|fn\|const\|struct\|union\|enum\|operator\%(\[.*\)\?\|at\|extern\|static_assert\|let\|peek\)$'
 let s:closers = '^\%(end\|else\|elif\)$'
 
 " The words of a line, without its strings, characters and comments.

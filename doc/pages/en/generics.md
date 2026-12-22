@@ -56,6 +56,8 @@ In a struct or a union, `T... items` is one member for each type, `items.0`, `it
 
 @example generic_packs
 
+Operators can be generic too, `operator[T]`: see [generic operators](operators).
+
 ## Checks
 
 At the declaration, the compiler checks the type parameters and the blocks of the function. The rest is checked for each instance, as if the function were written with its types: `a b >` must be valid for the types given. An error in an instance shows where the instance comes from, with a note `instantiated from max[int]`. A generic function that is never used is not checked further. `static_assert` with `istype` can require a type.

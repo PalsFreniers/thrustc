@@ -1,0 +1,4 @@
+struct Box[T] T value end
+operator[T] at ptr Box[T] box uint i -> ptr T as box @ptr(T) end
+alloc Box[int] box 1 end
+fn main -> int as at box true end , end

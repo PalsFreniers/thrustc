@@ -191,6 +191,14 @@ fn void at_operators_take_a_container_and_an_index() @test => expect_diagnostic(
 fn void at_operators_return_a_value() @test => expect_diagnostic("operator_at_result");
 fn void at_operators_leave_the_arrays_alone() @test => expect_diagnostic("operator_at_builtin");
 fn void at_operators_need_their_indices() @test => expect_diagnostic("operator_at_index");
+fn void generic_operators_do_not_overlap() @test => expect_diagnostic("operator_generic_duplicate");
+fn void generic_operators_need_a_generic_operand() @test => expect_diagnostic("operator_generic_bare");
+fn void generic_operators_find_all_their_types() @test => expect_diagnostic("operator_generic_undeduced");
+fn void generic_operators_want_their_models() @test => expect_diagnostic("operator_generic_bound");
+fn void generic_operators_check_their_body_when_used() @test => expect_diagnostic("operator_generic_body");
+fn void generic_operators_check_their_result_when_used() @test => expect_diagnostic("operator_generic_result");
+fn void generic_at_operators_need_their_indices() @test => expect_diagnostic("operator_generic_at");
+fn void generic_operators_close_their_parameters() @test => expect_diagnostic("operator_generic_syntax");
 fn void at_operators_are_not_chosen_at_random() @test => expect_diagnostic("operator_at_ambiguous");
 
 fn void accessor_sugar_needs_the_right_pointer() @test => expect_diagnostic("sugar_pointer_type");

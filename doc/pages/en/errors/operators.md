@@ -162,3 +162,21 @@ Push the address of the function last:
 fn double int n -> int as n 2 * end
 fn main -> int as 1 addrof double funcall end
 ```
+
+## E0710: generic operator that cannot find its types
+
+The types of `operator[T]` come from its operands, at each use. An operand names a generic struct or union, such as `Box[T]` or `ptr List[T]`: an operator on `T` alone would take every type. Each type parameter is in the type of an operand.
+
+```thrust
+struct Box[T] T value end
+operator[T,U] ~ Box[T] a -> U as a.value @U end
+fn main -> int as 0 end
+```
+
+Keep the parameters that the operands give:
+
+```thrust
+struct Box[T] T value end
+operator[T] ~ Box[T] a -> T as a.value end
+fn main -> int as 0 end
+```

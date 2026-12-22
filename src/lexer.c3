@@ -271,6 +271,8 @@ fn Token* Lexer.next(&self, bool same_line = false)
 				end++;
 			default:
 				while (end < source.len && !source[end].is_space()) end++;
+				// `operator[T]`: the keyword, then the word of its type parameters.
+				if (source[start .. end - 1].starts_with("operator[")) end = start + "operator".len;
 				token.text = source[start .. end - 1];
 				token.str = token.text;
 				if (try number = parse_int(token.text))

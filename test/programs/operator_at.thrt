@@ -7,6 +7,7 @@ struct Pair int a int b end
 type int as Bits
 alloc Matrix grid 1 end
 alloc int plain 3 end
+alloc uint64 keys_room 1 end
 
 // Two indices, an address.
 operator at ptr Matrix m uint row uint column -> ptr int as at m.cells row 3 * column + end end
@@ -17,6 +18,9 @@ operator at Pair p str name -> int as if name "a" = go p.a else p.b end end
 operator at Bits bits uint i -> bool as bits @int i >> 1 & 0 != end
 // Another index for an array.
 operator at array int values str name -> int as name.len @int values.len @int * end
+
+union Key int number float64 real end
+operator at Key container Key index -> int as container let Key a in index let Key b in a.number 10 * b.number + end end end
 
 fn show array int values as at values 1 end , :println at values "four" end :println end
 
@@ -32,5 +36,6 @@ fn main -> int as
   9 at plain 1 end .
   at plain at plain 1 end , 8 - end , :println
   plain show
+  keys_room @ptr(Key) let ptr Key k in 4 k @ptr(int) . at k , k , end :println end
   0
 end

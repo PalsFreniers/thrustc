@@ -1,0 +1,4 @@
+struct Box[T] T value end
+model Sized has fn size -> int end end
+operator[T is Sized] ~ Box[T] a -> int as 1 end
+fn main -> int as 1 let Box[int] a in a ~ end end

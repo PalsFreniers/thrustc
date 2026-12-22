@@ -311,12 +311,12 @@ fn void Lowerer.store_cell(&self, Cell cell, String pointer, long offset)
 *>
 fn void Lowerer.read(&self, Cell pointer, Token* token, bool native = false)
 {
-	Operator* custom = native ? null : self.unit.program.accessor(LOAD_T, pointer.type);
+	Function* custom = native ? null : self.accessor(LOAD_T, pointer.type, token);
 	if (custom)
 	{
 		Cell[] arguments = mem::talloc_array(Cell, 1);
 		arguments[0] = pointer;
-		self.emit_call(custom.function, arguments, token);
+		self.emit_call(custom, arguments, token);
 		return;
 	}
 	DataType type = pointer.type.pointee();
@@ -335,13 +335,13 @@ fn void Lowerer.read(&self, Cell pointer, Token* token, bool native = false)
 *>
 fn void Lowerer.write(&self, Cell[] values, Cell pointer, Token* token, bool native = false)
 {
-	Operator* custom = native ? null : self.unit.program.accessor(STORE_T, pointer.type);
+	Function* custom = native ? null : self.accessor(STORE_T, pointer.type, token);
 	if (custom)
 	{
 		Cell[] arguments = mem::talloc_array(Cell, values.len + 1);
 		foreach (i, value : values) arguments[i] = value;
 		arguments[values.len] = pointer;
-		self.emit_call(custom.function, arguments, token);
+		self.emit_call(custom, arguments, token);
 		return;
 	}
 	DataType type = pointer.type.pointee();

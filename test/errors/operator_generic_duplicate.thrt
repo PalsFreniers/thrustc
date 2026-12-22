@@ -1,0 +1,4 @@
+struct Box[T] T value end
+operator[T] + Box[T] a Box[T] b -> Box[T] as a.value b.value + end
+operator[U] + Box[U] a Box[U] b -> Box[U] as b.value a.value + end
+fn main -> int as 1 let Box[int] a in a a + let Box[int] b in b.value end end end

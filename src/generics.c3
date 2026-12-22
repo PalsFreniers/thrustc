@@ -50,6 +50,51 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 	base.loc.len = (int)open;
 	if (!method.len) self.check_new(base);
 	Generic* generic = mem::tnew(Generic, { .keyword = keyword, .name = base, .pending = *pending, .limit = self.expansion_limit });
+	self.type_parameters(generic, name, open, method.len > 0);
+	bool found = self.generic_words(generic);
+	DString header;
+	header.tinit();
+	header.appendf(method.len ? "%s %s:%s" : "%s %s", keyword.text, name.text, method);
+	if (keyword.keyword == FUNCTION)
+	{
+		if (!found) fail(base, SIGNATURE_SYNTAX, "the generic function `%s` has no `as` between its signature and its body", base.text);
+		foreach (word : generic.words.array_view()[:generic.body - 1]) header.appendf(" %s", word.text);
+	}
+	else
+	{
+		// The members of a struct or a union are all its words.
+		generic.body = 0;
+	}
+	SymbolKind kind = keyword.keyword == FUNCTION ? GENERIC : GENERIC_TYPE;
+	String key = self.qualified(base.text);
+	if (method.len)
+	{
+		key = string::tformat("%s:%s", owner.name, method);
+		self.new_method(base, key);
+		sz count = self.generics.get(owner.name)!!.parameters.len();
+		if (generic.parameters.len() != count)
+		{
+			report(name, TYPE_ARGUMENT_COUNT, "the methods of `%s` take its %d type parameter%s but %d %s given", owner.name, count, count == 1 ? "" : "s", generic.parameters.len(), generic.parameters.len() == 1 ? "is" : "are");
+			note(owner.token.loc, "`%s` is declared here", owner.name);
+			help("name the type parameters of the struct, in order: they are bound to the types of the instance");
+			abort_compilation();
+		}
+		if (generic.pack != self.generics.get(owner.name)!!.pack)
+		{
+			bad_type_parameters(name, string::tformat("the last type parameter of `%s` is %s: write it %s", owner.name, generic.pack ? "a type" : "a pack", generic.pack ? "without `...`" : "with `...`, such as `T...`"));
+		}
+	}
+	Symbol* symbol = self.declare(key, { .kind = kind, .token = base, .text = header.str_view(), .deprecated = pending.deprecated });
+	generic.names = self.save_names();
+	generic.full = symbol.name;
+	self.generics.set(symbol.name, generic);
+}
+
+<*
+ The parameters of `generic` between the brackets of `name`, which opens them at `open`.
+*>
+fn void Parser.type_parameters(&self, Generic* generic, Token* name, sz open, bool method = false)
+{
 	List{Token*} pieces = self.parameter_pieces(name, open);
 	if (pieces.len() == 1) bad_type_parameters(name, "the type parameters must be names between `[` and `]`, separated by commas");
 	sz at;
@@ -102,7 +147,7 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 		if (at < pieces.len() && pieces[at].text == "is")
 		{
 			if (value_type != NO_TYPE) bad_type_parameters(pieces[at], string::tformat("the constant parameter `%s` takes a value, which satisfies no model", parameter));
-			if (method.len) bad_type_parameters(pieces[at], "the methods of a generic type take the models of its type parameters from its declaration");
+			if (method) bad_type_parameters(pieces[at], "the methods of a generic type take the models of its type parameters from its declaration");
 			while (true)
 			{
 				at++;
@@ -116,12 +161,19 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 		if (pieces[at].text != ",") bad_type_parameters(pieces[at], string::tformat("expected `,` or `]` after `%s` but found `%s`", pieces[at - 1].text, pieces[at].text));
 		at++;
 	}
+}
+
+<*
+ The words of `generic` up to its `end`; false when none of them is the `as` before its body.
+*>
+fn bool Parser.generic_words(&self, Generic* generic)
+{
 	int depth;
 	bool found;
 	while (true)
 	{
 		Token*? popped = self.next();
-		if (catch popped) unclosed_definition(base, string::tformat("expected `end` at the end of the %s", what_generic(keyword)));
+		if (catch popped) unclosed_definition(generic.name, string::tformat("expected `end` at the end of the %s", what_generic(generic.keyword)));
 		Token* token = popped;
 		if (token.kind == KEYWORD)
 		{
@@ -146,42 +198,7 @@ fn void Parser.generic_declaration(&self, Token* keyword, Token* name, Pending* 
 		}
 		generic.words.push(token);
 	}
-	DString header;
-	header.tinit();
-	header.appendf(method.len ? "%s %s:%s" : "%s %s", keyword.text, name.text, method);
-	if (keyword.keyword == FUNCTION)
-	{
-		if (!found) fail(base, SIGNATURE_SYNTAX, "the generic function `%s` has no `as` between its signature and its body", base.text);
-		foreach (word : generic.words.array_view()[:generic.body - 1]) header.appendf(" %s", word.text);
-	}
-	else
-	{
-		// The members of a struct or a union are all its words.
-		generic.body = 0;
-	}
-	SymbolKind kind = keyword.keyword == FUNCTION ? GENERIC : GENERIC_TYPE;
-	String key = self.qualified(base.text);
-	if (method.len)
-	{
-		key = string::tformat("%s:%s", owner.name, method);
-		self.new_method(base, key);
-		sz count = self.generics.get(owner.name)!!.parameters.len();
-		if (generic.parameters.len() != count)
-		{
-			report(name, TYPE_ARGUMENT_COUNT, "the methods of `%s` take its %d type parameter%s but %d %s given", owner.name, count, count == 1 ? "" : "s", generic.parameters.len(), generic.parameters.len() == 1 ? "is" : "are");
-			note(owner.token.loc, "`%s` is declared here", owner.name);
-			help("name the type parameters of the struct, in order: they are bound to the types of the instance");
-			abort_compilation();
-		}
-		if (generic.pack != self.generics.get(owner.name)!!.pack)
-		{
-			bad_type_parameters(name, string::tformat("the last type parameter of `%s` is %s: write it %s", owner.name, generic.pack ? "a type" : "a pack", generic.pack ? "without `...`" : "with `...`, such as `T...`"));
-		}
-	}
-	Symbol* symbol = self.declare(key, { .kind = kind, .token = base, .text = header.str_view(), .deprecated = pending.deprecated });
-	generic.names = self.save_names();
-	generic.full = symbol.name;
-	self.generics.set(symbol.name, generic);
+	return found;
 }
 
 <*

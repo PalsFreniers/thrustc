@@ -1,0 +1,8 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":1,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"thrust"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/generic_operators.thrt","diagnostics":[]}}
+{"jsonrpc":"2.0","id":10,"result":{"contents":{"kind":"markdown","value":"```thrust\nstruct Box[int]\n```\nsize 8, alignment 8"},"range":{"start":{"line":1,"character":14},"end":{"line":1,"character":17}}}}
+{"jsonrpc":"2.0","id":11,"result":{"contents":{"kind":"markdown","value":"```thrust\nBox[int] a\n```\nbinding"},"range":{"start":{"line":1,"character":45},"end":{"line":1,"character":46}}}}
+{"jsonrpc":"2.0","id":12,"result":{"uri":"file:///virtual/generic_operators.thrt","range":{"start":{"line":0,"character":16},"end":{"line":0,"character":21}}}}
+{"jsonrpc":"2.0","id":13,"result":{"contents":{"kind":"markdown","value":"```thrust\nBox[int] a\n```\nbinding"},"range":{"start":{"line":4,"character":4},"end":{"line":4,"character":5}}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///virtual/generic_operators.thrt","diagnostics":[{"range":{"start":{"line":1,"character":61},"end":{"line":1,"character":62}},"severity":1,"source":"thrust","message":"invalid argument types for the `+` intrinsic: got `bool` and `bool`","code":"E0402","relatedInformation":[{"location":{"uri":"file:///virtual/generic_operators.thrt","range":{"start":{"line":4,"character":8},"end":{"line":4,"character":9}}},"message":"instantiated from `+`"}]}]}}
+{"jsonrpc":"2.0","id":2,"result":null}

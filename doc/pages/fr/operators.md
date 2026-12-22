@@ -17,6 +17,20 @@ Un programme peut donner un sens à `+ - * / % << >> & | ^ = != < > <= >= [+] [-
 
 @example operators
 
+## Opérateurs génériques
+
+```text
+operator[T] [strict] <symbole> <type> <nom> … -> <type> as <corps> end
+```
+
+Les paramètres de type suivent le mot-clé, comme ceux d'une [fonction générique](generics) : `[T,U]`, `[T is Ordered]`, `[T,uint N]`, mais pas de paquet. Tout opérateur peut être générique, `at`, `,` et `.` aussi. Rien ne donne les types à l'emploi : ils sont trouvés d'après les opérandes sur la pile.
+
+- Au moins un opérande nomme une struct ou une union générique, comme `Box[T]` ou `ptr List[T]`, et chaque paramètre est dans le type d'un opérande.
+- Un opérateur écrit pour exactement ces types, comme `Box[bool]`, passe avant les génériques. Deux opérateurs génériques qui prennent les mêmes opérandes sont une erreur là où ils servent.
+- Le corps est vérifié pour chaque jeu de types, au premier emploi de l'opérateur.
+
+@example generic_operators
+
 ## Lire et écrire
 
 `,` et `.` peuvent aussi être définis, pour un type de pointeur donné, avec des formes imposées :

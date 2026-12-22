@@ -1,0 +1,9 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}
+{"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {"uri": "file:///virtual/generic_operators.thrt", "languageId": "thrust", "version": 1, "text": "struct Box[T] T value end\noperator[T] + Box[T] a Box[T] b -> Box[T] as a.value b.value + end\nfn main -> int as\n  1 let Box[int] a in\n    a a + let Box[int] c in c.value end\n  end\nend\n"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generic_operators.thrt"}, "position": {"line": 1, "character": 15}}}
+{"jsonrpc": "2.0", "id": 11, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generic_operators.thrt"}, "position": {"line": 1, "character": 45}}}
+{"jsonrpc": "2.0", "id": 12, "method": "textDocument/definition", "params": {"textDocument": {"uri": "file:///virtual/generic_operators.thrt"}, "position": {"line": 1, "character": 47}}}
+{"jsonrpc": "2.0", "id": 13, "method": "textDocument/hover", "params": {"textDocument": {"uri": "file:///virtual/generic_operators.thrt"}, "position": {"line": 4, "character": 4}}}
+{"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {"textDocument": {"uri": "file:///virtual/generic_operators.thrt", "version": 2}, "contentChanges": [{"text": "struct Box[T] T value end\noperator[T] + Box[T] a Box[T] b -> Box[T] as a.value b.value + end\nfn main -> int as\n  true let Box[bool] a in\n    a a + let Box[bool] c in 0 end\n  end\nend\n"}]}}
+{"jsonrpc": "2.0", "id": 2, "method": "shutdown"}
+{"jsonrpc": "2.0", "method": "exit"}

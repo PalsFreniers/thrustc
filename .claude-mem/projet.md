@@ -24,7 +24,7 @@ Les vérifications de type de la pile se font pendant le lowering (simulation de
 - generics.c3 : fonctions/structs/unions génériques (Generic, instances, bind/unbind, lookup)
 - namespaces.c3 : namespace/use/private, Parser.find (résolution des noms), declare (nom qualifié), Names (contexte sauvé par fichier et par générique)
 - lsp.c3 : serveur `--lsp` (diagnostics, définition, survol, complétion)
-- operators.c3 : opérateurs utilisateur (`operator`, `strict`), accesseurs, mangling
+- operators.c3 : opérateurs utilisateur (`operator`, `strict`), accesseurs, `operator at`, mangling ; generic_operators.c3 : `operator[T]`
 - intrinsics.c3 : enum Intrinsic (mot, nombre d'éléments dépilés)
 - stack.c3 : Cell, Stack, Signature, conversions, repli de constantes (fold), result_type
 - program.c3 : OpKind, Op, Function, Variable, Constant, Program

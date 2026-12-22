@@ -17,6 +17,20 @@ A program can give a meaning to `+ - * / % << >> & | ^ = != < > <= >= [+] [-]`, 
 
 @example operators
 
+## Generic operators
+
+```text
+operator[T] [strict] <symbol> <type> <name> … -> <type> as <body> end
+```
+
+The type parameters follow the keyword, as those of a [generic function](generics): `[T,U]`, `[T is Ordered]`, `[T,uint N]`, but no pack. Every operator can be generic, `at`, `,` and `.` too. Nothing gives the types at the use: they are found from the operands on the stack.
+
+- At least one operand names a generic struct or union, such as `Box[T]` or `ptr List[T]`, and each parameter is in the type of an operand.
+- An operator written for exactly the types, such as `Box[bool]`, comes before the generic ones. Two generic operators that take the same operands are an error where they are used.
+- The body is checked for each set of types, where the operator is used first.
+
+@example generic_operators
+
 ## Reading and writing
 
 `,` and `.` can also be defined, for a given pointer type, with fixed forms:

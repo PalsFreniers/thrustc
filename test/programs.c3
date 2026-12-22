@@ -1,8 +1,8 @@
 module thrust;
 import std::io::file, std::collections;
 
-const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "operator_at", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
-const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "operator_at", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format", "traits", "generic_constants", "generic_packs", "array_items", "float_mass" };
+const String[] PROGRAM_NAMES = { "arithmetic", "stack", "control_flow", "functions", "memory", "compile_time", "strings", "let_peek", "include", "istype", "typed_pointers", "integers", "strings_types", "operators", "operator_at", "generic_operators", "accessors", "floats", "float_constants", "function_pointers", "enums", "arrays", "unions", "addrof_bindings", "hooks", "asm" };
+const String[] PORTABLE = { "arithmetic", "stack", "control_flow", "functions", "strings", "let_peek", "include", "istype", "typed_pointers", "operators", "operator_at", "generic_operators", "accessors", "float_constants", "function_pointers", "enums", "arrays", "unions", "hooks", "asm", "variadics", "models", "shortest", "format", "traits", "generic_constants", "generic_packs", "array_items", "float_mass" };
 
 fn void expect_output(String name, String target = "linux-x64", String optimize = "-O0")
 {
@@ -33,6 +33,7 @@ fn void deferred_code() @test => expect_output("defer");
 fn void str_and_nominal_types() @test => expect_output("strings_types");
 fn void user_defined_operators() @test => expect_output("operators");
 fn void user_defined_at() @test => expect_output("operator_at");
+fn void user_defined_generic_operators() @test => expect_output("generic_operators");
 fn void accessor_sugar_reads_and_writes() @test => expect_output("accessors");
 fn void floating_point_values() @test => expect_output("floats");
 fn void floats_are_evaluated_at_compile_time() @test => expect_output("float_constants");

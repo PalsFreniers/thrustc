@@ -311,8 +311,8 @@ fn void Lowerer.spill_parameter(&self, Op* op)
 	if (!op.symbol) return self.spill_any(op);
 	DataType pointer = pointer_to(op.symbol.type);
 	long offset = op.operand;
-	Operator* custom = self.unit.program.accessor(STORE_T, pointer);
-	bool inside = custom && custom.function == self.function;
+	Function* custom = self.accessor(STORE_T, pointer, op.token);
+	bool inside = custom && custom == self.function;
 	if (offset == NO_ADDR)
 	{
 		if (!custom || inside || op.depth) return;
@@ -553,9 +553,14 @@ fn void Lowerer.emit_indirect_call(&self, String target, Signature* signature, C
 fn bool Lowerer.call_operator(&self, Op* op)
 {
 	Program* program = self.unit.program;
-	if (program.operators.len() == 0 || !overloadable(op.intrinsic)) return false;
+	if (!overloadable(op.intrinsic)) return false;
 	OperatorMatch found = program.find_operator(op.intrinsic, &self.stack);
-	if (!found.operator) return false;
+	if (!found.operator)
+	{
+		List{Operator} made = self.generic_candidates(op.intrinsic, op.token);
+		if (!made.len()) return false;
+		found = { &made[0], made[0].reversed };
+	}
 	Operator* operator = found.operator;
 	Cell[] segment = mem::talloc_array(Cell, operator.cells);
 	for (sz i = segment.len - 1; i >= 0; i--) segment[i] = self.stack.pop()!!;
@@ -568,7 +573,7 @@ fn bool Lowerer.call_operator(&self, Op* op)
 		for (long i = 0; i < second_cells; i++) arguments[i] = segment[first_cells + i];
 		for (long i = 0; i < first_cells; i++) arguments[second_cells + i] = segment[i];
 	}
-	self.emit_call(operator.function, arguments, op.token);
+	self.emit_call(self.operator_function(operator, op.token), arguments, op.token);
 	return true;
 }
 

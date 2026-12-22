@@ -1,0 +1,8 @@
+[ERROR E0706] test/errors/operator_generic_duplicate.thrt:4:43 => several generic operators `+` take these types
+    4 | fn main -> int as 1 let Box[int] a in a a + let Box[int] b in b.value end end end
+      |                                           ^
+[NOTE] test/errors/operator_generic_duplicate.thrt:2:13 => this one takes `Box[int] Box[int]`
+[NOTE] test/errors/operator_generic_duplicate.thrt:3:13 => this one takes `Box[int] Box[int]`
+[HELP] remove one of them, or define the operator for exactly these types: it comes before the generic ones
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0706`.

@@ -162,3 +162,21 @@ Empilez l'adresse de la fonction en dernier :
 fn double int n -> int as n 2 * end
 fn main -> int as 1 addrof double funcall end
 ```
+
+## E0710: opérateur générique qui ne trouve pas ses types
+
+Les types de `operator[T]` viennent de ses opérandes, à chaque emploi. Un opérande nomme une struct ou une union générique, comme `Box[T]` ou `ptr List[T]` : un opérateur sur `T` seul prendrait tous les types. Chaque paramètre de type est dans le type d'un opérande.
+
+```thrust
+struct Box[T] T value end
+operator[T,U] ~ Box[T] a -> U as a.value @U end
+fn main -> int as 0 end
+```
+
+Gardez les paramètres que les opérandes donnent :
+
+```thrust
+struct Box[T] T value end
+operator[T] ~ Box[T] a -> T as a.value end
+fn main -> int as 0 end
+```

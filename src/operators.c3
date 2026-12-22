@@ -12,6 +12,20 @@ struct Operator
 	Function*     function;
 	List{Symbol*} params;
 	long          cells;
+	GenericOperator* generic;   // Of a candidate made from `operator[T]`, whose `function` has only a signature until
+	Symbol*[]        arguments; // the operator is chosen, with the types found for its parameters.
+	bool             reversed;  // The candidate takes the operands in the other order.
+}
+
+<*
+ `operator[T] <symbol> <signature> as <body> end`: its types are found from the operands, at each use.
+*>
+struct GenericOperator
+{
+	Generic*     generic;
+	Intrinsic    op;
+	bool         strict;
+	List{String} operands; // The type of each one as between brackets, `ptr(List[T])`; empty for a function type.
 }
 
 fn bool overloadable(Intrinsic op)
@@ -55,6 +69,14 @@ fn String Intrinsic.mangled(self)
 		case AT:      return "at";
 		default:      return "store";
 	}
+}
+
+fn String describe_params(Operator* operator)
+{
+	DString text;
+	text.tinit();
+	foreach (i, param : operator.params) text.appendf(i ? " %s" : "%s", param.type.label());
+	return text.str_view();
 }
 
 fn bool same_operand(Symbol* a, Symbol* b) => a.type == b.type;
@@ -186,6 +208,16 @@ fn void Parser.operator(&self, Token* keyword)
 	self.top_level(keyword);
 	Token*? first = self.next();
 	if (catch first) bad_operator_symbol(keyword, "expected an operator after `operator`");
+	Generic* generic;
+	if (first.kind == WORD && first.text[0] == '[' && !@ok(find_intrinsic(first.text)))
+	{
+		generic = mem::tnew(Generic, { .keyword = keyword, .pending = pending, .limit = self.expansion_limit });
+		self.type_parameters(generic, first, 0);
+		if (generic.pack) bad_type_parameters(generic.parameters[^1], "an operator takes no pack of types");
+		Token*? after = self.next();
+		if (catch after) bad_operator_symbol(first, "expected an operator after the type parameters");
+		first = after;
+	}
 	bool strict = first.kind == KEYWORD && first.keyword == STRICT;
 	Token*? second = strict ? self.next() : first;
 	if (catch second) bad_operator_symbol(first, "expected an operator after `strict`");
@@ -200,6 +232,7 @@ fn void Parser.operator(&self, Token* keyword)
 		help("`strict` fixes the order of two operands, remove it");
 		abort_compilation();
 	}
+	if (generic) return self.generic_operator(generic, symbol, op, strict);
 	Function* function = self.open_function(keyword, symbol, &pending);
 	List{Param} params;
 	function.signature = self.signature(AS, &params, symbol);
@@ -217,22 +250,27 @@ fn void Parser.operator(&self, Token* keyword)
 	self.bind_parameters(function, &params);
 }
 
-fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool strict)
+fn void check_operands(Token* symbol, Intrinsic op, sz count)
 {
-	Intrinsic op = operator.op;
-	Signature* signature = &operator.function.signature;
-	if (op == AT && operator.params.len() < op.pops)
+	if (op == AT && count < op.pops)
 	{
 		report(symbol, OPERATOR_OPERANDS, "the operator `at` takes a container and at least one index");
 		help("declare them in the order of `at <container> <index> end`: `operator at ptr Grid grid uint i -> ptr int as`");
 		abort_compilation();
 	}
-	if (op != AT && operator.params.len() != op.pops)
+	if (op != AT && count != op.pops)
 	{
 		report(symbol, OPERATOR_OPERANDS, "the operator `%s` takes %s", symbol.text, plural(op.pops, "operand"));
 		help("declare one typed parameter per operand: `operator %s %s`", symbol.text, op.pops == 1 ? "Vec a -> Vec as" : "Vec a Vec b -> Vec as");
 		abort_compilation();
 	}
+}
+
+fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool strict)
+{
+	Intrinsic op = operator.op;
+	Signature* signature = &operator.function.signature;
+	check_operands(symbol, op, operator.params.len());
 	if (op == LOAD_T)
 	{
 		DataType pointer = operator.params[0].type;
@@ -252,6 +290,8 @@ fn void Parser.check_operator(&self, Token* symbol, Operator* operator, bool str
 	{
 		bad_result(symbol, string::tformat("the operator `%s` must return a value", symbol.text));
 	}
+	// Those of a program come before the generic ones, and two generic ones are compared at each use.
+	if (operator.generic) return;
 	if (op != LOAD_T && op != STORE_T) self.check_not_builtin(symbol, operator);
 	foreach (&other : self.program.operators) if (other.op == op && other.conflicts(operator))
 	{
@@ -309,16 +349,26 @@ fn bool Lowerer.call_at(&self, Op* op)
 	// The indices of `a.items.N` have no `at`.
 	Op* open = &program.ops[op.operand];
 	if (open.kind != AT_OPEN) return false;
+	List{Operator*} candidates;
+	candidates.tinit();
+	foreach (&candidate : program.operators) candidates.push(candidate);
 	Operator* found;
 	AtFit best = NOTHING;
 	bool several;
-	foreach (&candidate : program.operators)
+	for (sz i = 0; true; i++)
 	{
-		AtFit fit = candidate.at_fit(&self.stack, open.depth, self.bits);
+		if (i == candidates.len())
+		{
+			// The generic ones come after those written for the types.
+			if (i > program.operators.len() || best >= CONVERTED) break;
+			foreach (&candidate : self.generic_candidates(AT, open.token, open.depth)) candidates.push(candidate);
+			if (i == candidates.len()) break;
+		}
+		AtFit fit = candidates[i].at_fit(&self.stack, open.depth, self.bits);
 		if (fit == NOTHING || fit < best) continue;
 		several = fit == best;
 		best = fit;
-		found = candidate;
+		found = candidates[i];
 	}
 	if (best == NOTHING) return false;
 	if (best == CONTAINER || several)
@@ -330,16 +380,16 @@ fn bool Lowerer.call_at(&self, Op* op)
 		left.tinit();
 		foreach (cell : self.stack.array_view()[open.depth..]) left.push(cell);
 		report(open.token, INDEX_TYPE, best == CONTAINER ? "no `operator at` takes `%s`" : "several `operator at` take `%s`", describe_stack(&left));
-		foreach (&candidate : program.operators)
+		foreach (candidate : candidates)
 		{
-			if (candidate.at_fit(&self.stack, open.depth, self.bits) == best) note(candidate.function.token.loc, "this one takes `%s`", describe_types(&candidate.function.signature.ins));
+			if (candidate.at_fit(&self.stack, open.depth, self.bits) == best) note(candidate.function.token.loc, "this one takes `%s`", describe_params(candidate));
 		}
 		help("cast the indices to the types of the operator, for example with `@uint`");
 		abort_compilation();
 	}
 	Cell[] arguments = mem::talloc_array(Cell, found.cells);
 	foreach_r (i, &argument : arguments) *argument = cast_cell(self, self.stack.pop()!!, found.function.signature.ins[i], self.bits);
-	self.emit_call(found.function, arguments, open.token);
+	self.emit_call(self.operator_function(found, open.token), arguments, open.token);
 	return true;
 }
 

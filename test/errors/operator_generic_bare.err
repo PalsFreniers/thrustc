@@ -1,0 +1,6 @@
+[ERROR E0710] test/errors/operator_generic_bare.thrt:1:13 => no operand of the generic operator `+` is a generic struct or union
+    1 | operator[T] + T a T b -> T as a b * end
+      |             ^
+[HELP] the types come from the operands: name them in a generic struct or union, as in `operator[T] = Box[T] a Box[T] b -> bool as`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0710`.

@@ -326,5 +326,5 @@ Puis : --lsp.
   UN OU PLUSIEURS indices de tout type, `strict` accepté et sans effet. `items`/`range`/`view`/`.*` restent aux tableaux.
 - Le conteneur a exactement le type du paramètre ; les indices se convertissent comme les arguments d'une fonction (sinon `at l 3 end` ne prendrait pas un `uint`) ;
   types exacts d'abord, plusieurs conversions possibles = E0513. Sur `array T`/`str`, seul l'indice entier est réservé (E0706).
-- Étapes : A1 `at` non générique ; A2 opérateurs génériques, TOUS (type retrouvé d'après la pile, comme les méthodes) ;
+- Étapes : A1 `at` non générique ; A2 opérateurs génériques, TOUS (type retrouvé d'après la pile, comme les méthodes) : syntaxe `operator[T] at …`, le concret passe avant le générique, un opérateur dont les opérandes sont seulement `T` est refusé, pas de paquet `T...` ;
   A3 lib standard : `at` sur List (`ptr T`, arrêt hors de la liste) et Map (`ptr V`, arrêt si la clé est absente).

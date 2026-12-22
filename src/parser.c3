@@ -121,6 +121,7 @@ struct Param
 
 struct Parser
 {
+	List{GenericOperator}   generic_operators;
 	Program                 program;
 	Options*                options;
 	Target*                 target;

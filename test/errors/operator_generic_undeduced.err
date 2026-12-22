@@ -1,0 +1,6 @@
+[ERROR E0710] test/errors/operator_generic_undeduced.thrt:2:12 => no operand of the operator `~` gives the type parameter `U`
+    2 | operator[T,U] ~ Box[T] a -> U as a.value @U end
+      |            ^
+[HELP] the types come from the operands: name them in a generic struct or union, as in `operator[T] = Box[T] a Box[T] b -> bool as`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0710`.

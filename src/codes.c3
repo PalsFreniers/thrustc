@@ -131,6 +131,7 @@ enum Code : ushort (String id)
 	OPERATOR_COMPILE_TIME  { "E0707" },
 	FUNCTION_TYPE_SYNTAX   { "E0708" },
 	FUNCALL_TARGET         { "E0709" },
+	OPERATOR_PARAMETERS    { "E0710" },
 	// Compile time: doc/pages/*/errors/compile-time.md
 	COMPILE_TIME_VALUES    { "E0801" },
 	NOT_COMPILE_TIME       { "E0802" },

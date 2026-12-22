@@ -1,0 +1,7 @@
+[ERROR E0705] test/errors/operator_generic_result.thrt:2:13 => the comparison `=` must return a `bool`
+    2 | operator[T] = Box[T] a Box[T] b -> T as a.value end
+      |             ^
+[NOTE] test/errors/operator_generic_result.thrt:3:43 => instantiated from `=`
+[HELP] give the result after `->`, for example `-> bool as` for a comparison
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0705`.

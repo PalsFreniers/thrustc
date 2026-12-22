@@ -1,0 +1,24 @@
+addin "std/io"
+use std
+
+struct Box[T] T value end
+struct Row[T,uint N] alloc T cells N end end
+
+alloc Row[int,4] row 1 end
+
+operator[T] = Box[T] a Box[T] b -> bool as a.value b.value = end
+operator[T] * Box[T] a T k -> Box[T] as a.value k * end
+// Written for these types: it comes before the generic one.
+operator = Box[bool] a Box[bool] b -> bool as true end
+
+operator[T,uint N] at ptr Row[T,N] r uint i -> ptr T as at r.cells i end end
+
+fn main -> int as
+  7 let Box[int] a in
+    a 3 * let Box[int] b in b.value :println a b = :println end
+  end
+  true let Box[bool] yes in false let Box[bool] no in yes no = :println end end
+  42 at row 2 end .
+  at row 2 end , :println
+  0
+end

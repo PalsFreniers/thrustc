@@ -56,6 +56,8 @@ Dans une struct ou une union, `T... items` fait un membre par type, `items.0`, `
 
 @example generic_packs
 
+Les opérateurs peuvent aussi être génériques, `operator[T]` : voir les [opérateurs génériques](operators).
+
 ## Vérifications
 
 À la déclaration, le compilateur vérifie les paramètres de type et les blocs de la fonction. Le reste est vérifié pour chaque instance, comme si la fonction était écrite avec ses types : `a b >` doit être valide pour les types donnés. Une erreur dans une instance montre d'où vient l'instance, avec une note `instantiated from max[int]`. Une fonction générique jamais utilisée n'est pas vérifiée davantage. `static_assert` avec `istype` peut exiger un type.

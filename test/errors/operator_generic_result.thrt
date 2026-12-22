@@ -1,0 +1,3 @@
+struct Box[T] T value end
+operator[T] = Box[T] a Box[T] b -> T as a.value end
+fn main -> int as 1 let Box[int] a in a a = end end

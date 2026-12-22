@@ -1,0 +1,7 @@
+[ERROR E0513] test/errors/operator_generic_at.thrt:4:19 => no `operator at` takes `ptr Box[int] bool`
+    4 | fn main -> int as at box true end , end
+      |                   ^~
+[NOTE] test/errors/operator_generic_at.thrt:2:13 => this one takes `ptr Box[int] uint`
+[HELP] cast the indices to the types of the operator, for example with `@uint`
+aborting due to 1 previous error
+For more information about this error, try `thrust --explain E0513`.

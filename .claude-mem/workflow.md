@@ -3,7 +3,7 @@
 Lancer depuis la racine du projet (les tests utilisent des chemins relatifs).
 
 - Compiler : `c3c build` → `build/thrust` (environ 8 s)
-- Tests : `c3c test --test-filter nothing` (environ 11 s) puis la suite en 6 parts (plus bas). État au 2026-12-22 : **530/530 passent**.
+- Tests : `c3c test --test-filter nothing` (environ 11 s) puis la suite en 6 parts (plus bas). État au 2026-12-22 : **540/540 passent**.
 - Utiliser : `build/thrust run fichier.thrt` (ou `compile`, `-c` gardé), avec `-I doc/examples/lib` pour les exemples de la doc
 - Doc : `doc/rundoc.sh`
 - Sources de la stdlib C3 : `~/.local/lib/std/` (c'est là qu'il faut les lire, ne pas chercher ailleurs ;

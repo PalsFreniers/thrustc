@@ -1,0 +1,96 @@
+addin "std/io"
+addin "std/str"
+addin "std/list"
+use std
+
+struct Box[T] T value end
+struct Pair[A,B] A left B right end
+struct Row[T,uint N] alloc T cells N end end
+union Slot[T] T value uint64 bits end
+model Sized has fn size -> int end end
+
+// Used before the operators that it needs.
+fn same[T] Box[T] a Box[T] b -> bool as a b = end
+
+operator[T] = Box[T] a Box[T] b -> bool as a.value b.value = end
+operator[T] + Box[T] a T k -> Box[T] as a.value k + end
+operator[T] strict - Box[T] a Box[T] b -> Box[T] as a.value b.value - end
+operator[T] ~ Box[T] a -> Box[T] as a.value a.value + end
+// The one written for the types comes first.
+operator = Box[bool] a Box[bool] b -> bool as true end
+
+operator[A,B] + Pair[A,B] p Box[B] b -> Box[B] as p.right b.value + end
+operator[A,B] ! Pair[A,B] p -> Pair[B,A] as p.right p.left end
+operator[T] * Pair[Box[T],ptr(T)] p int k -> T as p.left.value p.right , + k @T * end
+
+// `at` with a constant parameter, two forms on the same container, and an index of type `T`.
+operator[T,uint N] at ptr Row[T,N] row uint i -> ptr T as at row.cells i end end
+operator[T,uint N] at ptr Row[T,N] row str name -> uint as name.len N + end
+operator[T] at ptr list::List[T] l uint i -> ptr T as l :view let array T all in at all i end end end
+operator[K,V] at Pair[K,V] p K key -> V as if key p.left = go p.right else p.right p.right + end end
+operator[T] at array Box[T] all bool last -> T as if last go at all all.len 1 - end , else at all 0 end , end let Box[T] b in b.value end end
+operator[T] at Slot[T] slot uint i -> T as slot let Slot[T] s in s.value end end
+
+// The model of the parameter.
+struct Stick int length end
+fn Stick:size ptr Stick self -> int as self.length end
+struct Bag[T] T a T b end
+operator[T is Sized] > Bag[T] x Bag[T] y -> bool as
+  x.a let T one in y.a let T two in addrof one :size addrof two :size > end end
+end
+
+// Reads and writes.
+struct Logged[T] T value end
+alloc int writes end
+operator[T] , ptr Logged[T] p -> Logged[T] as p @ptr(T) , 100 + end
+operator[T] strict . Logged[T] v ptr Logged[T] p as writes , 1 + writes . v.value p @ptr(T) . end
+
+alloc Row[int, 2 2 *] row 1 end
+alloc list::List[int] numbers 1 end
+alloc Box[int] boxes 3 end
+alloc Logged[int] logged 1 end
+alloc Slot[int] slots 1 end
+alloc int forty 1 end
+
+fn main -> int as
+  1 let int one in
+    one let Box[int] a in 2 let Box[int] b in
+      a a = :println a b = :println a b same[int] :println
+      a 5 + let Box[int] c in c.value :println end
+      5 a + let Box[int] c in c.value :println end
+      b a - let Box[int] c in c.value :println end
+      b ~ let Box[int] c in c.value :println end
+    end end
+  end
+  true let Box[bool] t in false let Box[bool] f in t f = :println end end
+  1.5 let Box[float64] x in x x = :println x 0.25 + let Box[float64] y in y.value :println end end
+  "key" 7 let Pair[str,int] p in
+    3 let Box[int] b in p b + let Box[int] c in c.value :println end end
+    p ! let Pair[int,str] q in q.left :println q.right :println end
+    at p "key" end :println
+    at p "other" end :println
+  end
+  numbers let ptr list::List[int] l in
+    list::new[int] l .
+    10 l :push 20 l :push
+    at l 1 end , :println
+    21 at l 1 end .
+    at l 0 1 + end , :println
+    l :free
+  end
+  5 at row 3 end .
+  at row 3 end , :println
+  at row "four" end :println
+  8 at boxes 0 end @ptr(int) .
+  9 at boxes 2 end @ptr(int) .
+  at boxes false end :println at boxes true end :println
+  4 11 let Bag[int] unused in end
+  1 2 let Bag[Stick] small in 3 4 let Bag[Stick] big in big small > :println small big > :println end end
+  6 let Logged[int] v in v logged . end
+  logged , let Logged[int] v in v.value :println end
+  writes , :println
+  12 slots @ptr(int) .
+  at slots , 0 end :println
+  40 forty . 2 forty let Pair[Box[int],ptr(int)] p in p 3 * :println 3 p * :println end
+  0
+end
