@@ -655,6 +655,17 @@ fn void libraries_are_built_for_every_kind_of_target() @test
 	}
 }
 
+fn void avr_calls_through_pointers_without_optimization() @test
+{
+	String output = string::tformat("%s/avr_calls", build_dir());
+	Options library = test_options(output);
+	library.target = "elf-avr";
+	library.library = true;
+	library.optimize = "-O0";
+	compile(&library, string::tformat("%s/library/indirect.thrt", PROGRAMS), {});
+	test::@check(file::is_file(string::tformat("%s.a", output)), "avr library");
+}
+
 fn void generated_ir_is_kept() @test
 {
 	Options options = test_options(string::tformat("%s/kept", build_dir()));

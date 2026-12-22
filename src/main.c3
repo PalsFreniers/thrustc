@@ -157,6 +157,8 @@ fn String optimization_flag(String flag)
 
 fn void build(Options* options, Target* target, String ll, String base)
 {
+	// shortcut: c3c 0.8.6 has no size for the C types of this system and stops on any program, remove when a c3c builds it.
+	if (target.name == "mcu-x86") die("c3c cannot build for the target `mcu-x86`: it stops on every program, a bug of c3c. `elf-x86` is the closest target, with the usual C calling convention of x86");
 	String objects = string::tformat("%s.obj", base);
 	List{String} command;
 	command.push_all({ "c3c", "-q", options.optimize, "--use-stdlib=no", "--no-entry", "--obj-out", objects });
@@ -166,6 +168,8 @@ fn void build(Options* options, Target* target, String ll, String base)
 	if (!options.library) command.push("--reloc=none");
 	// Linux runs on chips with floats, bare metal often on chips without.
 	if (target.arch == RISCV32) command.push(target.linux ? "--riscv-cpu=rvgc" : "--riscv-cpu=rvimac");
+	// Without optimization LLVM runs out of registers on AVR when a call goes through a pointer.
+	if (target.arch_name == "avr" && options.optimize == "-O0") command.push("--optlevel=less");
 	if (options.library) command.push_all({ "--no-headers", "--header-output", objects });
 	String verb = options.library ? (options.shared ? "dynamic-lib" : "static-lib") : "compile";
 	command.push_all({ "-o", base, verb, ll });

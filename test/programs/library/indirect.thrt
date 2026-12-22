@@ -1,0 +1,5 @@
+// Calls through a pointer: a method of a model and `funcall`.
+model Area has fn area -> int end end
+
+fn area_of Area shape -> int as shape :area end
+fn apply int n fn int -> int end f -> int as n f funcall end

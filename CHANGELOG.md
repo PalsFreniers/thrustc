@@ -8,6 +8,7 @@
   - Both go one level down: `1 2 @Point 3 4 @Point @Line`.
   - `fn Vec -> int end` and `fn int int -> int end` are different types. The functions of C are called as before.
   - `at` refuses a struct that only ends like an array, and an operator no longer reaches the last members of two structs.
+- `elf-avr` builds programs with models and function pointers at `-O0`. `mcu-x86` stops with a message instead of a crash of c3c.
 - `operator at` gives a meaning to `at <container> <index> … end` for the types of a program.
 - `operator[T]` declares a generic operator, whose types are found from its operands.
 - `at` works on `std::list::List` and `std::map::Map`: `at l 3 end` and `at m "key" end` push the address of the element or of the value.

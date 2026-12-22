@@ -146,6 +146,8 @@ Les noms ont la forme `<système>-<architecture>`, par exemple `linux-x64`, `lin
 
 Les appels système `call0` … `call6` n'existent que sur les cibles Linux. Sur les autres cibles, un programme parle au système par des fonctions `extern`.
 
+`elf-avr` est légèrement optimisé en `-O0`, car LLVM ne sait pas y construire les appels à travers un pointeur autrement. `mcu-x86` est refusée : c3c ne sait pas construire pour elle, `elf-x86` est la cible la plus proche.
+
 ## Bibliothèques
 
 Avec `-static` ou `-shared`, thrust construit une bibliothèque avec l'ABI C et sans point d'entrée. Ses fonctions sont exportées sous leur nom, que `#pragma export` et `#pragma internal` modifient, voir [Préprocesseur](preprocessor). Les fonctions de la bibliothèque standard sont faibles dans une bibliothèque : le programme qui la lie, ou une autre bibliothèque, a les mêmes, et l'éditeur de liens en garde une copie.
